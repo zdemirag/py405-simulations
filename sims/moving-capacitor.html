@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving Parallel-Plate Capacitor | PY405</title>
+<style>
+:root{color-scheme:light;--ink:#172b3a;--muted:#516475;--border:#d7e0e7;--bg:#f4f7f9;--paper:#fff;--e:#a85b08;--b:#087e80;--n:#7044ad;--pos:#b82f38;--neg:#255eaa;--accent:#234e6b}*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--ink);background:var(--bg)}main{max-width:1250px;margin:auto;padding:26px 22px 40px}header{margin-bottom:20px}.eyebrow{font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}h1{font-size:clamp(25px,4vw,39px);line-height:1.15;margin:7px 0 9px;letter-spacing:-.035em}h2{font-size:20px;line-height:1.25;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}p{margin:0 0 10px}p:last-child{margin-bottom:0}.muted,small{color:var(--muted)}small{display:block;font-size:12px;line-height:1.45}.model{border-left:3px solid var(--accent);padding:9px 12px;background:#eaf1f5;font-size:13px;margin-top:12px}.panel{background:var(--paper);border:1px solid var(--border);border-radius:12px;padding:18px;min-width:0}.layout{display:grid;grid-template-columns:minmax(255px,320px) minmax(0,1fr);gap:16px;align-items:start}.stack{display:grid;gap:16px}.control{margin-bottom:17px}.control label,.label{font-weight:650;display:block}.control-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}output{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}input[type=range]{width:100%;accent-color:var(--accent);margin:9px 0 4px}input[type=number]{font:inherit;font-variant-numeric:tabular-nums;max-width:100%;width:100%;padding:6px 8px;border:1px solid #aebfca;border-radius:6px;color:var(--ink);background:white}button,select{font:inherit;color:var(--ink);border:1px solid #aebfca;background:#fff;border-radius:7px;padding:8px 10px;cursor:pointer}button:hover{background:#edf4f8}button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #c18736;outline-offset:2px}button.primary{background:var(--accent);color:white;border-color:var(--accent);font-weight:700}button.primary:hover{background:#193d56}.buttonrow{display:flex;gap:7px;flex-wrap:wrap}.buttonrow button{flex:1}.checkgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;font-size:13px}.checkgrid label{display:flex;align-items:center;gap:5px;cursor:pointer}.checkgrid input{accent-color:var(--accent);margin:0}.rule{height:1px;background:var(--border);margin:15px 0}select{width:100%;margin:5px 0}.error{color:#a32121;font-size:12px;min-height:17px}.subhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.diagram{display:block;width:100%;height:auto;background:#fbfdfe;border:1px solid var(--border);border-radius:9px}svg text{font-family:system-ui,sans-serif}.legend{display:flex;flex-wrap:wrap;gap:6px 15px;font-size:12px;margin-top:10px}.legend span{white-space:nowrap}.e{color:var(--e)}.b{color:var(--b)}.n{color:var(--n)}.pos{color:var(--pos)}.neg{color:var(--neg)}.explain{border-left:3px solid var(--accent);background:#f0f5f8;padding:12px 14px;margin-top:13px;border-radius:0 7px 7px 0}.explain h3{margin-bottom:5px}.results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.metric{border:1px solid var(--border);border-radius:8px;padding:10px 11px;min-width:0}.metric .value{font-size:clamp(15px,2vw,21px);font-weight:720;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metric .name{font-size:12px;color:var(--muted);line-height:1.3;margin-bottom:5px}.metric .unit{font-size:12px;color:var(--muted)}.metric.net{background:#f8f5fc;border-color:#ded2ed}.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}.barrow{margin:10px 0}.barhead{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}.track{height:12px;border-radius:3px;background:#e8edf1;overflow:hidden;margin-top:4px}.fill{height:100%;width:0;background:var(--e)}.fill.b{background:var(--b)}.fill.n{background:var(--n)}.graph{width:100%;height:auto;display:block}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}th,td{text-align:left;padding:8px 7px;border-bottom:1px solid var(--border);vertical-align:top}th{font-size:12px;color:var(--muted)}tr:last-child td{border-bottom:0}td.num{white-space:nowrap}details summary{cursor:pointer;font-weight:650;color:var(--accent)}details[open] summary{margin-bottom:8px}.formula{font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.55;overflow-wrap:anywhere}.equations{display:grid;grid-template-columns:1fr 1fr;gap:12px}.eq{border-top:2px solid var(--border);padding-top:9px;min-width:0}.eq .live{font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted);margin-top:5px}.presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.presets button{text-align:left;font-weight:650;line-height:1.3;font-size:13px;padding:10px;min-height:65px}.presets button small{font-weight:400;margin-top:4px}.compare{margin-top:12px;padding:12px;background:#f6f8fa;border-radius:7px}.eli{margin-top:16px;border-top:4px solid var(--accent)}.eli .analogy{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.eli .analogy>div{border:1px solid var(--border);border-radius:8px;padding:12px}.foot{font-size:12px;color:var(--muted);margin-top:16px} [hidden]{display:none!important}@media(max-width:850px){.layout{grid-template-columns:1fr}.controls{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.controls h2,.controls .full{grid-column:1/-1}.presets{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:530px){main{padding:16px 10px 30px}.panel{padding:12px}.controls,.split,.equations,.eli .analogy{grid-template-columns:1fr}.results{grid-template-columns:repeat(2,minmax(0,1fr))}.checkgrid{grid-template-columns:1fr 1fr}.diagram{min-width:0}.legend{gap:4px 10px}.control{margin-bottom:12px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+body{background:#fff}main{max-width:1060px;padding-top:18px}.panel{border-radius:7px;padding:13px}.layout{grid-template-columns:minmax(220px,260px) minmax(0,1fr);gap:12px}.stack{gap:10px}.control{margin-bottom:12px}.model{background:#f6f8fa;margin-top:8px}.model p{margin-top:8px}.secondary>summary{font-size:15px}.source-upper{color:#b82f38}.source-lower{color:#255eaa}.signs{display:grid;grid-template-columns:1fr 1.1fr;align-items:center;gap:3px 8px;margin:4px 0}.signs select{margin:0;font-size:13px;padding:5px}.signs label{font-size:13px}.precise{margin-top:7px}.precise summary,.display-options summary{font-size:13px}.error:empty{min-height:0}.explain{background:#f6f8fa;padding:9px 11px}.eli{border-top:1px solid var(--border)}.metric{border:0;padding:6px}.metric.net{background:transparent}.presets{grid-template-columns:repeat(3,minmax(0,1fr))}.diagram{background:#fff}.legend{gap:4px 10px}.controls .buttonrow button{font-size:13px}.control small{font-size:12px}@media(max-width:800px){.layout{grid-template-columns:1fr}.controls{display:block}.presets{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:530px){main{padding:12px 8px}.panel{padding:10px}.diagram{width:100%}}
+/* The magnetic field is shown separately to keep the capacitor diagram uncluttered. */
+.magnetic-panel{margin-top:12px;border:1px solid var(--border);border-radius:7px;padding:10px 12px}.magnetic-panel h3{margin:0 0 4px}.magnetic-panel table{table-layout:fixed}.magnetic-panel th,.magnetic-panel td{text-align:center;vertical-align:middle;padding:5px 3px}.magnetic-panel th:first-child,.magnetic-panel td:first-child{text-align:left;width:22%}.magnetic-panel .field-symbol{display:inline-block;font-size:23px;line-height:1.1;font-weight:600}.magnetic-panel .field-direction{display:block;font-size:11px;line-height:1.2}.magnetic-panel .field-result{display:block;font-size:11px;color:var(--muted);line-height:1.2;margin-top:3px}.magnetic-panel .field-key{margin-top:7px}.eli.secondary{margin-top:12px}
+@media(max-width:530px){.magnetic-panel{padding:8px}.magnetic-panel th{font-size:11px}.magnetic-panel .field-symbol{font-size:21px}}
+</style>
+</head>
+<body><main>
+<header><div class="eyebrow">PY405 · Magnetostatics · Homework 8, Question 5</div><h1>Moving parallel-plate capacitor</h1><p>Explore how moving charges create magnetic fields and how electric and magnetic forces oppose one another.</p><details class="model"><summary>Model assumptions</summary><p> Ideal infinite, uniformly charged sheets in vacuum, moving parallel to their surfaces. The charge density is measured in the lab frame and held fixed when speed changes. Plates are mechanically supported; arrows show electromagnetic force per unit area, not acceleration. All speeds are below the speed of light. Like-charge settings represent two charged sheets rather than a conventional capacitor.</p></details></header>
+<div class="layout">
+<aside class="panel controls" aria-label="Simulation controls">
+<h2>1. Change the physics</h2>
+<div class="control"><div class="control-head"><label for="speed">Speed |v|/c</label><output id="speedOut" for="speed"></output></div><input id="speed" type="range" min="0" max="0.999" step="0.001" value="0"><small>Speed relative to light.</small><details class="precise"><summary>Precise signed speed</summary><label for="exact" style="font-size:13px;margin-top:8px">Exact signed v/c</label><input id="exact" type="number" min="-0.999" max="0.999" step="any" value="0" aria-describedby="speedError"><div id="speedError" class="error" role="status"></div><small>Negative values mean leftward motion. Limit: ±0.999.</small></details></div>
+<div class="control"><span class="label">Direction of motion</span><div class="buttonrow" style="margin:6px 0"><button id="left" type="button" aria-pressed="false">← Left</button><button id="right" type="button" aria-pressed="true">Right →</button></div><small>Reverse velocity, currents and B; force directions stay the same.</small></div>
+<div class="control"><div class="control-head"><label for="sigma">Charge density |σ|</label><output id="sigmaOut" for="sigma"></output></div><input id="sigma" type="range" min="0" max="10" step="0.1" value="1"><small>Same magnitude on both plates (lab frame).</small></div>
+<div class="control"><div class="control-head"><label for="gap">Plate separation d</label><output id="gapOut" for="gap"></output></div><input id="gap" type="range" min="0.5" max="5" step="0.1" value="2"><small>Ideal-sheet fields do not depend on this gap.</small></div>
+<div class="control"><span class="label">Plate charge signs</span><div class="signs"><label for="upperPol" class="source-upper">Upper plate</label><select id="upperPol"><option value="1">+σ (positive)</option><option value="-1">−σ (negative)</option></select><label for="lowerPol" class="source-lower">Lower plate</label><select id="lowerPol"><option value="-1">−σ (negative)</option><option value="1">+σ (positive)</option></select></div><button id="polarity" type="button">Swap both signs</button></div>
+<div class="full"><details class="display-options"><summary>Display options</summary><label for="mode" class="label">Field contributions</label><select id="mode"><option value="both">Both contributions + total</option><option value="total">Total field only</option><option value="upper">Upper plate contribution only</option><option value="lower">Lower plate contribution only</option></select><small>Only the displayed fields change; both plates still exist and exert forces.</small><div class="checkgrid" style="margin-top:12px"><label><input id="showV" type="checkbox" checked>Velocity / charges</label><label><input id="showK" type="checkbox" checked>Current K</label><label><input id="showE" type="checkbox" checked>Electric field E</label><label><input id="showB" type="checkbox" checked>Magnetic field B</label><label><input id="showFE" type="checkbox" checked>Electric force</label><label><input id="showFB" type="checkbox" checked>Magnetic force</label><label><input id="showFN" type="checkbox" checked>Net force</label></div></details><div class="buttonrow" style="margin-top:15px"><button id="pause" type="button" aria-pressed="false">Pause motion</button><button id="reset" type="button" class="primary">Reset all</button></div><small style="margin-top:7px">Pause freezes the illustrative charge animation, not the physical velocity or calculations.</small></div>
+</aside>
+<div class="stack">
+<section class="panel"><div class="subhead"><h2>2. Observe the capacitor</h2><small id="viewLabel">Combined fields · lab frame</small></div><svg id="diagram" class="diagram" viewBox="0 0 760 440" role="img" aria-labelledby="diagramTitle diagramDesc"><title id="diagramTitle">Side view of the moving capacitor</title><desc id="diagramDesc">Two parallel sheets, their currents, electric fields, and electromagnetic forces. Magnetic field directions are shown in a separate table below.</desc></svg><div class="legend"><span class="source-upper"><b>Red</b> = upper source</span><span class="source-lower"><b>Blue</b> = lower source</span><span class="e"><b>Orange</b> = E</span><span class="n"><b>Purple</b> = net force</span><span><b>F<sub>E</sub>, F<sub>B</sub></b> electric, magnetic force</span></div><small style="margin-top:8px">Schematic electric field arrows and charge motion; force arrows share a relative scale (electric pressure = full length). Red and blue identify the source plate, not its charge sign. A small open circle marks a nonzero force too short to draw; zero forces have no arrow.</small><div id="magneticPanel" class="magnetic-panel" aria-labelledby="magneticTitle"><h3 id="magneticTitle">Magnetic field directions</h3><small id="magneticView">Individual contributions and total field</small><table aria-label="Magnetic field directions in the three regions"><thead id="magneticHead"></thead><tbody id="magneticRows"></tbody></table><small class="field-key"><b>⊗</b> into page (+y) · <b>⊙</b> out of page (−y) · <b>0</b> no field. Symbols show direction, not strength.</small></div><div class="explain"><h3>What is happening — and why?</h3><p id="explanation"></p><p id="actionNote" class="muted" style="font-size:13px" aria-live="polite"></p></div></section>
+<section class="panel"><h2>3. Compare the competing forces</h2><div><div><h3>Relative to the electric force magnitude</h3><div class="barrow"><div class="barhead"><span id="barLabelE" class="e">Electric attraction</span><strong id="pE"></strong></div><div class="track"><div class="fill" id="barE"></div></div></div><div class="barrow"><div class="barhead"><span id="barLabelB" class="b">Magnetic repulsion</span><strong id="pB"></strong></div><div class="track"><div class="fill b" id="barB"></div></div></div><div class="barrow"><div class="barhead"><span id="barLabelN" class="n">Remaining attraction</span><strong id="pN"></strong></div><div class="track"><div class="fill n" id="barN"></div></div></div><small id="ratioNote"></small></div><details class="secondary" style="margin-top:12px"><summary>Force vs. normalized speed graph</summary><svg id="graph" class="graph" viewBox="0 0 400 260" role="img" aria-label="Graph of normalized electric, magnetic and net force magnitudes against speed"></svg><small>Orange: 1; teal: β²; purple: 1−β². Open endpoints at β = 1 are mathematical limits, not reachable speeds.</small></details></div></section>
+<details class="panel secondary"><summary>4. Numerical values and region fields</summary><small style="margin-bottom:10px">Fields here are the total interior fields. Forces are per unit area on the upper plate; the lower plate experiences opposite force vectors. A zero interior field does not imply zero force on either sheet.</small><div class="results">
+<div class="metric"><div class="name">Signed velocity v<sub>x</sub></div><div class="value" id="mV"></div><div class="unit">m/s · <span id="vDir"></span></div></div>
+<div class="metric"><div class="name">Surface current |K|, each plate</div><div class="value" id="mK"></div><div class="unit">A/m</div></div>
+<div class="metric"><div class="name">Electric field |E|</div><div class="value e" id="mE"></div><div class="unit">V/m · <span id="eDir"></span></div></div>
+<div class="metric"><div class="name">Magnetic field |B|</div><div class="value b" id="mB"></div><div class="unit">T · <span id="bDir"></span></div></div>
+<div class="metric"><div class="name">Electric pressure |F<sub>E</sub>|/A</div><div class="value e" id="mPE"></div><div class="unit">Pa = N/m² · <span id="peDir"></span></div></div>
+<div class="metric"><div class="name">Magnetic pressure |F<sub>B</sub>|/A</div><div class="value b" id="mPB"></div><div class="unit">Pa = N/m² · <span id="pbDir"></span></div></div>
+<div class="metric net" style="grid-column:1/-1"><div class="name">Net pressure |F<sub>net</sub>|/A</div><div class="value n" id="mPN"></div><div class="unit">Pa = N/m² · <span id="pnDir"></span></div></div></div>
+<details style="margin-top:13px"><summary>Inspect field directions above, between and below</summary><small id="regionMode"></small><div class="tablewrap"><table><thead><tr><th>Region</th><th>E<sub>z</sub> (V/m)</th><th>B<sub>y</sub> (T)</th></tr></thead><tbody id="regions"></tbody></table></div><small>Signs indicate the coordinate direction. Fields are discontinuous at the ideal sheets; the table describes regions away from the surfaces.</small></details></details>
+</div></div>
+<details class="panel secondary" style="margin-top:12px"><summary>5. Guided experiments</summary><p class="muted">Each preset starts from a reproducible configuration (1 μC/m², 2 cm, positive upper and negative lower plate, motion right unless specified). Comparison presets show the before and after quantities.</p><div class="presets" id="presets"><button data-preset="stationary">Stationary<small>v = 0</small></button><button data-preset="everyday">Everyday motion<small>v = 30 m/s</small></button><button data-preset="half">Half light speed<small>v = 0.5c</small></button><button data-preset="balanceHalf">50% canceled<small>v = c/√2</small></button><button data-preset="near">Near light speed<small>v = 0.999c</small></button><button data-preset="reverse">Reverse motion<small>+0.6c → −0.6c</small></button><button data-preset="doubleSpeed">Double speed<small>0.3c → 0.6c</small></button><button data-preset="doubleCharge">Double charge<small>1 → 2 μC/m²</small></button><button data-preset="doubleGap">Double separation<small>1 → 2 cm</small></button><button data-preset="like">Like charges<small>+σ, +σ at 0.6c</small></button><button data-preset="zero">Zero charge<small>σ = 0</small></button></div><div id="comparison" class="compare" hidden><h3 id="comparisonTitle"></h3><div class="tablewrap"><table><thead><tr><th>Quantity</th><th>Before</th><th>After</th></tr></thead><tbody id="comparisonRows"></tbody></table></div><small id="comparisonNote"></small></div></details>
+<details class="panel secondary" style="margin-top:12px"><summary>6. Connect the equations to the picture</summary><p class="muted">Let σ ≥ 0 be the lab-frame charge-density magnitude, s<sub>u</sub>, s<sub>l</sub> = ±1 the upper and lower plate polarities, v<sub>x</sub> the signed velocity, β = |v<sub>x</sub>|/c, and A a representative lab-frame plate area. All quantities below update with your settings.</p><div class="equations">
+<div class="eq"><h3>1 · Moving charge produces current</h3><div class="formula">K<sub>u,x</sub> = s<sub>u</sub>σv<sub>x</sub>, &nbsp; K<sub>l,x</sub> = s<sub>l</sub>σv<sub>x</sub></div><div id="eqK" class="live"></div><p class="muted">Opposite charge signs give opposite currents; like signs give parallel currents.</p></div>
+<div class="eq"><h3>2 · Superposition gives the fields</h3><div class="formula e">E<sub>z</sub> = (s<sub>l</sub>−s<sub>u</sub>)σ/(2ε<sub>0</sub>)</div><div class="formula b">B<sub>y</sub> = μ<sub>0</sub>(s<sub>u</sub>−s<sub>l</sub>)σv<sub>x</sub>/2</div><div id="eqFields" class="live"></div><p class="muted">Each sheet contributes a field of magnitude σ/(2ε<sub>0</sub>) and μ<sub>0</sub>σ|v<sub>x</sub>|/2. Add the signed components in each region.</p></div>
+<div class="eq"><h3>3 · Lorentz force on the upper plate</h3><div class="formula e">F<sub>E,z</sub>/A = s<sub>u</sub>s<sub>l</sub>σ²/(2ε<sub>0</sub>)</div><div class="formula b">F<sub>B,z</sub>/A = −s<sub>u</sub>s<sub>l</sub>μ<sub>0</sub>σ²v<sub>x</sub>²/2</div><div id="eqForces" class="live"></div><p class="muted">Use the other plate’s field. Electric and magnetic forces point in opposite directions on each plate.</p></div>
+<div class="eq"><h3>4 · Net electromagnetic force</h3><div class="formula n">F<sub>net,z</sub>/A = s<sub>u</sub>s<sub>l</sub>[σ²/(2ε<sub>0</sub>)](1−β²)</div><div class="formula">|F<sub>B</sub>|/|F<sub>E</sub>| = β² &nbsp; (σ ≠ 0)</div><div id="eqNet" class="live"></div><p class="muted">Since μ<sub>0</sub>ε<sub>0</sub>c² = 1, the relative magnetic force depends only on speed.</p></div></div><div class="rule"></div><details><summary>Why do the force equations contain a factor of 1/2?</summary><p>The total interior field is produced by both plates. The force on the upper plate uses only the lower plate's field (equivalently, the average of the total fields on the two sides of the upper sheet). A sheet's own field gives no net normal self-force.</p><div class="formula">E<sub>l,z</sub> = s<sub>l</sub>σ/(2ε<sub>0</sub>), &nbsp; B<sub>l,y</sub> = −μ<sub>0</sub>s<sub>l</sub>σv<sub>x</sub>/2</div><div class="formula">F<sub>E</sub>/A = σ<sub>upper</sub>E<sub>lower</sub>, &nbsp; F<sub>B</sub>/A = K<sub>upper</sub> × B<sub>lower</sub></div><p class="muted" id="eqHalf"></p></details><div class="rule"></div><details><summary>Assumptions, constants and the relativistic limit</summary><p>Vacuum, infinite sheets, uniform surface charges of equal magnitude and independently chosen sign, steady common velocity parallel to the plates, no fringing or external fields. The lab-frame σ is independently selected; changing speed compares prescribed configurations, not the same finite capacitor viewed from different inertial frames. Changing d assumes fixed charge density, not fixed voltage.</p><p>For an unchanged capacitor with rest-frame density σ<sub>0</sub>, Lorentz contraction gives σ = γσ<sub>0</sub>, where γ = 1/√(1−β²). Its lab-frame net normal electromagnetic pressure magnitude is σ<sub>0</sub>²/(2ε<sub>0</sub>), while the force ratio remains β². This simulation uses fixed lab-frame σ instead. A massive capacitor cannot reach c; the equality at c is a formal limit of the fixed-density equations.</p><p>c = 299,792,458 m/s; μ<sub>0</sub> ≈ 1.25663706 × 10<sup>−6</sup> H/m; ε<sub>0</sub> ≈ 8.85418782 × 10<sup>−12</sup> F/m. The calculation uses ε<sub>0</sub> = 1/(μ<sub>0</sub>c²) for consistent numerical results.</p></details></details>
+<details class="panel secondary eli" id="eliSection"><summary>7. Explain like I’m 5: a tug-of-war</summary><p>Imagine two skateboards carrying electric charges. Opposite charges pull together; matching charges push apart. When the skateboards move, the charges create currents and magnetic fields. Like currents pull together, and opposite currents push apart.</p><p>Think of electricity and magnetism as two teams pulling in opposite directions. Moving faster makes the magnetic team stronger twice over: it creates a stronger field and the charges move faster through it. Electricity still wins below light speed.</p><div class="explain"><p id="eliLive"></p></div><p style="margin-top:10px">An infinite wall of charge has the same field at every distance, so changing the gap does not change the forces in this ideal model.</p><small>The skateboards are an analogy; the modeled plates are supported and do not accelerate.</small></details>
+<footer class="foot">Physics context: Griffiths, <i>Introduction to Electrodynamics</i>, electrostatics and magnetostatics (Chapters 2 and 5); PY405 Homework 8, Question 5. Standalone offline simulation · no external resources.</footer>
+</main>
+<script>
+'use strict';
+// All calculations use SI units. The chosen approximate permeability and derived
+// permittivity enforce the Maxwell identity mu0 * eps0 * c^2 = 1 numerically.
+const C=299792458, MU0=1.25663706212e-6, EPS0=1/(MU0*C*C), MAX_BETA=.999;
+const $=id=>document.getElementById(id);
+const colors={e:'#a85b08',b:'#087e80',n:'#7044ad',pos:'#b82f38',neg:'#255eaa',ink:'#172b3a',muted:'#516475'};
+const visibleIds=['showV','showK','showE','showB','showFE','showFB','showFN'];
+const defaults=()=>({beta:0,dir:1,sigma:1,gap:2,pol:1,lowerPol:-1,mode:'both',paused:window.matchMedia('(prefers-reduced-motion: reduce)').matches,visibility:Object.fromEntries(visibleIds.map(k=>[k,true]))});
+let state=defaults(), note='', comparison=null, phase=0, previousTime=null, motionUpper=null,motionLower=null;
+const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
+const clean=x=>x===0?0:x; // remove negative zero
+function physics(p){
+  // beta is a speed magnitude, direction and polarity carry the signs.
+  // Defensive limits keep malformed input out of the physical model.
+  const beta=clamp(Number.isFinite(p.beta)?p.beta:0,0,MAX_BETA),dir=p.dir===-1?-1:1,s=p.pol===-1?-1:1,t=p.lowerPol===1?1:-1;
+  const sigma=clamp(Number.isFinite(p.sigma)?p.sigma:0,0,10)*1e-6;
+  const d=clamp(Number.isFinite(p.gap)?p.gap:2,.5,5)*.01;
+  const v=clean(dir*beta*C);
+  // Surface current K = signed surface charge density times charge velocity.
+  const ku=clean(s*sigma*v),kl=clean(t*sigma*v);
+  // Gauss: E of one infinite sheet = sigma_signed/(2 eps0) * normal.
+  // Ampere: B = (mu0/2) K cross normal; x cross z = -y.
+  // Region signs: above both (+,+), gap (-,+), below both (-,-).
+  const contributions=[[1,1],[-1,1],[-1,-1]].map(([nu,nl])=>{
+    const upper={E:clean(s*sigma*nu/(2*EPS0)),B:clean(-MU0*ku*nu/2)};
+    const lower={E:clean(t*sigma*nl/(2*EPS0)),B:clean(-MU0*kl*nl/2)};
+    return {upper,lower,both:{E:clean(upper.E+lower.E),B:clean(upper.B+lower.B)}};
+  });
+  // Lorentz force per area: signed sigma*E_other + K cross B_other.
+  // For the upper sheet, E_other is signed by the lower charge and
+  // x cross y = z. Self fields cancel in the normal force on a sheet.
+  const Eother=contributions[0].lower.E,Bother=contributions[0].lower.B;
+  const pe=sigma*sigma/(2*EPS0),pb=MU0*sigma*sigma*v*v/2;
+  // Use factored net pressure to avoid subtractive cancellation near c.
+  const pn=pe*(1-beta)*(1+beta);
+  // Signed pressure on upper plate; the lower plate has the opposite vector.
+  // Like charges repel electrically and attract magnetically.
+  const fe=clean(s*sigma*Eother),fb=clean(ku*Bother),fn=clean(s*t*pn);
+  return {beta,dir,s,t,like:s===t,fe,fb,fn,sigma,d,v,ku,kl,contributions,E:contributions[1].both.E,B:contributions[1].both.B,Eother,Bother,pe,pb,pn,ratio:sigma===0?null:beta*beta,netRatio:sigma===0?null:(1-beta)*(1+beta)};
+}
+function fmt(x){if(x===null||!Number.isFinite(x))return '—';if(x===0)return '0';let a=Math.abs(x);return (a>=1e4||a<.001)?x.toExponential(4).replace('e+','e').replace('-','−'):Number(x.toPrecision(5)).toString().replace('-','−');}
+function pct(x){if(x===null)return '—';const p=x*100;if(p===0)return '0%';return (p<.0001?p.toExponential(3):Number(p.toPrecision(7)).toString())+'%';}
+const dirLabel=(x,pos,neg)=>x===0?'zero':x>0?pos:neg;
+const txt=(id,value)=>$(id).textContent=value;
+function syncControls(skipExact=false){
+  $('speed').value=state.beta; $('sigma').value=state.sigma; $('gap').value=state.gap;
+  if(!skipExact)$('exact').value=Number((state.beta*state.dir).toPrecision(15));
+  txt('speedOut',fmt(state.beta)+'c');txt('sigmaOut',state.sigma.toFixed(1)+' μC/m²');txt('gapOut',state.gap.toFixed(1)+' cm');
+  $('left').setAttribute('aria-pressed',state.dir===-1);$('right').setAttribute('aria-pressed',state.dir===1);
+  $('upperPol').value=state.pol; $('lowerPol').value=state.lowerPol;
+  $('mode').value=state.mode;visibleIds.forEach(k=>$(k).checked=state.visibility[k]);
+  txt('pause',state.paused?'Resume motion':'Pause motion');$('pause').setAttribute('aria-pressed',state.paused);
+}
+function svgText(x,y,text,fill=colors.ink,size=13,anchor='start',weight=400){return `<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" text-anchor="${anchor}" font-weight="${weight}">${text}</text>`;}
+function arrow(x1,y1,x2,y2,color,width=2,head=8){
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);if(len<1)return '';
+  const h=Math.min(head,len*.55),w=h*.48,ux=dx/len,uy=dy/len;
+  const bx=x2-h*ux,by=y2-h*uy;
+  return `<path d="M${x1} ${y1}L${bx} ${by}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" fill="none"/><path d="M${x2} ${y2}L${bx-w*uy} ${by+w*ux}L${bx+w*uy} ${by-w*ux}Z" fill="${color}"/>`;
+}
+// Present the same computed field contributions separately from the schematic.
+function renderMagneticTable(q){
+  $('magneticPanel').hidden=!state.visibility.showB;
+  const mode=state.mode, columns=mode==='both'?['upper','lower','both']:[mode==='total'?'both':mode];
+  const labels={upper:'Upper source',lower:'Lower source',both:'Total B'};
+  const classes={upper:'source-upper',lower:'source-lower',both:'b'};
+  txt('magneticView',mode==='both'?'Individual contributions and total field':mode==='total'?'Combined field only':`Field from the ${mode} plate only`);
+  $('magneticHead').innerHTML='<tr><th scope="col">Region</th>'+columns.map(k=>`<th scope="col" class="${classes[k]}">${labels[k]}</th>`).join('')+'</tr>';
+  $('magneticRows').innerHTML=q.contributions.map((r,i)=>{
+    const cells=columns.map(k=>{
+      const b=r[k].B, sign=Math.sign(b), symbol=sign>0?'⊗':sign<0?'⊙':'0', direction=sign>0?'+y':sign<0?'−y':'zero';
+      const result=mode==='both'&&k==='both'?(r.upper.B===0&&r.lower.B===0?'No current':b===0?'Cancel':'Reinforce'):'';
+      return `<td class="${classes[k]}" data-region="${i}" data-source="${k}" data-y-sign="${sign}"><span class="field-symbol" aria-hidden="true">${symbol}</span><span class="field-direction">${direction}</span>${result?`<span class="field-result">${result}</span>`:''}</td>`;
+    }).join('');
+    return `<tr><th scope="row">${['Above','Between','Below'][i]}</th>${cells}</tr>`;
+  }).join('');
+}
+function renderDiagram(q){
+  const vis=state.visibility, gapPx=115+(state.gap-.5)/4.5*55, u=220-gapPx/2,l=220+gapPx/2;
+  // Source colors remain constant even when both plates have the same charge sign.
+  const uc=colors.pos,lc=colors.neg,upSign=q.s>0?'+':'−',loSign=q.t>0?'+':'−',src=state.mode;
+  const fieldKey=src==='total'?'both':src;
+  txt('viewLabel',src==='both'||src==='total'?'Combined electric field · lab frame':`${src==='upper'?'Upper':'Lower'} electric field · lab frame`);
+  let svg=`<title id="diagramTitle">Side view of the moving charged sheets</title><desc id="diagramDesc">Red identifies the upper source; blue identifies the lower source. Positive x is right, positive z up, positive y into the page.</desc><defs><clipPath id="upperClip"><rect x="28" y="${u-11}" width="620" height="22"/></clipPath><clipPath id="lowerClip"><rect x="28" y="${l-11}" width="620" height="22"/></clipPath></defs>`;
+  if(vis.showE)svg+=svgText(80,17,'Electric field',colors.e,13,'middle',650);
+  const centers=[72,220,368];
+  for(let i=0;i<3;i++){
+    const r=q.contributions[i],f=r[fieldKey],y=centers[i];
+    svg+=svgText(28,y-21,['Above','Between','Below'][i],colors.muted,11,'start',650);
+    if(vis.showE){if(f.E===0)svg+=svgText(80,y+7,'E = 0',colors.e,12,'middle');else svg+=arrow(80,y+Math.sign(f.E)*16,80,y-Math.sign(f.E)*16,colors.e,1.8,7);}
+  }
+  // Charge symbols show sign; red and blue always identify the source sheet.
+  for(const [y,color,sign,name,clip] of [[u,uc,upSign,'Upper','upperClip'],[l,lc,loSign,'Lower','lowerClip']]){
+    svg+=`<rect x="28" y="${y-11}" width="620" height="22" rx="2" fill="${color}" fill-opacity=".08" stroke="${color}" stroke-width="1.3"/>`;
+    svg+=svgText(28,y-16,name+' plate · '+(q.sigma===0?'σ = 0':sign+'σ'),color,12,'start',650);
+    svg+=svgText(648,y-16,name==='Upper'?'z = +d/2':'z = −d/2',colors.muted,11,'end');
+    if(q.sigma>0){let glyphs='';for(let i=-1;i<24;i++)glyphs+=svgText(42+i*30,y+5,sign,color,16,'middle',650);
+      svg+=`<g clip-path="url(#${clip})"><g id="${name==='Upper'?'movingUpper':'movingLower'}">${glyphs}</g></g>`;}
+  }
+  for(const [y,k,color,top] of [[u,q.ku,uc,true],[l,q.kl,lc,false]]){
+    const ay=y+(top?-39:39),ly=ay+(top?-8:14);
+    if(vis.showV){svg+=svgText(130,ly,q.v===0?'v = 0':'v '+(q.v>0?'→':'←'),colors.ink,11,'middle',650);if(q.v!==0)svg+=arrow(130-24*Math.sign(q.v),ay,130+24*Math.sign(q.v),ay,colors.ink,1.5,6);}
+    if(vis.showK){svg+=svgText(320,ly,k===0?'K = 0':'K '+(k>0?'→':'←'),color,11,'middle',650);if(k!==0)svg+=arrow(320-24*Math.sign(k),ay,320+24*Math.sign(k),ay,color,1.8,6);}
+  }
+  // The force on each plate comes from the OTHER plate, never from its own field.
+  // Force columns distinguish electric, magnetic and net; source colors indicate origin.
+  const forces=[{x:230,val:q.fe,label:'Electric force',on:vis.showFE},{x:400,val:q.fb,label:'Magnetic force',on:vis.showFB},{x:570,val:q.fn,label:'Net force',on:vis.showFN,net:true}];
+  const forceScale=q.pe>0?34/q.pe:0;
+  for(const f of forces){if(!f.on)continue;const len=Math.abs(f.val)*forceScale;
+    svg+=svgText(f.x,17,f.label,f.net?colors.n:colors.ink,12,'middle',650);
+    for(const [y,side,sourceColor] of [[u,1,lc],[l,-1,uc]]){const color=f.net?colors.n:sourceColor,dy=-Math.sign(f.val)*side,start=y+dy*13;
+      if(len>=1)svg+=`<g data-force="${f.label.toLowerCase().split(' ')[0]}" data-target="${side===1?'upper':'lower'}" data-source="${side===1?'lower':'upper'}" data-z-sign="${Math.sign(f.val)*side}">${arrow(f.x,start,f.x,start+dy*len,color,3,8)}</g>`;
+      else if(len>0)svg+=`<circle cx="${f.x}" cy="${start}" r="2.3" fill="none" stroke="${color}"/>`;
+    }
+    svg+=svgText(f.x,220,q.pe===0?'0':pct(Math.abs(f.val)/q.pe),f.net?colors.n:colors.muted,11,'middle');
+  }
+  svg+=arrow(685,72,721,72,colors.ink,1.4,6)+arrow(685,72,685,36,colors.ink,1.4,6)+`<circle cx="685" cy="72" r="6" fill="white" stroke="${colors.ink}"/><path d="M682 69l6 6m-6 0l6 -6" stroke="${colors.ink}"/>`;
+  svg+=svgText(724,76,'+x',colors.ink,11)+svgText(685,28,'+z',colors.ink,11,'middle')+svgText(685,93,'+y ⊗',colors.ink,11,'middle');
+  svg+=`<path d="M665 ${u}h12m-6 0V${l}m-6 0h12" stroke="${colors.muted}" stroke-width="1.3" fill="none"/>`+svgText(680,220,'d',colors.muted,12)+svgText(680,236,state.gap.toFixed(1)+' cm',colors.muted,10);
+  svg+=svgText(380,425,'Side view · sheets extend beyond drawing',colors.muted,11,'middle');
+  $('diagram').innerHTML=svg;motionUpper=$('movingUpper');motionLower=$('movingLower');applyPhase();
+}
+function applyPhase(){const transform=`translate(${phase} 0)`;if(motionUpper)motionUpper.setAttribute('transform',transform);if(motionLower)motionLower.setAttribute('transform',transform);}
+function frame(time){if(previousTime===null)previousTime=time;const dt=Math.min((time-previousTime)/1000,.1);previousTime=time;
+  if(!state.paused&&state.visibility.showV&&state.beta>0&&state.sigma>0){
+    // Illustrative visual speed, not a physical time or distance scale.
+    phase=(phase+state.dir*(18+100*Math.sqrt(state.beta))*dt)%30;applyPhase();
+  }requestAnimationFrame(frame);
+}
+function renderGraph(q){
+  const x0=53,y0=210,w=320,h=174,X=b=>x0+w*b,Y=p=>y0-h*p;
+  let svg='';for(const t of [0,.25,.5,.75,1]){svg+=`<path d="M${x0} ${Y(t)}H${x0+w}" stroke="#d7e0e7" stroke-dasharray="4 4"/>`+svgText(x0-8,Y(t)+4,`${t*100}%`,colors.muted,10,'end')+svgText(X(t),y0+17,t.toFixed(2),colors.muted,10,'middle');}
+  svg+=`<path d="M${x0} ${Y(1)-9}V${y0}H${X(1)+5}" stroke="${colors.muted}" fill="none"/>`;
+  for(const [f,c] of [[b=>1,colors.e],[b=>b*b,colors.b],[b=>1-b*b,colors.n]]){
+    // Sample the actual analytical function, not a hand-drawn curve.
+    let d='';for(let i=0;i<=200;i++){const b=i/200;d+=`${i?'L':'M'}${X(b).toFixed(3)} ${Y(f(b)).toFixed(3)}`;}
+    svg+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5"/><circle cx="${X(1)}" cy="${Y(f(1))}" r="3.8" fill="white" stroke="${c}" stroke-width="1.5"/>`;
+  }
+  const mx=X(q.beta);svg+=`<path d="M${mx} ${Y(1)-9}V${y0}" stroke="${colors.ink}" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+  if(q.ratio!==null)for(const [r,c] of [[1,colors.e],[q.ratio,colors.b],[q.netRatio,colors.n]])svg+=`<circle cx="${mx}" cy="${Y(r)}" r="4" fill="${c}" stroke="white" stroke-width="1"/>`;
+  else svg+=svgText(213,19,'No charge: reference curves only',colors.muted,11,'middle',650);
+  svg+=svgText(213,253,'Normalized speed |v|/c · current: '+fmt(q.beta),colors.ink,11,'middle');
+  $('graph').innerHTML=svg;
+}
+function renderResults(q){
+  txt('mV',fmt(q.v));txt('mK',fmt(Math.abs(q.ku)));txt('mE',fmt(Math.abs(q.E)));txt('mB',fmt(Math.abs(q.B)));txt('mPE',fmt(q.pe));txt('mPB',fmt(q.pb));txt('mPN',fmt(q.pn));
+  txt('vDir',dirLabel(q.v,'+x, right','−x, left'));txt('eDir',dirLabel(q.E,'+z, up','−z, down'));txt('bDir',dirLabel(q.B,'+y, into page','−y, out of page'));txt('peDir',dirLabel(q.fe,'+z, up','−z, down'));txt('pbDir',dirLabel(q.fb,'+z, up','−z, down'));txt('pnDir',dirLabel(q.fn,'+z, up','−z, down'));
+  const key=state.mode==='total'?'both':state.mode;
+  txt('regionMode',key==='both'?'Combined fields from both plates':`Field contribution from the ${key} plate only`);
+  $('regions').innerHTML=q.contributions.map((r,i)=>`<tr><td>${['Above','Between','Below'][i]}</td><td class="num">${fmt(r[key].E)}</td><td class="num">${fmt(r[key].B)}</td></tr>`).join('');
+  for(const [id,r] of [['E',q.ratio===null?null:1],['B',q.ratio],['N',q.netRatio]]){txt('p'+id,pct(r));$('bar'+id).style.width=(r===null?0:100*r)+'%';}
+  const electric=q.like?'repulsion':'attraction',magnetic=q.like?'attraction':'repulsion';
+  txt('barLabelE','Electric '+electric);txt('barLabelB','Magnetic '+magnetic);txt('barLabelN','Remaining '+electric);
+  txt('ratioNote',q.ratio===null?'No charge: normalization is undefined (0/0).':`Magnetic ${magnetic} cancels ${pct(q.ratio)} of the electric ${electric}. ${pct(q.netRatio)} remains.`);
+  // All HTML below is from controlled labels and formatted numerical values, never raw user input.
+  $('eqK').innerHTML=`v<sub>x</sub> = ${fmt(q.v)} m/s; σ = ${fmt(q.sigma)} C/m²; s<sub>u</sub> = ${q.s}; s<sub>l</sub> = ${q.t}; K<sub>u,x</sub> = ${fmt(q.ku)} A/m; K<sub>l,x</sub> = ${fmt(q.kl)} A/m.`;
+  $('eqFields').innerHTML=`E<sub>z</sub> = ${fmt(q.E)} V/m; B<sub>y</sub> = ${fmt(q.B)} T (between plates, combined).`;
+  $('eqForces').innerHTML=`F<sub>E,z</sub>/A = ${fmt(q.fe)} Pa; F<sub>B,z</sub>/A = ${fmt(q.fb)} Pa.`;
+  $('eqNet').innerHTML=`F<sub>net,z</sub>/A = ${fmt(q.fn)} Pa; |F<sub>B</sub>|/|F<sub>E</sub>| = ${pct(q.ratio)}${q.ratio===null?' (undefined, 0/0)':''}.`;
+  $('eqHalf').innerHTML=`At the upper plate: E<sub>l,z</sub> = ${fmt(q.Eother)} V/m; B<sub>l,y</sub> = ${fmt(q.Bother)} T.`;
+  renderGraph(q);
+}
+function renderExplanation(q){
+  const electric=q.like?'repulsion':'attraction',magnetic=q.like?'attraction':'repulsion';let exp,eli;
+  if(q.sigma===0){exp='No charge means no electric field, surface current, magnetic field or electromagnetic force.';eli='Neither tug-of-war team has any strength: there are no charges.';}
+  else if(q.beta===0){exp=`${q.like?'Like':'Opposite'} charges ${q.like?'repel':'attract'}. The plates are stationary, so there is no current or magnetic field.`;eli=`The magnetic team is resting. Electricity alone ${q.like?'pushes the plates apart':'pulls the plates together'}.`;}
+  else{exp=`Both plates move ${q.dir>0?'right':'left'}. Their ${q.like?'matching':'opposite'} charge signs create ${q.like?'parallel':'opposite'} currents. The magnetic fields ${q.like?'cancel inside and reinforce outside':'reinforce inside and cancel outside'}. Magnetic ${magnetic} opposes electric ${electric}; the net force remains ${q.like?'repulsive':'attractive'}.`;
+    if(q.beta>.95)exp+=' Exact cancellation would require light speed.';
+    eli=`Electricity ${q.like?'pushes apart':'pulls together'}; magnetism ${q.like?'pulls together':'pushes apart'} with ${pct(q.ratio)} of that strength. Electricity still wins.`;}
+  if(state.mode==='upper'||state.mode==='lower')exp+=` Only the ${state.mode} source is displayed; forces still include both plates.`;
+  txt('explanation',exp);txt('actionNote',note);txt('eliLive',eli);
+}
+function renderComparison(){
+  $('comparison').hidden=!comparison;if(!comparison)return;
+  const a=physics(comparison.before),b=physics(comparison.after);txt('comparisonTitle',comparison.title);txt('comparisonNote',comparison.note);
+  const rows=[['Speed v<sub>x</sub> (m/s)',a.v,b.v],['Gap (cm)',a.d*100,b.d*100],['Charge density (μC/m²)',a.sigma*1e6,b.sigma*1e6],['Upper current K<sub>x</sub> (A/m)',a.ku,b.ku],['Interior E<sub>z</sub> (V/m)',a.E,b.E],['Interior B<sub>y</sub> (T)',a.B,b.B],['Electric pressure (Pa)',a.pe,b.pe],['Magnetic pressure (Pa)',a.pb,b.pb],['Net pressure magnitude (Pa)',a.pn,b.pn]];
+  $('comparisonRows').innerHTML=rows.map(([name,x,y])=>`<tr><td>${name}</td><td class="num">${fmt(x)}</td><td class="num">${fmt(y)}</td></tr>`).join('')+`<tr><td>Magnetic / electric</td><td>${pct(a.ratio)}</td><td>${pct(b.ratio)}</td></tr>`;
+}
+function render(skipExact=false){const q=physics(state);syncControls(skipExact);renderDiagram(q);renderMagneticTable(q);renderResults(q);renderExplanation(q);renderComparison();}
+function manual(change,message,skipExact=false){state={...state,...change};note=message;comparison=null;render(skipExact);}
+function clearInputError(){txt('speedError','');$('exact').removeAttribute('aria-invalid');}
+$('speed').addEventListener('input',e=>{clearInputError();manual({beta:clamp(Number(e.target.value),0,MAX_BETA)},'Speed changes the current and magnetic field linearly, but magnetic force quadratically.');});
+function exactInput(commit){const el=$('exact'),raw=el.value.trim(),value=Number(raw);if(raw===''||!Number.isFinite(value)||Math.abs(value)>MAX_BETA){txt('speedError',commit?'Invalid value; restored the last valid speed.':'Enter a number between −0.999 and +0.999.');el.setAttribute('aria-invalid','true');if(commit){el.value=Number((state.beta*state.dir).toPrecision(15));el.removeAttribute('aria-invalid');}return;}
+  clearInputError();manual({beta:Math.abs(value),dir:value===0?state.dir:value<0?-1:1},'Signed speed sets both magnitude and physical direction.',!commit);
+}
+$('exact').addEventListener('input',()=>exactInput(false));$('exact').addEventListener('change',()=>exactInput(true));
+$('sigma').addEventListener('input',e=>{clearInputError();manual({sigma:clamp(Number(e.target.value),0,10)},'Charge density changes both field magnitudes linearly and both force magnitudes quadratically. Their ratio does not change for nonzero charge.');});
+$('gap').addEventListener('input',e=>{clearInputError();manual({gap:clamp(Number(e.target.value),.5,5)},'At fixed charge density, the ideal infinite-sheet fields and pressures do not depend on separation.');});
+for(const [id,dir] of [['left',-1],['right',1]])$(id).addEventListener('click',()=>{clearInputError();manual({dir},'Changing motion direction reverses both K and B (when nonzero), but their cross product and the force directions stay the same.');});
+$('polarity').addEventListener('click',()=>{clearInputError();manual({pol:-state.pol,lowerPol:-state.lowerPol},'Swapping both charge signs reverses nonzero fields and currents, but force directions stay the same.');});
+for(const [id,key] of [['upperPol','pol'],['lowerPol','lowerPol']])$(id).addEventListener('change',e=>{manual({[key]:Number(e.target.value)},'Like charges repel electrically and attract magnetically; opposite charges do the reverse.');});
+$('mode').addEventListener('change',e=>{state.mode=e.target.value;note='This display filter does not change any physical quantity.';render();});
+for(const id of visibleIds)$(id).addEventListener('change',e=>{state.visibility[id]=e.target.checked;note='Visibility controls only change the displays; the physical model is unchanged.';render();});
+$('pause').addEventListener('click',()=>{state.paused=!state.paused;note=state.paused?'Animation paused. The selected physical velocity and fields have not changed.':'Illustrative charge motion resumed.';render();});
+$('reset').addEventListener('click',()=>{state=defaults();note='Reset to a stationary capacitor with positive upper and negative lower plate and all field and force layers visible.';comparison=null;phase=0;clearInputError();render();});
+function preset(key){
+  // Presets set only physical inputs; all numerical outcomes are calculated.
+  const base=defaults(),configs={stationary:{beta:0},everyday:{beta:30/C},half:{beta:.5},balanceHalf:{beta:Math.SQRT1_2},near:{beta:MAX_BETA},like:{beta:.6,lowerPol:1},zero:{beta:.6,sigma:0}};
+  const messages={stationary:'Start with electrostatics alone: no motion means no magnetic field.',everyday:'Notice how tiny the magnetic force is at a realistic everyday speed. The exact input retains the small nonzero velocity even when the coarse slider appears at zero.',half:'Half the speed of light gives one-quarter of the electric force, not one-half.',balanceHalf:'Half the electric attraction is canceled when β² = 1/2, not when β = 1/2.',near:'Approach the mathematical limit without reaching it. The magnetic push is still smaller than the electric pull.',like:'The interior fields cancel, yet each plate still feels the other plate’s field. The net force is repulsive.',zero:'Both forces vanish at zero charge; their ratio is undefined.'};
+  comparison=null;phase=0;clearInputError();
+  if(Object.hasOwn(configs,key)){state={...base,...configs[key]};note=messages[key];}
+  else{let before,after,title,reason;
+    switch(key){
+      case 'reverse':before={...base,beta:.6,dir:1};after={...before,dir:-1};title='Reverse motion: +0.6c → −0.6c';reason='Signed K and B reverse; both forces retain their magnitudes and directions.';break;
+      case 'doubleSpeed':before={...base,beta:.3};after={...before,beta:.6};title='Double speed: 0.3c → 0.6c';reason='Current and B double; magnetic pressure quadruples. Electric pressure is unchanged.';break;
+      case 'doubleCharge':before={...base,beta:.6,sigma:1};after={...before,sigma:2};title='Double charge density: 1 → 2 μC/m²';reason='Both field magnitudes double; all pressure magnitudes quadruple. The ratio is unchanged.';break;
+      case 'doubleGap':before={...base,beta:.6,gap:1};after={...before,gap:2};title='Double separation: 1 → 2 cm';reason='Only the separation changes in the ideal infinite-sheet approximation.';break;
+      default:return;
+    }
+    state=after;comparison={before,after,title,note:reason};note=reason;
+  }render();
+}
+$('presets').addEventListener('click',e=>{const button=e.target.closest('button[data-preset]');if(button)preset(button.dataset.preset);});
+render();requestAnimationFrame(frame);
+</script></body></html>

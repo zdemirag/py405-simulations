@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changing Magnetic Flux Induces an Electric Field</title>
+<style>
+:root{
+  --bg:#0e131d; --panel:#161d2b; --panel2:#1d2638; --line:#2a3447;
+  --text:#e7eaf0; --muted:#9aa5b8; --E:#ffad4d; --B:#8ea6ff; --loop:#39d98a; --bad:#ff6b6b;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{max-width:1400px;margin:0 auto;padding:22px 20px 4px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}
+header p{margin:0 0 4px;color:var(--muted);max-width:980px}
+header .how{font-size:13px}
+header .how kbd{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+main{max-width:1400px;margin:0 auto;padding:12px 20px 40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr);gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stage{padding:10px}
+#field{display:block;margin:0 auto;border-radius:8px;cursor:crosshair;touch-action:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted);margin:8px 4px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.wide{grid-column:1 / -1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:920px){main{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:14px;margin:0 0 6px;color:var(--muted);font-weight:600}
+.ctrl{margin:10px 0}
+.ctrl label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.ctrl label b{color:var(--text);font-family:var(--mono);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--E);margin:2px 0}
+input[type=range]:disabled{opacity:.35}
+.seg{display:flex;gap:4px;background:var(--panel2);padding:3px;border-radius:9px}
+.seg button{flex:1;background:transparent;border:0;color:var(--muted);padding:6px 4px;border-radius:7px;font:inherit;font-size:13px;cursor:pointer}
+.seg button.on{background:#33446a;color:var(--text)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+button.btn:hover{border-color:#44557a}
+button.btn.primary{background:#2d5d46;border-color:#3b7a5c}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:13px;color:var(--muted);margin-top:8px}
+.checks input{accent-color:var(--loop)}
+table.read{width:100%;border-collapse:collapse;font-size:13px}
+table.read td{padding:4px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.read td:first-child{color:var(--muted)}
+table.read td:last-child{text-align:right;font-family:var(--mono);white-space:nowrap}
+table.read tr.key td{color:var(--text)}
+table.read tr.key td:last-child{color:var(--loop)}
+.check{margin-top:8px;font-size:12.5px;padding:7px 10px;border-radius:8px;background:#13261d;border:1px solid #24503a;color:#bfeed4}
+.lenz{margin-top:8px;font-size:13px;color:var(--text);background:var(--panel2);border-radius:8px;padding:8px 10px;min-height:56px}
+canvas.plot{display:block;width:100%;height:230px}
+.exp-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.exp-buttons button.on{background:#33446a;border-color:#5470a8}
+#expText{font-size:14px;background:var(--panel2);border-radius:8px;padding:10px 12px;min-height:90px}
+#expText p{margin:0 0 6px}
+#expText .q{color:var(--E)}
+pre.eq{background:#0a0f18;border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:14px;line-height:1.3;overflow-x:auto;color:#f3f5f9;margin:8px 0}
+.theory p,.theory li{color:#d3d8e2;font-size:14px}
+.theory ul{padding-left:20px;margin:6px 0}
+.theory code{font-family:var(--mono);background:var(--panel2);padding:0 4px;border-radius:4px}
+.sym{font-size:13.5px;color:var(--muted);margin:4px 0 10px}
+.sym b{color:var(--text);font-family:var(--mono);font-weight:500}
+</style>
+</head>
+<body>
+<header>
+  <h1>A changing magnetic flux creates a curling electric field</h1>
+  <p>Top view of an ideal, very long solenoid whose axis points out of the screen. Inside it the field B(t) is uniform; outside it B = 0. As B changes, an electric field circulates around the axis, <em>even out where B is zero</em>. The green circle is an imaginary loop; its EMF is computed two independent ways.</p>
+  <p class="how">Drag inside the green loop to move it · drag its edge (or scroll) to resize it · click empty space to move the loop there · hover to probe E · <kbd>Space</kbd> = play/pause</p>
+</header>
+
+<main>
+  <section class="card stage">
+    <canvas id="field"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--B)"></i>B inside solenoid (⊙ out of screen, ⊗ into screen; opacity ∝ |B|)</span>
+      <span><i style="background:var(--E)"></i>Induced E (arrow length ∝ √|E| so the weak outside field stays visible)</span>
+      <span><i style="background:#ffe3a8"></i>Field tracers (follow the direction of E)</span>
+      <span><i style="background:var(--loop)"></i>Loop and direction of induced EMF</span>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>Controls</h2>
+    <div class="ctrl">
+      <label>How B(t) changes</label>
+      <div class="seg" id="modeSeg">
+        <button data-mode="sine" class="on">Sine</button>
+        <button data-mode="triangle">Triangle</button>
+        <button data-mode="steady">Hold steady</button>
+        <button data-mode="manual">Manual</button>
+      </div>
+    </div>
+    <div class="ctrl" id="manualRow" style="display:none">
+      <label>Drag to change B yourself <b id="vManual"></b></label>
+      <input type="range" id="sManual" min="-1" max="1" step="0.001" value="0">
+    </div>
+    <div class="ctrl">
+      <label>Peak field B₀ <b id="vB0"></b></label>
+      <input type="range" id="sB0" min="0.01" max="0.5" step="0.01" value="0.2">
+    </div>
+    <div class="ctrl">
+      <label>Frequency f <b id="vF"></b></label>
+      <input type="range" id="sF" min="0.1" max="2" step="0.05" value="0.5">
+    </div>
+    <div class="ctrl">
+      <label>Solenoid radius R <b id="vR"></b></label>
+      <input type="range" id="sR" min="0.02" max="0.08" step="0.001" value="0.05">
+    </div>
+    <div class="ctrl">
+      <label>Loop radius a <b id="vA"></b></label>
+      <input type="range" id="sA" min="0.005" max="0.19" step="0.001" value="0.08">
+    </div>
+    <div class="row">
+      <button class="btn primary" id="bPlay">Pause</button>
+      <button class="btn" id="bReset">Reset time</button>
+      <button class="btn" id="bCenter">Center loop</button>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="cArrows" checked> E arrows</label>
+      <label><input type="checkbox" id="cTracers" checked> Field tracers</label>
+      <label><input type="checkbox" id="cB" checked> B markers</label>
+      <label><input type="checkbox" id="cLenz" checked> EMF arrows on loop</label>
+    </div>
+
+    <h2 style="margin-top:16px">Live readout</h2>
+    <table class="read">
+      <tr><td>Time t</td><td id="rT"></td></tr>
+      <tr><td>Field inside, B</td><td id="rB"></td></tr>
+      <tr><td>Rate of change, dB/dt</td><td id="rdB"></td></tr>
+      <tr><td>Loop area overlapping solenoid, A</td><td id="rA"></td></tr>
+      <tr><td>Flux through loop, Φ = B·A</td><td id="rPhi"></td></tr>
+      <tr class="key"><td>EMF from flux: −dΦ/dt = −A·dB/dt</td><td id="rAna"></td></tr>
+      <tr class="key"><td>EMF from field: ∮E·dl (2000-segment sum)</td><td id="rNum"></td></tr>
+      <tr><td>Average |E| on the loop</td><td id="rMeanE"></td></tr>
+    </table>
+    <div class="check" id="rCheck"></div>
+    <div class="lenz" id="rLenz"></div>
+  </aside>
+
+  <section class="wide two">
+    <div class="card">
+      <h3>Induced field E<sub>φ</sub> vs distance s from the axis (+ = counter-clockwise)</h3>
+      <canvas class="plot" id="esPlot"></canvas>
+    </div>
+    <div class="card">
+      <h3>B(t) and loop EMF(t): last 8 seconds</h3>
+      <canvas class="plot" id="trPlot"></canvas>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <h2>Guided experiments</h2>
+    <div class="exp-buttons" id="expButtons"></div>
+    <div id="expText"><p>Pick an experiment above. Each one sets up the loop and the drive, then tells you what to look for.</p></div>
+  </section>
+
+</main>
+
+<script>
+(() => {
+"use strict";
+// ---------------- constants ----------------
+const V = 0.20;          // half-width of the field view [m]
+const EREF = 0.0157;     // reference |E| for arrow/tracer scaling [V/m] (= peak E at the wall for the default settings)
+const TAU = 0.15;        // manual-mode response time [s]
+const NINT = 2000;       // segments in the numerical line integral
+const WINDOW = 8;        // seconds shown in the time plot
+
+const S = {
+  mode:'sine', B0:0.20, f:0.5, R:0.05, a:0.08, cx:0, cy:0,
+  playing:true, t:0, B:0, dB:0, target:0,
+  showArrows:true, showTracers:true, showB:true, showLenz:true,
+  hover:null
+};
+const $ = id => document.getElementById(id);
+const clamp = (x,lo,hi) => Math.max(lo, Math.min(hi, x));
+
+// ---------------- physics ----------------
+// Drive waveform: returns [B, dB/dt] for periodic modes, or null.
+function drive(t){
+  const {B0, f} = S;
+  if (S.mode === 'sine'){
+    const w = 2*Math.PI*f;
+    return [B0*Math.sin(w*t), B0*w*Math.cos(w*t)];
+  }
+  if (S.mode === 'triangle'){
+    let p = (t*f + 0.25) % 1; if (p < 0) p += 1;      // B(0) = 0, rising
+    return p < 0.5 ? [-B0 + 4*B0*p,  4*B0*f]
+                   : [ 3*B0 - 4*B0*p, -4*B0*f];
+  }
+  return null;
+}
+function peakDB(){
+  if (S.mode === 'sine') return S.B0*2*Math.PI*S.f;
+  if (S.mode === 'triangle') return 4*S.B0*S.f;
+  return null;
+}
+// Azimuthal induced field E_phi(s) [V/m]; positive = counter-clockwise about +z
+function Ephi(s, dB, R = S.R){
+  return s <= R ? -0.5*s*dB : -0.5*R*R/s*dB;
+}
+// Cartesian E at (x,y)
+function Evec(x, y, dB){
+  const s = Math.hypot(x, y);
+  if (s < 1e-12) return [0, 0];
+  const e = Ephi(s, dB);
+  return [-e*y/s, e*x/s];
+}
+// Area of overlap between circle (radius R, at origin) and circle (radius a, center distance d)
+function overlap(R, a, d){
+  if (d >= R + a) return 0;
+  if (d <= Math.abs(R - a)) return Math.PI*Math.min(R, a)**2;
+  const c1 = (d*d + R*R - a*a)/(2*d*R);
+  const c2 = (d*d + a*a - R*R)/(2*d*a);
+  const k  = Math.sqrt(Math.max(0, (-d+R+a)*(d+R-a)*(d-R+a)*(d+R+a)));
+  return R*R*Math.acos(clamp(c1,-1,1)) + a*a*Math.acos(clamp(c2,-1,1)) - 0.5*k;
+}
+// Brute-force ∮E·dl around the loop (counter-clockwise), midpoint rule
+function loopIntegral(dB){
+  const {cx, cy, a} = S;
+  const dth = 2*Math.PI/NINT;
+  let sum = 0, sumAbs = 0;
+  for (let k = 0; k < NINT; k++){
+    const th = (k + 0.5)*dth, c = Math.cos(th), s = Math.sin(th);
+    const [ex, ey] = Evec(cx + a*c, cy + a*s, dB);
+    sum += (ex*(-s) + ey*c)*a*dth;
+    sumAbs += Math.hypot(ex, ey);
+  }
+  return { emf: sum, meanE: sumAbs/NINT };
+}
+
+function step(dt){
+  if (!S.playing) return;
+  S.t += dt;
+  const d = drive(S.t);
+  if (d){ S.B = d[0]; S.dB = d[1]; }
+  else if (S.mode === 'steady'){ S.dB = 0; }
+  else if (S.mode === 'manual'){
+    const Bn = S.target + (S.B - S.target)*Math.exp(-dt/TAU);   // first-order lag
+    S.B = Bn;
+    S.dB = (S.target - Bn)/TAU;                                  // exact derivative of that lag
+    if (Math.abs(S.dB) < 1e-5*S.B0){ S.dB = 0; S.B = S.target; }
+  }
+}
+
+// ---------------- formatting ----------------
+function fmt(v, unit, digits = 3){
+  if (!isFinite(v)) return '—';
+  const av = Math.abs(v);
+  if (av < 1e-13) return '0 ' + unit;
+  const P = [[1e-9,'n'],[1e-6,'µ'],[1e-3,'m'],[1,''],[1e3,'k']];
+  let p = P[0];
+  for (const q of P) if (av >= q[0]*0.99995) p = q;
+  return (v/p[0]).toPrecision(digits) + ' ' + p[1] + unit;
+}
+function sci(x){
+  if (x === 0) return '0';
+  const e = Math.floor(Math.log10(Math.abs(x)));
+  const m = x/Math.pow(10, e);
+  const sup = String(e).replace(/-/g,'⁻').replace(/\d/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+  return m.toFixed(1) + '×10' + sup;
+}
+
+// ---------------- canvases ----------------
+const fieldC = $('field'), esC = $('esPlot'), trC = $('trPlot');
+let DPR = window.devicePixelRatio || 1, SIZE = 600;
+
+function resize(){
+  DPR = window.devicePixelRatio || 1;
+  const stage = fieldC.parentElement;
+  const w = stage.clientWidth - 20;
+  SIZE = Math.max(260, Math.floor(Math.min(w, window.innerHeight*0.80)));
+  fieldC.style.width = SIZE + 'px'; fieldC.style.height = SIZE + 'px';
+  fieldC.width = SIZE*DPR; fieldC.height = SIZE*DPR;
+  for (const c of [esC, trC]){
+    const r = c.getBoundingClientRect();
+    c.width = Math.max(200, r.width)*DPR; c.height = r.height*DPR;
+  }
+}
+const toS = (x, y) => [ (x + V)/(2*V)*SIZE, (V - y)/(2*V)*SIZE ];
+const toW = (px, py) => [ px/SIZE*2*V - V, V - py/SIZE*2*V ];
+const pxPerM = () => SIZE/(2*V);
+
+function eCol(u, alpha = 1){
+  u = clamp(u, 0, 1);
+  const st = [[95,112,150],[255,163,64],[255,240,195]];
+  let a, b, t;
+  if (u < 0.5){ a = st[0]; b = st[1]; t = u/0.5; } else { a = st[1]; b = st[2]; t = (u-0.5)/0.5; }
+  const c = a.map((v,i) => Math.round(v + (b[i]-v)*t));
+  return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+}
+
+// tracers
+const tracers = [];
+function initTracers(){
+  tracers.length = 0;
+  for (let i = 0; i < 420; i++){
+    const x = (Math.random()*2 - 1)*V, y = (Math.random()*2 - 1)*V;
+    tracers.push({ s: Math.max(0.004, Math.hypot(x,y)), ph: Math.atan2(y,x), w: 0 });
+  }
+}
+function updateTracers(dt){
+  const K = 0.05; // m/s of tracer speed at |E| = EREF
+  for (const p of tracers){
+    p.w = clamp(K*Ephi(p.s, S.dB)/(EREF*p.s), -7, 7);
+    if (S.playing) p.ph += p.w*dt;
+  }
+}
+
+function arrow(ctx, x0, y0, x1, y1, col, lw, head){
+  const dx = x1-x0, dy = y1-y0, L = Math.hypot(dx,dy);
+  if (L < 0.5) return;
+  const ux = dx/L, uy = dy/L;
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1 - ux*head*0.6, y1 - uy*head*0.6); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - ux*head - uy*head*0.55, y1 - uy*head + ux*head*0.55);
+  ctx.lineTo(x1 - ux*head + uy*head*0.55, y1 - uy*head - ux*head*0.55);
+  ctx.closePath(); ctx.fill();
+}
+
+function drawField(res){
+  const ctx = fieldC.getContext('2d');
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle = '#0a0f18'; ctx.fillRect(0,0,SIZE,SIZE);
+  const k = pxPerM();
+  const [ox, oy] = toS(0,0);
+  const Rpx = S.R*k;
+
+  // faint distance rings every 5 cm
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1;
+  for (let r = 0.05; r < V*1.45; r += 0.05){ ctx.beginPath(); ctx.arc(ox, oy, r*k, 0, 2*Math.PI); ctx.stroke(); }
+
+  // solenoid body
+  const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, Rpx);
+  const bi = Math.min(1, Math.abs(S.B)/Math.max(S.B0, 1e-9));
+  g.addColorStop(0, `rgba(142,166,255,${0.07 + 0.16*bi})`);
+  g.addColorStop(1, `rgba(142,166,255,${0.04 + 0.10*bi})`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ox, oy, Rpx, 0, 2*Math.PI); ctx.fill();
+  ctx.setLineDash([3,3]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(142,166,255,0.75)';
+  ctx.beginPath(); ctx.arc(ox, oy, Rpx, 0, 2*Math.PI); ctx.stroke(); ctx.setLineDash([]);
+
+  // B markers
+  if (S.showB && bi > 0.01){
+    const sp = Math.max(S.R/4, 0.0065);
+    ctx.strokeStyle = ctx.fillStyle = `rgba(160,180,255,${0.15 + 0.85*bi})`;
+    ctx.lineWidth = 1.3;
+    const n = Math.ceil(S.R/sp);
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++){
+      const x = i*sp, y = j*sp;
+      if (Math.hypot(x,y) > S.R - sp*0.45) continue;
+      const [px, py] = toS(x,y), r = 4;
+      ctx.beginPath(); ctx.arc(px, py, r, 0, 2*Math.PI); ctx.stroke();
+      if (S.B > 0){ ctx.beginPath(); ctx.arc(px, py, 1.4, 0, 2*Math.PI); ctx.fill(); }
+      else { ctx.beginPath(); ctx.moveTo(px-2.8,py-2.8); ctx.lineTo(px+2.8,py+2.8); ctx.moveTo(px+2.8,py-2.8); ctx.lineTo(px-2.8,py+2.8); ctx.stroke(); }
+    }
+  }
+
+  // E arrows on a grid
+  if (S.showArrows){
+    const n = 11, sp = V/n, spPx = sp*k;
+    for (let i = -n; i < n; i++) for (let j = -n; j < n; j++){
+      const x = (i + 0.5)*sp, y = (j + 0.5)*sp;
+      const [ex, ey] = Evec(x, y, S.dB);
+      const m = Math.hypot(ex, ey);
+      const u = Math.sqrt(m/(2*EREF));
+      const L = 0.9*spPx*Math.min(1, u);
+      if (L < 1.5) continue;
+      const [px, py] = toS(x, y);
+      const ux = ex/m, uy = -ey/m;  // screen y flipped
+      arrow(ctx, px - ux*L/2, py - uy*L/2, px + ux*L/2, py + uy*L/2, eCol(u), 1.6, Math.min(6, 2 + L*0.3));
+    }
+  }
+
+  // tracers
+  if (S.showTracers){
+    ctx.lineCap = 'round';
+    for (const p of tracers){
+      const sp = Math.abs(p.w*p.s);
+      if (sp < 1e-4) {
+        const [px, py] = toS(p.s*Math.cos(p.ph), p.s*Math.sin(p.ph));
+        ctx.fillStyle = 'rgba(255,227,168,0.35)'; ctx.fillRect(px-1, py-1, 2, 2);
+        continue;
+      }
+      const trail = clamp(p.w*0.35, -1.2, 1.2);
+      ctx.strokeStyle = `rgba(255,227,168,${clamp(0.35 + sp*12, 0.35, 0.95)})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let q = 0; q <= 6; q++){
+        const a = p.ph - trail*q/6;
+        const [px, py] = toS(p.s*Math.cos(a), p.s*Math.sin(a));
+        q ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+
+  // labels
+  ctx.font = '12px system-ui, sans-serif';
+  const tag = (t, x, y, col) => { const w = ctx.measureText(t).width; ctx.fillStyle = 'rgba(10,15,24,0.8)'; ctx.fillRect(x - 3, y - 12, w + 6, 16); ctx.fillStyle = col; ctx.fillText(t, x, y); };
+  tag('R', ox + Rpx*0.707 + 6, oy - Rpx*0.707 - 4, 'rgba(180,195,255,0.95)');
+  tag('B = 0 everywhere outside the solenoid wall', 12, 20, 'rgba(230,234,240,0.7)');
+  tag('faint rings every 5 cm', SIZE - 140, SIZE - 10, 'rgba(230,234,240,0.5)');
+
+  // loop
+  const [lx, ly] = toS(S.cx, S.cy);
+  const apx = S.a*k;
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(57,217,138,0.95)';
+  ctx.beginPath(); ctx.arc(lx, ly, apx, 0, 2*Math.PI); ctx.stroke();
+  ctx.fillStyle = 'rgba(57,217,138,0.9)';
+  ctx.beginPath(); ctx.arc(lx, ly, 3, 0, 2*Math.PI); ctx.fill();
+
+  // EMF direction arrows on loop
+  const full = Math.PI*S.R*S.R*Math.max(Math.abs(S.dB), 1e-12);
+  if (S.showLenz && Math.abs(res.emf) > 2e-3*full && Math.abs(S.dB) > 1e-9){
+    const sgn = Math.sign(res.emf); // + = CCW in world
+    for (let q = 0; q < 4; q++){
+      const th = Math.PI/4 + q*Math.PI/2;
+      const wx = S.cx + S.a*Math.cos(th), wy = S.cy + S.a*Math.sin(th);
+      const tx = -Math.sin(th)*sgn, ty = Math.cos(th)*sgn;
+      const [px, py] = toS(wx, wy);
+      const sx = tx, sy = -ty, h = 11;
+      ctx.fillStyle = '#39d98a';
+      ctx.beginPath();
+      ctx.moveTo(px + sx*h, py + sy*h);
+      ctx.lineTo(px - sx*h*0.4 - sy*h*0.6, py - sy*h*0.4 + sx*h*0.6);
+      ctx.lineTo(px - sx*h*0.4 + sy*h*0.6, py - sy*h*0.4 - sx*h*0.6);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  // hover probe
+  if (S.hover){
+    const [hx, hy] = S.hover;
+    const s = Math.hypot(hx, hy);
+    const e = Ephi(s, S.dB);
+    const Bhere = s <= S.R ? S.B : 0;
+    const dir = Math.abs(e) < 1e-12 ? '' : (e > 0 ? ' (CCW)' : ' (CW)');
+    const txt = `s = ${(s*100).toFixed(1)} cm   B here = ${fmt(Bhere,'T')}   |E| = ${fmt(Math.abs(e),'V/m')}${dir}`;
+    ctx.font = '12.5px ui-monospace, Menlo, Consolas, monospace';
+    const w = ctx.measureText(txt).width + 16;
+    ctx.fillStyle = 'rgba(15,20,32,0.88)'; ctx.fillRect(8, SIZE - 34, w, 24);
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.strokeRect(8, SIZE - 34, w, 24);
+    ctx.fillStyle = '#e7eaf0'; ctx.fillText(txt, 16, SIZE - 17);
+    const [px, py] = toS(hx, hy);
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(px, py, 5, 0, 2*Math.PI); ctx.stroke();
+  }
+}
+
+// ---------- E_phi(s) plot ----------
+let esMax = 0;
+function niceStep(range, n){
+  const raw = range/n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw/p;
+  return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10)*p;
+}
+function drawEs(){
+  const ctx = esC.getContext('2d');
+  const W = esC.width/DPR, H = esC.height/DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
+  const L = 58, Rm = 14, T = 12, Bm = 34, pw = W - L - Rm, ph = H - T - Bm;
+  const pk = peakDB();
+  const base = 0.5*S.R*(pk != null ? pk : S.B0*Math.PI);
+  esMax = Math.max(base, Math.abs(Ephi(S.R, S.dB)), esMax*0.985);
+  const Y = esMax*1.18*1000; // mV/m
+  const X = s => L + s/V*pw, Yp = e => T + ph/2 - (e*1000)/Y*ph/2;
+
+  // grid/ticks
+  ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = '#9aa5b8'; ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
+  for (let s = 0; s <= V + 1e-9; s += 0.05){
+    ctx.beginPath(); ctx.moveTo(X(s), T); ctx.lineTo(X(s), T + ph); ctx.stroke();
+    ctx.fillText((s*100).toFixed(0), X(s) - 5, T + ph + 14);
+  }
+  ctx.fillText('s (cm)', L + pw - 34, T + ph + 28);
+  const ys = niceStep(Y, 2);
+  for (let v = -Math.floor(Y/ys)*ys; v <= Y + 1e-12; v += ys){
+    const y = T + ph/2 - v/Y*ph/2;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.fillText(+v.toPrecision(3) + '', 6, y + 4);
+  }
+  ctx.save(); ctx.translate(14, T + ph/2 + 30); ctx.rotate(-Math.PI/2); ctx.fillText('E_φ (mV/m)', 0, 0); ctx.restore();
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.moveTo(L, Yp(0)); ctx.lineTo(L + pw, Yp(0)); ctx.stroke();
+
+  // loop band
+  const d = Math.hypot(S.cx, S.cy);
+  if (d < 0.0015){
+    ctx.strokeStyle = 'rgba(57,217,138,0.8)'; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(X(S.a), T); ctx.lineTo(X(S.a), T + ph); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#39d98a'; ctx.fillText('loop (s = a)', Math.min(X(S.a) + 4, L + pw - 70), T + 12);
+  } else {
+    const s0 = Math.max(0, d - S.a), s1 = Math.min(V, d + S.a);
+    if (s1 > s0){
+      ctx.fillStyle = 'rgba(57,217,138,0.10)'; ctx.fillRect(X(s0), T, X(s1) - X(s0), ph);
+      ctx.fillStyle = '#39d98a'; ctx.fillText('s-range covered by loop', Math.min(X(s0) + 4, L + pw - 140), T + 12);
+    }
+  }
+  // R line
+  ctx.strokeStyle = 'rgba(142,166,255,0.8)'; ctx.setLineDash([2,3]);
+  ctx.beginPath(); ctx.moveTo(X(S.R), T); ctx.lineTo(X(S.R), T + ph); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#8ea6ff'; ctx.fillText('R', X(S.R) + 4, T + ph - 6);
+  ctx.fillStyle = 'rgba(230,234,240,0.35)';
+  ctx.fillText('∝ s', X(S.R*0.45) - 8, T + 26);
+  ctx.fillText('∝ 1/s', X(Math.min(V*0.8, S.R + (V - S.R)*0.55)), T + 26);
+
+  // envelope
+  if (pk != null){
+    ctx.strokeStyle = 'rgba(255,173,77,0.35)'; ctx.setLineDash([5,4]); ctx.lineWidth = 1.2;
+    for (const sg of [1, -1]){
+      ctx.beginPath();
+      for (let i = 0; i <= 300; i++){ const s = i/300*V; const y = Yp(sg*Ephi(s, pk)); i ? ctx.lineTo(X(s), y) : ctx.moveTo(X(s), y); }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  // current curve
+  ctx.strokeStyle = '#ffad4d'; ctx.lineWidth = 2.4; ctx.beginPath();
+  for (let i = 0; i <= 400; i++){ const s = i/400*V; const y = clamp(Yp(Ephi(s, S.dB)), T, T + ph); i ? ctx.lineTo(X(s), y) : ctx.moveTo(X(s), y); }
+  ctx.stroke();
+  if (d < 0.0015){
+    const y = clamp(Yp(Ephi(S.a, S.dB)), T, T + ph);
+    ctx.fillStyle = '#39d98a'; ctx.beginPath(); ctx.arc(X(S.a), y, 4.5, 0, 2*Math.PI); ctx.fill();
+  }
+  if (pk != null){ ctx.fillStyle = 'rgba(255,173,77,0.6)'; ctx.fillText('dashed: ± peak over a cycle', L + pw - 160, T + ph - 6); }
+}
+
+// ---------- time trace ----------
+const hist = [];
+function drawTrace(){
+  const ctx = trC.getContext('2d');
+  const W = trC.width/DPR, H = trC.height/DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
+  const L = 40, Rm = 14, T = 28, Bm = 30, pw = W - L - Rm, ph = H - T - Bm;
+  const t0 = S.t - WINDOW;
+  const X = t => L + (t - t0)/WINDOW*pw;
+  let nb = S.B0, ne = 0;
+  for (const h of hist){ nb = Math.max(nb, Math.abs(h.B)); ne = Math.max(ne, Math.abs(h.emf)); }
+  const flatE = ne < 1e-13; if (flatE) ne = 1;
+
+  ctx.font = '11px system-ui, sans-serif'; ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.fillStyle = '#9aa5b8';
+  for (const f of [-1, -0.5, 0, 0.5, 1]){
+    const y = T + ph/2 - f*ph/2;
+    ctx.strokeStyle = f === 0 ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.07)';
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+  }
+  ctx.fillText('+max', 4, T + 4); ctx.fillText('0', 24, T + ph/2 + 4); ctx.fillText('−max', 4, T + ph + 4);
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  for (let t = Math.ceil(t0); t <= S.t; t += 1){
+    if (t < 0) continue;
+    ctx.beginPath(); ctx.moveTo(X(t), T); ctx.lineTo(X(t), T + ph); ctx.stroke();
+    ctx.fillText(t + ' s', X(t) - 6, T + ph + 16);
+  }
+  const plot = (key, norm, col) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
+    hist.forEach((h, i) => { const y = T + ph/2 - h[key]/norm*ph/2; i ? ctx.lineTo(X(h.t), y) : ctx.moveTo(X(h.t), y); });
+    ctx.stroke();
+  };
+  plot('B', nb, '#8ea6ff');
+  plot('emf', ne, '#39d98a');
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillStyle = '#8ea6ff'; ctx.fillText(`■ B   (max = ${fmt(nb,'T')})`, L, 16);
+  ctx.fillStyle = '#39d98a'; ctx.fillText(`■ loop EMF   (max = ${flatE ? '0 V' : fmt(ne,'V')})`, L + 170, 16);
+  ctx.fillStyle = '#9aa5b8'; ctx.fillText('each curve scaled to its own max', L + pw - 190, T + ph + 28 > H ? H - 2 : T + ph + 28);
+}
+
+// ---------- readouts ----------
+const R_ = {};
+['rT','rB','rdB','rA','rPhi','rAna','rNum','rMeanE','rCheck','rLenz'].forEach(id => R_[id] = $(id));
+function updateReadouts(res, A, ana){
+  R_.rT.textContent = S.t.toFixed(2) + ' s';
+  R_.rB.textContent = fmt(S.B, 'T');
+  R_.rdB.textContent = fmt(S.dB, 'T/s');
+  R_.rA.textContent = (A*1e4).toFixed(2) + ' cm²';
+  R_.rPhi.textContent = fmt(S.B*A, 'Wb');
+  R_.rAna.textContent = fmt(ana, 'V', 5);
+  R_.rNum.textContent = fmt(res.emf, 'V', 5);
+  R_.rMeanE.textContent = fmt(res.meanE, 'V/m');
+
+  const full = Math.PI*S.R*S.R*Math.abs(S.dB);
+  if (full < 1e-15){
+    R_.rCheck.textContent = '✓ dB/dt = 0, so E = 0 everywhere and both EMF calculations give exactly 0.';
+  } else {
+    const rel = Math.abs(res.emf - ana)/full;
+    R_.rCheck.innerHTML = `✓ Independent check: the two EMFs differ by ${sci(rel)} of πR²|dB/dt| (numerical round-off from the 2000-segment sum).`;
+  }
+
+  let txt;
+  if (Math.abs(S.dB) < 1e-12){
+    txt = 'B is not changing → no induced E, no EMF. A large but steady B induces nothing.';
+  } else if (Math.abs(ana) < 1e-6*full){
+    txt = `The loop encloses no changing flux → EMF = 0. But notice the average |E| on the loop is ${fmt(res.meanE,'V/m')}, not zero: the pushes along different parts of the loop cancel exactly.`;
+  } else {
+    const dPhi = A*S.dB;
+    const ccw = res.emf > 0;
+    txt = `Φ (counted positive out of the screen) is <b>${dPhi > 0 ? 'increasing' : 'decreasing'}</b> → E drives charge <b>${ccw ? 'counter-clockwise' : 'clockwise'}</b> around the loop → a current in a real wire here would produce B pointing <b>${ccw ? 'out of' : 'into'}</b> the screen inside the loop, opposing the change (Lenz's law).`;
+  }
+  R_.rLenz.innerHTML = txt;
+}
+
+// ---------- controls ----------
+const sl = { B0:$('sB0'), f:$('sF'), R:$('sR'), a:$('sA'), man:$('sManual') };
+function syncControls(){
+  sl.B0.value = S.B0; sl.f.value = S.f; sl.R.value = S.R; sl.a.value = S.a;
+  sl.man.min = -S.B0; sl.man.max = S.B0; sl.man.step = S.B0/500; sl.man.value = S.target;
+  $('vB0').textContent = (S.B0*1000).toFixed(0) + ' mT';
+  $('vF').textContent = S.f.toFixed(2) + ' Hz';
+  $('vR').textContent = (S.R*100).toFixed(1) + ' cm';
+  $('vA').textContent = (S.a*100).toFixed(1) + ' cm';
+  $('vManual').textContent = fmt(S.target, 'T');
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+  $('manualRow').style.display = S.mode === 'manual' ? '' : 'none';
+  sl.f.disabled = !(S.mode === 'sine' || S.mode === 'triangle');
+  $('bPlay').textContent = S.playing ? 'Pause' : 'Play';
+}
+function setMode(m){
+  if (m === S.mode) return;
+  if (m === 'manual'){ S.target = clamp(S.B, -S.B0, S.B0); }
+  if (m === 'steady'){ S.dB = 0; }
+  S.mode = m;
+  if (m === 'sine' || m === 'triangle'){ const d = drive(S.t); S.B = d[0]; S.dB = d[1]; }
+  syncControls();
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.mode); clearExp(); }));
+sl.B0.addEventListener('input', () => { S.B0 = +sl.B0.value; S.target = clamp(S.target, -S.B0, S.B0); if (S.mode === 'steady') S.B = clamp(S.B, -S.B0, S.B0); syncControls(); });
+sl.f.addEventListener('input', () => {
+  // keep the phase continuous when f changes
+  const ph = S.t*S.f; S.f = +sl.f.value; S.t = ph/S.f; hist.length = 0; syncControls();
+});
+sl.R.addEventListener('input', () => { S.R = +sl.R.value; syncControls(); });
+sl.a.addEventListener('input', () => { S.a = +sl.a.value; syncControls(); });
+sl.man.addEventListener('input', () => { S.target = +sl.man.value; S.playing = true; syncControls(); });
+$('bPlay').addEventListener('click', () => { S.playing = !S.playing; syncControls(); });
+$('bReset').addEventListener('click', () => { S.t = 0; hist.length = 0; const d = drive(0); if (d){ S.B = d[0]; S.dB = d[1]; } });
+$('bCenter').addEventListener('click', () => { S.cx = 0; S.cy = 0; });
+$('cArrows').addEventListener('change', e => S.showArrows = e.target.checked);
+$('cTracers').addEventListener('change', e => S.showTracers = e.target.checked);
+$('cB').addEventListener('change', e => S.showB = e.target.checked);
+$('cLenz').addEventListener('change', e => S.showLenz = e.target.checked);
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)){ e.preventDefault(); S.playing = !S.playing; syncControls(); }
+});
+
+// ---------- dragging the loop ----------
+let drag = null;
+function worldFromEvent(e){
+  const r = fieldC.getBoundingClientRect();
+  return toW((e.clientX - r.left)*SIZE/r.width, (e.clientY - r.top)*SIZE/r.height);
+}
+function hitTest(p){
+  const dc = Math.hypot(p[0] - S.cx, p[1] - S.cy);
+  const tol = 9/pxPerM();
+  if (Math.abs(dc - S.a) < tol) return 'resize';
+  if (dc < S.a) return 'move';
+  return null;
+}
+fieldC.addEventListener('pointerdown', e => {
+  const p = worldFromEvent(e);
+  let h = hitTest(p);
+  if (!h){ S.cx = p[0]; S.cy = p[1]; h = 'move'; }
+  drag = { mode: h, ox: p[0] - S.cx, oy: p[1] - S.cy };
+  fieldC.setPointerCapture(e.pointerId);
+});
+fieldC.addEventListener('pointermove', e => {
+  const p = worldFromEvent(e);
+  S.hover = p;
+  if (!drag){ const h = hitTest(p); fieldC.style.cursor = h === 'resize' ? 'ew-resize' : h === 'move' ? 'move' : 'crosshair'; return; }
+  if (drag.mode === 'move'){
+    let x = clamp(p[0] - drag.ox, -V, V), y = clamp(p[1] - drag.oy, -V, V);
+    if (Math.hypot(x, y) < 0.004){ x = 0; y = 0; }   // snap to the axis
+    S.cx = x; S.cy = y;
+  } else {
+    S.a = clamp(Math.hypot(p[0] - S.cx, p[1] - S.cy), 0.005, 0.19);
+    syncControls();
+  }
+});
+fieldC.addEventListener('pointerup', () => drag = null);
+fieldC.addEventListener('pointercancel', () => drag = null);
+fieldC.addEventListener('pointerleave', () => { if (!drag) S.hover = null; });
+fieldC.addEventListener('wheel', e => { e.preventDefault(); S.a = clamp(S.a*(e.deltaY > 0 ? 0.95 : 1.05), 0.005, 0.19); syncControls(); }, { passive:false });
+
+// ---------- guided experiments ----------
+const EXPTS = [
+  { name:'1 · Loop inside', set(){ setMode('sine'); S.cx = 0; S.cy = 0; S.a = 0.6*S.R; },
+    html:`<p>The loop (radius a &lt; R) encloses flux Φ = B·πa², so EMF = −πa²·dB/dt. By symmetry |E| is the same everywhere on the loop, and the loop's length is 2πa, so |E| = (a/2)·|dB/dt|: E grows linearly with distance from the axis.</p>
+          <p class="q">Try it: drag the loop's edge to double a (while still inside R). The EMF should grow 4×, because EMF ∝ a², while E on the loop only doubles.</p>` },
+  { name:'2 · Enclose the solenoid', set(){ setMode('sine'); S.cx = 0; S.cy = 0; S.a = 1.6*S.R; },
+    html:`<p>Once a &gt; R, the enclosed flux stops growing, since B is zero outside. Φ = B·πR² no matter how big the loop is.</p>
+          <p class="q">Try it: make the loop bigger and bigger. E on the loop gets weaker (∝ 1/a) but the loop gets longer (∝ a), so the EMF stays exactly the same. Question: why must there be an E field out here even though B = 0 everywhere on this loop?</p>` },
+  { name:'3 · Loop that misses', set(){ setMode('sine'); S.cx = 2.4*S.R; S.cy = 0; S.a = 0.9*S.R; },
+    html:`<p>This loop encloses no flux, so EMF = 0. Yet the readout shows that the average |E| on the loop is <em>not</em> zero. E is stronger on the side nearer the solenoid and weaker on the far side, and going around the loop you travel along E on one side and against it on the other. The two contributions cancel exactly.</p>
+          <p class="q">Outside the solenoid ∇×E = 0, so E is locally curl-free. But E still can't be written as −∇V. Why not? (Hint: move the loop until it encloses the solenoid.)</p>` },
+  { name:'4 · Straddle the wall', set(){ setMode('sine'); S.cx = S.R; S.cy = 0; S.a = 0.7*S.R; },
+    html:`<p>Only the part of the loop's area that overlaps the solenoid carries flux. The −dΦ/dt row uses the two-circle overlap area; the ∮E·dl row is an independent brute-force sum of E·Δl around the loop. They agree, which tests the E-field formulas both inside <em>and</em> outside the wall at once.</p>
+          <p class="q">Try it: slowly drag the loop across the wall and watch the EMF go smoothly from 0 to its full value.</p>` },
+  { name:'5 · Big but steady B', set(){ setMode('steady'); S.B = S.B0; S.dB = 0; S.cx = 0; S.cy = 0; S.a = 1.4*S.R; },
+    html:`<p>B is as large as it gets, but it isn't changing, so E = 0 everywhere and the EMF is 0. Faraday's law responds to ∂B/∂t, not to B itself.</p>
+          <p class="q">Try it: switch to <b>Manual</b> and drag the B slider. E appears only while B is changing, and it reverses direction when you reverse the drag.</p>` },
+  { name:'6 · Phase of the EMF', set(){ setMode('sine'); S.cx = 0; S.cy = 0; S.a = 1.4*S.R; hist.length = 0; },
+    html:`<p>Watch the time plot. For B = B₀ sin ωt, the EMF = −πR²B₀ω cos ωt. The EMF peaks when B passes through zero (where B changes fastest) and is zero when B is at its maximum: a 90° phase shift.</p>
+          <p class="q">Try it: raise f. The EMF amplitude grows in proportion to f even though B₀ is unchanged. Then switch to <b>Triangle</b>: constant slope gives a constant (square-wave) EMF.</p>` }
+];
+const expBox = $('expButtons');
+EXPTS.forEach((ex, i) => {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = ex.name;
+  b.addEventListener('click', () => {
+    ex.set(); S.playing = true; hist.length = 0; syncControls();
+    expBox.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+    $('expText').innerHTML = ex.html;
+  });
+  expBox.appendChild(b);
+});
+function clearExp(){ expBox.querySelectorAll('button').forEach(x => x.classList.remove('on')); }
+
+// ---------- main loop ----------
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  step(dt);
+  updateTracers(dt);
+  const res = loopIntegral(S.dB);
+  const A = overlap(S.R, S.a, Math.hypot(S.cx, S.cy));
+  const ana = -A*S.dB;
+  if (S.playing){
+    hist.push({ t:S.t, B:S.B, emf:res.emf });
+    while (hist.length && hist[0].t < S.t - WINDOW) hist.shift();
+  }
+  drawField(res); drawEs(); drawTrace(); updateReadouts(res, A, ana);
+  requestAnimationFrame(frame);
+}
+
+// expose pieces for testing in the console
+window.__sim = { S, Ephi, overlap, loopIntegral };
+
+new ResizeObserver(resize).observe(document.body);
+resize(); initTracers(); syncControls();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

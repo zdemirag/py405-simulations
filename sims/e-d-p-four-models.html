@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E, D, and P — Interactive Dielectric Models</title>
+<style>
+:root{
+  --E:#1f6feb;--D:#238636;--P:#d9730d;
+  --ink:#202830;--mut:#606c78;--border:#d4dce4;--bg:#f5f7fa;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:#fff;color:var(--ink);
+  font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+header{background:var(--bg);padding:18px 24px;border-bottom:1px solid var(--border)}
+h1{font-size:23px;margin:0 0 5px}
+header p{margin:4px 0}
+.relations{font-size:16px;margin-top:10px}
+.E{color:var(--E);font-weight:700}
+.D{color:var(--D);font-weight:700}
+.P{color:var(--P);font-weight:700}
+.muted{color:var(--mut)}
+nav{display:flex;flex-wrap:wrap;gap:7px;padding:15px 24px 0}
+button,select,input{font:inherit}
+nav button{
+  padding:8px 12px;border:1px solid var(--border);
+  border-radius:7px;background:white;cursor:pointer;
+}
+nav button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{padding:0 24px 24px}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px}
+.card{
+  border:1px solid var(--border);border-radius:10px;
+  padding:13px 15px;margin-top:16px;min-width:0;
+}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;margin:0 0 9px;color:var(--mut)}
+.controls .control{margin:12px 0}
+.control label{display:block}
+.control output{float:right;font-family:ui-monospace,monospace}
+input[type=range]{width:100%}
+select{max-width:100%;padding:4px}
+.control select{width:100%;margin-top:5px}
+.option{display:block;margin:8px 0}
+.infinity{
+  display:block;background:#fff8e6;border:1px solid #ecd493;
+  padding:7px;border-radius:6px;margin-top:5px;
+}
+.action{
+  padding:7px 12px;border:0;border-radius:6px;
+  background:var(--ink);color:white;cursor:pointer;
+}
+#panels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+figure{margin:0;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+figure canvas{display:block;width:100%;cursor:crosshair}
+figcaption{padding:7px 9px;background:var(--bg);font-size:12px;border-top:1px solid var(--border)}
+.twocol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}
+.kv span:nth-child(even){text-align:right;font-family:ui-monospace,monospace}
+.profile-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:8px}
+.profile-controls input{width:140px;vertical-align:middle}
+#profile{width:100%;display:block;cursor:crosshair}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:5px;border-bottom:1px solid var(--border);text-align:left}
+.number{text-align:right;font-family:ui-monospace,monospace}
+.pass{color:#187232;font-weight:700}
+.fail{color:#b42318;font-weight:700}
+.warning{
+  background:#fff3e8;border:1px solid #dfae7a;border-radius:8px;
+  padding:12px;margin-top:16px;
+}
+.warning strong{color:#963d00}
+ul{padding-left:20px;margin:6px 0}
+li{margin:6px 0}
+p{margin:7px 0}
+.formulas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 24px}
+.hidden{display:none}
+@media(max-width:1050px){
+  .layout{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+  #panels,.twocol{grid-template-columns:1fr}
+  header,main{padding-left:14px;padding-right:14px}
+  nav{padding-left:14px;padding-right:14px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>E, D, and P: related fields, different roles</h1>
+  <p>Explore four idealized electrostatic models using arrow grids,
+     magnitude color maps, and horizontal profiles.</p>
+  <p class="muted">
+    Normalized units: ε₀ = 1, sphere radius R = 1.
+    E, D, and P are compared numerically in these normalized units.
+  </p>
+  <div class="relations">
+    <span class="D">D</span> = ε₀<span class="E">E</span> + <span class="P">P</span>
+    &nbsp; | &nbsp; ∇·E = (ρ<sub>f</sub> + ρ<sub>b</sub>)/ε₀
+    &nbsp; | &nbsp; ∇·D = ρ<sub>f</sub>
+    &nbsp; | &nbsp; ∇·P = −ρ<sub>b</sub>
+  </div>
+</header>
+
+<nav id="tabs"></nav>
+
+<main>
+  <div class="layout">
+    <aside>
+      <section class="card controls">
+        <h2>Parameters</h2>
+        <div id="controls"></div>
+        <button id="animate" class="action">▶ Animate first slider</button>
+      </section>
+
+      <section class="card">
+        <h2>Display</h2>
+        <label class="option">
+          Arrow length:
+          <select id="arrowMode">
+            <option value="magnitude">Magnitude</option>
+            <option value="direction">Direction only</option>
+          </select>
+        </label>
+        <label class="option">
+          <input id="compress" type="checkbox">
+          Square-root scale for color and magnitude arrows
+        </label>
+        <label class="option">
+          <input id="showCharges" type="checkbox" checked>
+          Show charge markers
+        </label>
+        <label class="option">
+          <input id="filterCharges" type="checkbox" checked>
+          Filter markers by divergence relation
+        </label>
+        <p class="muted">
+          E: free and bound charge.<br>
+          D: free charge.<br>
+          P: bound charge, with opposite divergence sign.
+        </p>
+        <p class="muted">
+          These relations do not, by themselves, uniquely determine
+          every field. Boundary conditions and material properties also matter.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Readouts</h2>
+        <div id="readouts" class="kv"></div>
+      </section>
+    </aside>
+
+    <div>
+      <div id="warning" class="warning hidden"></div>
+      <div id="panels"></div>
+
+      <section class="card">
+        <h2>Profile along a horizontal cut</h2>
+        <div class="profile-controls">
+          <label>
+            y =
+            <input id="cutY" type="range" min="-2" max="2" step="0.05" value="0">
+            <output id="cutOutput">0.00</output>
+          </label>
+          <label>
+            Component:
+            <select id="component">
+              <option value="x">x</option>
+              <option value="y">y</option>
+              <option value="magnitude">Magnitude</option>
+            </select>
+          </label>
+          <span>
+            <span class="E">■ E</span>
+            &nbsp;<span class="D">■ D (wide band)</span>
+            &nbsp;<span class="P">■ P</span>
+          </span>
+        </div>
+        <canvas id="profile" width="1000" height="300"></canvas>
+        <p id="profileNote" class="muted"></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="twocol">
+    <section class="card">
+      <h2>Probe</h2>
+      <div id="probe"></div>
+    </section>
+
+    <section class="card">
+      <h2>Boundary-condition consistency check</h2>
+      <div class="control">
+        <label for="interface">Interface</label>
+        <select id="interface"></select>
+      </div>
+      <div class="control">
+        <label>
+          Position
+          <output id="interfaceOutput"></output>
+        </label>
+        <input id="interfacePosition" type="range"
+               min="0" max="1" step="0.01" value="0.3">
+      </div>
+      <div id="boundary"></div>
+      <p class="muted">
+        This checks the same field function used by the plots against
+        analytical jump conditions. It is a consistency test, not a
+        substitute for independent calculations.
+      </p>
+    </section>
+  </div>
+
+  <div class="twocol">
+    <section class="card">
+      <h2>What to notice</h2>
+      <div id="notes"></div>
+    </section>
+    <section class="card">
+      <h2>Equations used</h2>
+      <div id="equations"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Physics reference and limitations</h2>
+    <div class="formulas">
+      <div>D = ε₀E + P</div>
+      <div>Induced linear isotropic polarization: P = ε₀(εr − 1)E</div>
+      <div>ρ<sub>b</sub> = −∇·P</div>
+      <div>For a polarized body next to vacuum: σ<sub>b</sub> = P·n̂, with n̂ outward from the body</div>
+      <div>[D<sub>⊥</sub>] = σ<sub>f</sub></div>
+      <div>[E<sub>∥</sub>] = 0 in electrostatics</div>
+      <div>σ<sub>b</sub> = −[P<sub>⊥</sub>] for an interface with the stated jump normal</div>
+      <div>[E<sub>⊥</sub>] = (σ<sub>f</sub> + σ<sub>b</sub>)/ε₀</div>
+      <div>∇×E = 0; ∇×D = ∇×P</div>
+      <div>No free surface charge means D<sub>⊥</sub> is continuous—not the entire D vector.</div>
+    </div>
+    <p class="muted">
+      A, C, and D assume homogeneous linear isotropic dielectric regions.
+      B assumes a prescribed uniform permanent polarization.
+      A, B, and D are meridional cross-sections of axisymmetric 3D models.
+      C uses infinite plates and neglects fringing.
+    </p>
+    <p class="muted">
+      The εr → ∞ option is a limiting dielectric model. It reproduces
+      conductor-like E fields and surface-charge patterns while retaining
+      the dielectric model's free/bound charge classification. Actual
+      conducting charges are normally classified as free.
+    </p>
+    <p class="muted">
+      Charge markers are schematic samples, not individual particles.
+      Arrow lengths and colors saturate at the displayed reference value.
+      The plots show arrow grids, not integrated field lines.
+    </p>
+  </section>
+</main>
+
+<script>
+(()=>{
+"use strict";
+
+const $ = id => document.getElementById(id);
+const SIZE = 420;
+const HALF = 2;
+const HEAT = 150;
+const COLORS = ["#1f6feb","#238636","#d9730d"];
+const RGB = [[31,111,235],[35,134,54],[217,115,13]];
+const NAMES = ["E","D","P"];
+
+const format = (v,d=3) => {
+  if(!Number.isFinite(v)) return v===Infinity ? "∞" : "—";
+  const s = v.toFixed(d);
+  return /^-0\.?0*$/.test(s) ? s.slice(1) : s;
+};
+const erText = v => v===Infinity ? "∞" : format(v,2);
+const X = x => (x+HALF)*SIZE/(2*HALF);
+const Y = y => (HALF-y)*SIZE/(2*HALF);
+const lengthPx = r => r*SIZE/(2*HALF);
+
+/*
+  Each field function returns:
+  [Ex, Ey, Px, Py].
+  With ε₀ = 1, D is constructed as E + P.
+*/
+const vector = (f,k) => k===0
+  ? [f[0],f[1]]
+  : k===1
+    ? [f[0]+f[2],f[1]+f[3]]
+    : [f[2],f[3]];
+
+const sphereFactor = p => {
+  const inv = 1/p.er;
+  return (1-inv)/(1+2*inv);
+};
+
+const slabGeometry = p => {
+  const left = -1.5+p.position*(3-p.thickness);
+  return {left,right:left+p.thickness};
+};
+const gapFactor = p => (3-p.thickness)+p.thickness/p.er;
+const singularCapacitor = p => p.mode==="V" && gapFactor(p)===0;
+const plateCharge = p => p.mode==="Q" ? 1 : 3/gapFactor(p);
+
+function circle(ctx,r){
+  ctx.save();
+  ctx.strokeStyle="rgba(25,35,45,.65)";
+  ctx.lineWidth=1.5;
+  ctx.setLineDash([6,4]);
+  ctx.beginPath();
+  ctx.arc(X(0),Y(0),lengthPx(r),0,2*Math.PI);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function sphereSurface(name,sigma){
+  return {
+    name,
+    label:s=>"θ = "+format(180*s,0)+"°",
+    point:s=>{
+      const t=Math.PI*s;
+      const nx=Math.cos(t),ny=Math.sin(t);
+      return [nx,ny,nx,ny];
+    },
+    free:()=>0,
+    bound:sigma
+  };
+}
+
+const models = {
+  A:{
+    title:"A · Dielectric sphere",
+    sliders:[
+      {id:"er",label:"Relative permittivity εr",min:1,max:50,value:4,log:true},
+      {id:"E0",label:"Applied field E₀",min:.2,max:1,step:.05,value:1}
+    ],
+    compression:false,
+    reference:()=>3,
+    chargeReference:()=>3,
+    field(x,y,p){
+      const r=Math.hypot(x,y),inv=1/p.er;
+      if(r<1){
+        return [3*p.E0*inv/(1+2*inv),0,3*p.E0*sphereFactor(p),0];
+      }
+      const a=p.E0*sphereFactor(p),ux=x/r,uy=y/r;
+      return [
+        p.E0+a*(3*ux*ux-1)/(r*r*r),
+        a*3*ux*uy/(r*r*r),0,0
+      ];
+    },
+    region:(x,y,p)=>Math.hypot(x,y)<1
+      ? "inside dielectric sphere (εr = "+erText(p.er)+")"
+      : "vacuum outside sphere",
+    draw:ctx=>circle(ctx,1),
+    charges(p){
+      const P=3*p.E0*sphereFactor(p),out=[];
+      for(let j=0;j<28;j++){
+        const t=2*Math.PI*(j+.5)/28;
+        out.push({
+          x:Math.cos(t),y:Math.sin(t),
+          sigma:P*Math.cos(t),type:"bound"
+        });
+      }
+      return out;
+    },
+    interfaces:[
+      sphereSurface("Sphere surface r = 1",
+        (s,p)=>3*p.E0*sphereFactor(p)*Math.cos(Math.PI*s))
+    ],
+    readouts(p){
+      const inv=1/p.er;
+      const E=3*p.E0*inv/(1+2*inv);
+      const P=3*p.E0*sphereFactor(p);
+      const a=p.E0*sphereFactor(p);
+      return [
+        ["E inside",format(E)],
+        ["E inside / E₀",format(E/p.E0)],
+        ["D inside",format(E+P)],
+        ["P inside",format(P)],
+        ["Maximum |σb|",format(P)],
+        ["p from exterior coefficient: 4πA",format(4*Math.PI*a)],
+        ["p from volume × P",format(4*Math.PI*P/3)]
+      ];
+    },
+    notes:`
+      <ul>
+        <li>E is reduced inside the sphere by the induced polarization.</li>
+        <li>There is no free charge, so D has zero divergence.
+            Its normal component is continuous at the surface,
+            but its tangential component generally jumps.
+            D field lines can therefore change direction.</li>
+        <li>P is uniform inside and zero outside.</li>
+        <li>At εr = 1, P = 0 and E is the applied uniform field.</li>
+        <li>At εr = ∞, E inside is zero and D = P = 3ε₀E₀.
+            The exterior E field and surface-charge pattern match
+            those of an isolated neutral conducting sphere.</li>
+        <li>The two dipole expressions are algebraically consistent.
+            Their agreement is not an independent measurement.</li>
+      </ul>`,
+    equations:`
+      <ul>
+        <li>E<sub>in</sub> = [3/(εr + 2)]E₀ x̂</li>
+        <li>P<sub>in</sub> = ε₀(εr − 1)E<sub>in</sub></li>
+        <li>D<sub>in</sub> = ε₀εrE<sub>in</sub> for finite εr</li>
+        <li>p = 4πε₀R³[(εr − 1)/(εr + 2)]E₀ x̂</li>
+        <li>E<sub>out</sub> = E₀ x̂ +
+          [3(p·r̂)r̂ − p]/(4πε₀r³)</li>
+        <li>σb = P<sub>in</sub> cosθ; bulk ρb = 0</li>
+        <li>The code evaluates the εr → ∞ limit using 1/εr,
+            avoiding undefined infinity products.</li>
+      </ul>`
+  },
+
+  B:{
+    title:"B · Permanent polarization",
+    sliders:[
+      {id:"P0",label:"Prescribed polarization P₀ along +x",
+       min:.2,max:1,step:.05,value:1}
+    ],
+    compression:false,
+    reference:()=>1,
+    chargeReference:()=>1,
+    field(x,y,p){
+      const r=Math.hypot(x,y);
+      if(r<1) return [-p.P0/3,0,p.P0,0];
+      const a=p.P0/3,ux=x/r,uy=y/r;
+      return [
+        a*(3*ux*ux-1)/(r*r*r),
+        a*3*ux*uy/(r*r*r),0,0
+      ];
+    },
+    region:(x,y)=>Math.hypot(x,y)<1
+      ? "inside permanently polarized sphere"
+      : "vacuum outside sphere",
+    draw:ctx=>circle(ctx,1),
+    charges(p){
+      const out=[];
+      for(let j=0;j<28;j++){
+        const t=2*Math.PI*(j+.5)/28;
+        out.push({
+          x:Math.cos(t),y:Math.sin(t),
+          sigma:p.P0*Math.cos(t),type:"bound"
+        });
+      }
+      return out;
+    },
+    interfaces:[
+      sphereSurface("Sphere surface r = 1",
+        (s,p)=>p.P0*Math.cos(Math.PI*s))
+    ],
+    readouts:p=>[
+      ["P inside",format(p.P0)],
+      ["E inside",format(-p.P0/3)],
+      ["D inside",format(2*p.P0/3)],
+      ["Dipole moment p",format(4*Math.PI*p.P0/3)],
+      ["Maximum |σb|",format(p.P0)]
+    ],
+    notes:`
+      <ul>
+        <li>This model prescribes P rather than obtaining it from
+            P = ε₀χeE.</li>
+        <li>Bound surface charge creates a depolarizing E field:
+            inside, E points opposite to P.</li>
+        <li>Inside, D = 2P/3 points along P, opposite to E.
+            A positive scalar relation D = εE does not describe
+            this prescribed-polarization model.</li>
+        <li>There is no free charge, so D has zero divergence.
+            Its field lines can circulate rather than terminating
+            on bound charge.</li>
+        <li>P points from the negative bound-charge side
+            toward the positive side.</li>
+      </ul>`,
+    equations:`
+      <ul>
+        <li>P<sub>in</sub> = P₀ x̂</li>
+        <li>E<sub>in</sub> = −P/(3ε₀)</li>
+        <li>D<sub>in</sub> = ε₀E + P = 2P/3</li>
+        <li>p = (4π/3)R³P</li>
+        <li>The exterior E field is the dipole field of p.</li>
+        <li>σb = P₀ cosθ; bulk ρb = 0</li>
+      </ul>`
+  },
+
+  C:{
+    title:"C · Capacitor and slab",
+    sliders:[
+      {id:"er",label:"Slab relative permittivity εr",
+       min:1,max:8,step:.1,value:4},
+      {id:"thickness",label:"Slab thickness t (gap d = 3)",
+       min:0,max:3,step:.05,value:1.5},
+      {id:"position",label:"Position: 0 = + plate, 1 = − plate",
+       min:0,max:1,step:.01,value:.5}
+    ],
+    select:{
+      id:"mode",label:"Capacitor condition",value:"Q",
+      options:[["Q","Fixed charge (σf = 1)"],["V","Fixed voltage (V = 3)"]]
+    },
+    compression:true,
+    reference:p=>p.mode==="Q" ? 1.2 : 8,
+    chargeReference:p=>Math.max(1,plateCharge(p)),
+    field(x,y,p){
+      // Infinite plates: no artificial y cutoff.
+      if(x<-1.5 || x>1.5) return [0,0,0,0];
+      const g=slabGeometry(p),D=plateCharge(p);
+      const inSlab=p.thickness>0 && x>=g.left && x<=g.right;
+      const E=inSlab ? D/p.er : D;
+      return [E,0,D-E,0];
+    },
+    region(x,y,p){
+      if(x<-1.5 || x>1.5) return "outside infinite plates";
+      const g=slabGeometry(p);
+      return p.thickness>0 && x>=g.left && x<=g.right
+        ? "inside dielectric slab (εr = "+erText(p.er)+")"
+        : "vacuum between plates";
+    },
+    draw(ctx,p){
+      const g=slabGeometry(p);
+      ctx.save();
+      if(p.thickness>0){
+        ctx.fillStyle="rgba(80,90,100,.12)";
+        ctx.fillRect(X(g.left),0,lengthPx(p.thickness),SIZE);
+        ctx.setLineDash([6,4]);
+        ctx.strokeStyle="rgba(30,40,50,.65)";
+        ctx.lineWidth=1.5;
+        [g.left,g.right].forEach(x=>{
+          ctx.beginPath();
+          ctx.moveTo(X(x),0);ctx.lineTo(X(x),SIZE);ctx.stroke();
+        });
+      }
+      ctx.setLineDash([]);
+      ctx.strokeStyle="#303840";
+      ctx.lineWidth=6;
+      [-1.5,1.5].forEach(x=>{
+        ctx.beginPath();
+        ctx.moveTo(X(x),0);ctx.lineTo(X(x),SIZE);ctx.stroke();
+      });
+      ctx.restore();
+    },
+    charges(p){
+      const D=plateCharge(p),P=D*(1-1/p.er);
+      const g=slabGeometry(p),out=[];
+      for(let j=0;j<9;j++){
+        const y=-1.7+j*.425;
+        out.push({x:-1.56,y,sigma:D,type:"free"});
+        out.push({x:1.56,y,sigma:-D,type:"free"});
+      }
+      if(p.thickness>0 && P>0){
+        const offset=Math.min(.055,p.thickness/4);
+        for(let j=0;j<8;j++){
+          const y=-1.65+j*3.3/7;
+          out.push({x:g.left+offset,y,sigma:-P,type:"bound"});
+          out.push({x:g.right-offset,y,sigma:P,type:"bound"});
+        }
+      }
+      return out;
+    },
+    interfaces:[
+      {
+        name:"Slab face toward + plate",
+        label:s=>"y = "+format((s-.5)*3.2,2),
+        point:(s,p)=>[slabGeometry(p).left,(s-.5)*3.2,1,0],
+        free:(s,p)=>p.thickness>0 &&
+          Math.abs(slabGeometry(p).left+1.5)<1e-10
+            ? plateCharge(p) : 0,
+        bound:(s,p)=>-plateCharge(p)*(1-1/p.er)
+      },
+      {
+        name:"Slab face toward − plate",
+        label:s=>"y = "+format((s-.5)*3.2,2),
+        point:(s,p)=>[slabGeometry(p).right,(s-.5)*3.2,1,0],
+        free:(s,p)=>p.thickness>0 &&
+          Math.abs(slabGeometry(p).right-1.5)<1e-10
+            ? -plateCharge(p) : 0,
+        bound:(s,p)=>plateCharge(p)*(1-1/p.er)
+      },
+      {
+        name:"+ plate surface",
+        label:s=>"y = "+format((s-.5)*3.2,2),
+        point:s=>[-1.5,(s-.5)*3.2,1,0],
+        free:(s,p)=>plateCharge(p),
+        bound:(s,p)=>p.thickness>0 &&
+          Math.abs(slabGeometry(p).left+1.5)<1e-10
+            ? -plateCharge(p)*(1-1/p.er) : 0
+      },
+      {
+        name:"− plate surface",
+        label:s=>"y = "+format((s-.5)*3.2,2),
+        point:s=>[1.5,(s-.5)*3.2,1,0],
+        free:(s,p)=>-plateCharge(p),
+        bound:(s,p)=>p.thickness>0 &&
+          Math.abs(slabGeometry(p).right-1.5)<1e-10
+            ? plateCharge(p)*(1-1/p.er) : 0
+      }
+    ],
+    readouts(p){
+      const D=plateCharge(p),g=gapFactor(p);
+      const V=D*g,U=.5*D*V;
+      const slab=p.thickness>0,gap=p.thickness<3;
+      return [
+        ["σf on + plate = D",format(D)],
+        ["E in vacuum gap",gap ? format(D) : "No vacuum gap"],
+        ["E in slab",slab ? format(D/p.er) : "No slab"],
+        ["P in slab",slab ? format(D*(1-1/p.er)) : "No slab"],
+        ["Maximum |σb|",format(slab ? D*(1-1/p.er) : 0)],
+        ["Voltage ∫E dx",format(V)],
+        ["C / C₀",g===0 ? "∞" : format(3/g)],
+        ["Stored energy / initial energy",format(U/1.5)]
+      ];
+    },
+    notes:`
+      <ul>
+        <li>D is uniform between the plates and equals σf.
+            At fixed charge, changing εr or moving the slab
+            does not change D.</li>
+        <li>E in the slab is D/(ε₀εr). Bound surface charge
+            reduces E there; P exists only in the slab.</li>
+        <li>Moving the slab does not change the capacitance
+            or voltage in this infinite-plate model.</li>
+        <li>At fixed Q, adding dielectric lowers the voltage
+            and stored energy. At fixed V, the battery supplies
+            more charge and the stored energy increases.</li>
+        <li>At εr = ∞, E in the slab is zero. If t &lt; d,
+            the vacuum gap still supports the voltage.</li>
+        <li>With t = d and εr = ∞, fixed Q gives V = 0.
+            Fixed nonzero V has no finite electrostatic solution:
+            charge and stored energy diverge as that limit is approached.
+            The program does not invent a finite charge clamp.</li>
+      </ul>`,
+    equations:`
+      <ul>
+        <li>D = σf x̂ between the plates</li>
+        <li>E<sub>gap</sub> = D/ε₀;
+            E<sub>slab</sub> = D/(ε₀εr)</li>
+        <li>P<sub>slab</sub> = (1 − 1/εr)D</li>
+        <li>g = (d − t) + t/εr, with d = 3</li>
+        <li>V = σf g/ε₀; C/C₀ = d/g</li>
+        <li>Fixed Q: σf = 1. Fixed V: σf = 3/g
+            in normalized units, for g &gt; 0.</li>
+        <li>U/area = ½σfV</li>
+        <li>Bound charges: −P at the left slab face,
+            +P at the right slab face.</li>
+      </ul>`
+  },
+
+  D:{
+    title:"D · Charge and dielectric shell",
+    sliders:[
+      {id:"er",label:"Shell relative permittivity εr",
+       min:1,max:20,step:.1,value:5},
+      {id:"a",label:"Inner shell radius a",
+       min:.2,max:.9,step:.02,value:.6},
+      {id:"width",label:"Shell thickness b − a",
+       min:.1,max:.9,step:.02,value:.5}
+    ],
+    compression:true,
+    reference:()=>4,
+    chargeReference:p=>Math.max(1,(1-1/p.er)/(p.a*p.a)),
+    field(x,y,p){
+      const r=Math.hypot(x,y);
+      if(r===0) return [0,0,0,0]; // Display placeholder only.
+      const D=1/Math.max(r,.06)**2;
+      const inv=r>=p.a && r<=p.a+p.width ? 1/p.er : 1;
+      const ux=x/r,uy=y/r;
+      return [D*ux*inv,D*uy*inv,D*ux*(1-inv),D*uy*(1-inv)];
+    },
+    region(x,y,p){
+      const r=Math.hypot(x,y);
+      if(r<.06) return "plotting-regularized region near point charge";
+      if(r<p.a) return "vacuum cavity";
+      if(r<=p.a+p.width) return "dielectric shell (εr = "+erText(p.er)+")";
+      return "vacuum outside shell";
+    },
+    draw(ctx,p){
+      ctx.save();
+      ctx.fillStyle="rgba(80,90,100,.12)";
+      ctx.beginPath();
+      ctx.arc(X(0),Y(0),lengthPx(p.a+p.width),0,2*Math.PI);
+      ctx.arc(X(0),Y(0),lengthPx(p.a),0,2*Math.PI,true);
+      ctx.fill();
+      ctx.restore();
+      circle(ctx,p.a);
+      circle(ctx,p.a+p.width);
+    },
+    charges(p){
+      const out=[{x:0,y:0,sigma:1,type:"free",large:true}];
+      const k=1-1/p.er,b=p.a+p.width;
+      if(k>0){
+        for(let j=0;j<22;j++){
+          const t=2*Math.PI*(j+.5)/22;
+          const ux=Math.cos(t),uy=Math.sin(t);
+          out.push({x:p.a*ux,y:p.a*uy,sigma:-k/p.a**2,type:"bound"});
+          out.push({x:b*ux,y:b*uy,sigma:k/b**2,type:"bound"});
+        }
+      }
+      return out;
+    },
+    interfaces:[
+      {
+        name:"Inner shell surface r = a",
+        label:s=>"θ = "+format(180*s,0)+"° (spherical symmetry)",
+        point:(s,p)=>{
+          const t=Math.PI*s,nx=Math.cos(t),ny=Math.sin(t);
+          return [p.a*nx,p.a*ny,nx,ny];
+        },
+        free:()=>0,
+        bound:(s,p)=>-(1-1/p.er)/p.a**2
+      },
+      {
+        name:"Outer shell surface r = b",
+        label:s=>"θ = "+format(180*s,0)+"° (spherical symmetry)",
+        point:(s,p)=>{
+          const t=Math.PI*s,nx=Math.cos(t),ny=Math.sin(t);
+          const b=p.a+p.width;
+          return [b*nx,b*ny,nx,ny];
+        },
+        free:()=>0,
+        bound:(s,p)=>(1-1/p.er)/(p.a+p.width)**2
+      }
+    ],
+    readouts(p){
+      const k=1-1/p.er,b=p.a+p.width;
+      return [
+        ["D(r), outside plotting core","1/r²"],
+        ["D at r = a",format(1/p.a**2)],
+        ["E at r = a⁺",format((1/p.er)/p.a**2)],
+        ["P at r = a⁺",format(k/p.a**2)],
+        ["Inner bound charge / q",format(-k)],
+        ["Outer bound charge / q",format(k)],
+        ["Net bound charge / q","0.000"],
+        ["E at r = b⁺",format(1/b**2)]
+      ];
+    },
+    notes:`
+      <ul>
+        <li>By spherical symmetry and Gauss's law,
+            D = q r̂/(4πr²), independent of εr.</li>
+        <li>E is reduced by 1/εr only in the dielectric shell.
+            The exterior E field is unchanged.</li>
+        <li>P points outward within the shell. The inner bound
+            surface charge is negative and the outer one is positive.
+            Their total charges cancel.</li>
+        <li>At εr = 1 the shell produces no polarization.
+            At εr = ∞, E in the shell is zero and P = D.</li>
+        <li>The infinity limit gives inner and outer bound charges
+            −q and +q. Its E field matches a neutral conducting shell,
+            while retaining the dielectric charge classification.</li>
+        <li>The point-charge field is regularized within r = 0.06
+            for display only. The probe does not report that core
+            as a physically exact field.</li>
+      </ul>`,
+    equations:`
+      <ul>
+        <li>∮D·dA = q; D = q r̂/(4πr²)</li>
+        <li>Here q/(4π) = 1 and ε₀ = 1.</li>
+        <li>E = D/ε₀ in vacuum; E = D/(ε₀εr) in the shell</li>
+        <li>P = (1 − 1/εr)D in the shell</li>
+        <li>σb(a) = −(1 − 1/εr)q/(4πa²)</li>
+        <li>σb(b) = +(1 − 1/εr)q/(4πb²)</li>
+        <li>Qb,inner = −(1 − 1/εr)q;
+            Qb,outer = +(1 − 1/εr)q</li>
+        <li>Bulk ρb = 0 within the dielectric.</li>
+      </ul>`
+  }
+};
+
+let current="A",parameters={};
+let cut=0,component="x",interfaceIndex=0,interfacePosition=.3;
+let animation=false,animationFrame=null,animationStart=null;
+let sliderWidgets=[];
+const probe={active:false,x:0,y:0};
+const display={arrows:"magnitude",compression:false,charges:true,filter:true};
+
+const canvases=[],contexts=[],captions=[],heatCanvases=[],heatContexts=[];
+const divergenceCaptions=[
+  "∇·E = (ρf + ρb)/ε₀",
+  "∇·D = ρf",
+  "∇·P = −ρb"
+];
+
+Object.entries(models).forEach(([key,model])=>{
+  const button=document.createElement("button");
+  button.textContent=model.title;
+  button.dataset.key=key;
+  button.onclick=()=>selectModel(key);
+  $("tabs").appendChild(button);
+});
+
+for(let k=0;k<3;k++){
+  const figure=document.createElement("figure");
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=SIZE;
+  const caption=document.createElement("figcaption");
+  figure.append(canvas,caption);
+  $("panels").appendChild(figure);
+  canvases.push(canvas);
+  contexts.push(canvas.getContext("2d"));
+  captions.push(caption);
+
+  const heat=document.createElement("canvas");
+  heat.width=heat.height=HEAT;
+  heatCanvases.push(heat);
+  heatContexts.push(heat.getContext("2d"));
+
+  const move=e=>{
+    const rect=canvas.getBoundingClientRect();
+    probe.x=-HALF+(e.clientX-rect.left)/rect.width*2*HALF;
+    probe.y=HALF-(e.clientY-rect.top)/rect.height*2*HALF;
+    probe.active=true;
+    redraw();
+  };
+  canvas.addEventListener("pointermove",move);
+  canvas.addEventListener("pointerdown",move);
+  canvas.addEventListener("pointerleave",()=>{
+    probe.active=false;redraw();
+  });
+}
+
+const profileCanvas=$("profile");
+const profileContext=profileCanvas.getContext("2d");
+
+profileCanvas.addEventListener("pointermove",e=>{
+  const rect=profileCanvas.getBoundingClientRect();
+  const cx=(e.clientX-rect.left)/rect.width*profileCanvas.width;
+  probe.x=Math.max(-2,Math.min(2,-2+4*(cx-58)/(profileCanvas.width-78)));
+  probe.y=cut;
+  probe.active=true;
+  redraw();
+});
+profileCanvas.addEventListener("pointerleave",()=>{
+  probe.active=false;redraw();
+});
+
+function isSingular(){
+  return current==="C" && singularCapacitor(parameters);
+}
+function scale(v){
+  return display.compression ? Math.sqrt(v) : v;
+}
+function sliderValue(spec,raw){
+  return spec.log
+    ? spec.min*(spec.max/spec.min)**(+raw/1000)
+    : +raw;
+}
+function sliderRaw(spec,value){
+  return spec.log
+    ? 1000*Math.log(value/spec.min)/Math.log(spec.max/spec.min)
+    : value;
+}
+function stopAnimation(){
+  animation=false;
+  if(animationFrame!==null) cancelAnimationFrame(animationFrame);
+  animationFrame=null;
+  animationStart=null;
+  $("animate").textContent="▶ Animate first slider";
+}
+
+function buildControls(){
+  const model=models[current];
+  $("controls").innerHTML="";
+  parameters={};
+  sliderWidgets=[];
+
+  model.sliders.forEach(spec=>{
+    parameters[spec.id]=spec.value;
+    const block=document.createElement("div");
+    block.className="control";
+    const label=document.createElement("label");
+    label.textContent=spec.label;
+    const output=document.createElement("output");
+    output.textContent=format(spec.value,2);
+    label.appendChild(output);
+    const input=document.createElement("input");
+    input.type="range";
+    input.min=spec.log ? 0 : spec.min;
+    input.max=spec.log ? 1000 : spec.max;
+    input.step=spec.log ? 1 : (spec.step || .01);
+    input.value=sliderRaw(spec,spec.value);
+    block.append(label,input);
+    $("controls").appendChild(block);
+
+    const widget={spec,input,output,infinite:false};
+    sliderWidgets.push(widget);
+    input.oninput=()=>{
+      parameters[spec.id]=sliderValue(spec,input.value);
+      output.textContent=format(parameters[spec.id],2);
+      render();
+    };
+
+    if(spec.id==="er"){
+      const infinityLabel=document.createElement("label");
+      infinityLabel.className="infinity";
+      const checkbox=document.createElement("input");
+      checkbox.type="checkbox";
+      infinityLabel.append(checkbox,
+        document.createTextNode(" Set εr = ∞ (limiting dielectric model)"));
+      block.appendChild(infinityLabel);
+      checkbox.onchange=()=>{
+        stopAnimation();
+        widget.infinite=checkbox.checked;
+        input.disabled=checkbox.checked;
+        parameters.er=checkbox.checked
+          ? Infinity : sliderValue(spec,input.value);
+        output.textContent=erText(parameters.er);
+        render();
+      };
+    }
+  });
+
+  if(model.select){
+    const spec=model.select;
+    parameters[spec.id]=spec.value;
+    const block=document.createElement("div");
+    block.className="control";
+    const label=document.createElement("label");
+    label.textContent=spec.label;
+    const select=document.createElement("select");
+    spec.options.forEach(([value,text])=>{
+      const option=document.createElement("option");
+      option.value=value;option.textContent=text;
+      select.appendChild(option);
+    });
+    select.value=spec.value;
+    select.onchange=()=>{
+      parameters[spec.id]=select.value;render();
+    };
+    block.append(label,select);
+    $("controls").appendChild(block);
+  }
+}
+
+function selectModel(key){
+  stopAnimation();
+  current=key;
+  probe.active=false;
+  [...$("tabs").children].forEach(button=>{
+    button.classList.toggle("active",button.dataset.key===key);
+  });
+  buildControls();
+  display.compression=models[key].compression;
+  $("compress").checked=display.compression;
+  interfaceIndex=0;
+  $("interface").innerHTML="";
+  models[key].interfaces.forEach((item,index)=>{
+    const option=document.createElement("option");
+    option.value=index;option.textContent=item.name;
+    $("interface").appendChild(option);
+  });
+  $("notes").innerHTML=models[key].notes;
+  $("equations").innerHTML=models[key].equations;
+  render();
+}
+
+$("animate").onclick=()=>{
+  if(animation){stopAnimation();return;}
+  if(sliderWidgets[0].infinite) return;
+  animation=true;
+  animationStart=null;
+  $("animate").textContent="⏸ Stop animation";
+  animationFrame=requestAnimationFrame(animate);
+};
+function animate(time){
+  if(!animation) return;
+  if(animationStart===null) animationStart=time;
+  const widget=sliderWidgets[0],spec=widget.spec;
+  const fraction=.5-.5*Math.cos((time-animationStart)/1000);
+  const value=spec.log
+    ? spec.min*(spec.max/spec.min)**fraction
+    : spec.min+(spec.max-spec.min)*fraction;
+  parameters[spec.id]=value;
+  widget.input.value=sliderRaw(spec,value);
+  widget.output.textContent=format(value,2);
+  render();
+  animationFrame=requestAnimationFrame(animate);
+}
+
+$("arrowMode").onchange=e=>{display.arrows=e.target.value;redraw();};
+$("compress").onchange=e=>{display.compression=e.target.checked;render();};
+$("showCharges").onchange=e=>{display.charges=e.target.checked;redraw();};
+$("filterCharges").onchange=e=>{display.filter=e.target.checked;redraw();};
+$("cutY").oninput=e=>{
+  cut=+e.target.value;
+  $("cutOutput").textContent=format(cut,2);
+  redraw();
+};
+$("component").onchange=e=>{component=e.target.value;redraw();};
+$("interface").onchange=e=>{
+  interfaceIndex=+e.target.value;renderBoundary();
+};
+$("interfacePosition").oninput=e=>{
+  interfacePosition=+e.target.value;renderBoundary();
+};
+
+function arrow(ctx,x0,y0,x1,y1){
+  const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy);
+  if(len<1) return;
+  const ux=dx/len,uy=dy/len,h=Math.min(6,len*.4);
+  ctx.beginPath();
+  ctx.moveTo(x0,y0);
+  ctx.lineTo(x1-ux*h*.5,y1-uy*h*.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x1-ux*h-uy*h*.5,y1-uy*h+ux*h*.5);
+  ctx.lineTo(x1-ux*h+uy*h*.5,y1-uy*h-ux*h*.5);
+  ctx.closePath();ctx.fill();
+}
+function chargeMarker(ctx,q,reference){
+  const fraction=Math.min(1,Math.abs(q.sigma)/reference);
+  if(Math.abs(q.sigma)<1e-12) return;
+  const r=q.large ? 9 : 3+4*fraction;
+  const x=X(q.x),y=Y(q.y);
+  ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
+  ctx.fillStyle=q.sigma>0 ? "#c62835" : "#17396c";
+  ctx.fill();
+  ctx.strokeStyle=q.type==="free" ? "#202830" : "#fff";
+  ctx.lineWidth=q.type==="free" ? 2 : 1;
+  ctx.stroke();
+  ctx.strokeStyle="#fff";ctx.lineWidth=1.2;
+  ctx.beginPath();
+  ctx.moveTo(x-r*.5,y);ctx.lineTo(x+r*.5,y);
+  if(q.sigma>0){
+    ctx.moveTo(x,y-r*.5);ctx.lineTo(x,y+r*.5);
+  }
+  ctx.stroke();
+}
+
+function buildHeat(){
+  const model=models[current],reference=model.reference(parameters);
+  const images=heatContexts.map(ctx=>ctx.createImageData(HEAT,HEAT));
+  for(let j=0;j<HEAT;j++){
+    const y=HALF-2*HALF*(j+.5)/HEAT;
+    for(let i=0;i<HEAT;i++){
+      const x=-HALF+2*HALF*(i+.5)/HEAT;
+      const f=model.field(x,y,parameters);
+      const index=4*(j*HEAT+i);
+      for(let k=0;k<3;k++){
+        const v=vector(f,k);
+        const intensity=.85*Math.min(1,scale(Math.hypot(...v)/reference));
+        const data=images[k].data;
+        for(let c=0;c<3;c++){
+          data[index+c]=255-(255-RGB[k][c])*intensity;
+        }
+        data[index+3]=255;
+      }
+    }
+  }
+  heatContexts.forEach((ctx,k)=>ctx.putImageData(images[k],0,0));
+}
+
+function placeholder(ctx,width,height,text){
+  ctx.clearRect(0,0,width,height);
+  ctx.fillStyle="#f5f7fa";ctx.fillRect(0,0,width,height);
+  ctx.fillStyle="#606c78";
+  ctx.font="15px system-ui";
+  ctx.textAlign="center";
+  ctx.fillText(text,width/2,height/2);
+  ctx.textAlign="left";
+}
+
+function drawPanels(){
+  if(isSingular()){
+    contexts.forEach(ctx=>placeholder(ctx,SIZE,SIZE,"No finite electrostatic solution"));
+    captions.forEach((caption,k)=>{
+      caption.innerHTML=`<span style="color:${COLORS[k]}">${NAMES[k]}</span>
+        — undefined for this singular fixed-voltage configuration`;
+    });
+    return;
+  }
+
+  const model=models[current],reference=model.reference(parameters);
+  for(let k=0;k<3;k++){
+    const ctx=contexts[k];
+    ctx.clearRect(0,0,SIZE,SIZE);
+    ctx.drawImage(heatCanvases[k],0,0,SIZE,SIZE);
+    model.draw(ctx,parameters);
+
+    ctx.save();
+    ctx.setLineDash([3,5]);
+    ctx.strokeStyle="rgba(30,40,50,.35)";
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,Y(cut));ctx.lineTo(SIZE,Y(cut));ctx.stroke();
+    ctx.restore();
+
+    const grid=15,cell=SIZE/grid;
+    ctx.strokeStyle="rgba(25,30,35,.85)";
+    ctx.fillStyle="rgba(25,30,35,.85)";
+    ctx.lineWidth=1.2;
+    for(let j=0;j<grid;j++){
+      for(let i=0;i<grid;i++){
+        const x=-HALF+2*HALF*(i+.5)/grid;
+        const y=HALF-2*HALF*(j+.5)/grid;
+        if(current==="D" && Math.hypot(x,y)<.06) continue;
+        const v=vector(model.field(x,y,parameters),k);
+        const m=Math.hypot(...v);
+        if(m<1e-12) continue;
+        const len=display.arrows==="direction"
+          ? .8*cell : 1.05*cell*Math.min(1,scale(m/reference));
+        if(len<1.5) continue;
+        const dx=v[0]/m*len/2,dy=-v[1]/m*len/2;
+        arrow(ctx,X(x)-dx,Y(y)-dy,X(x)+dx,Y(y)+dy);
+      }
+    }
+
+    if(display.charges){
+      model.charges(parameters).forEach(q=>{
+        if(display.filter){
+          if(k===1 && q.type!=="free") return;
+          if(k===2 && q.type!=="bound") return;
+        }
+        chargeMarker(ctx,q,model.chargeReference(parameters));
+      });
+    }
+
+    if(probe.active){
+      const x=X(probe.x),y=Y(probe.y);
+      if(!(current==="D" && Math.hypot(probe.x,probe.y)<.06)){
+        const v=vector(model.field(probe.x,probe.y,parameters),k);
+        const m=Math.hypot(...v);
+        if(m>1e-12){
+          const len=60*Math.min(1,scale(m/reference));
+          ctx.strokeStyle=COLORS[k];ctx.fillStyle=COLORS[k];ctx.lineWidth=3;
+          arrow(ctx,x,y,x+v[0]/m*len,y-v[1]/m*len);
+        }
+      }
+      ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);
+      ctx.fillStyle="#fff";ctx.fill();
+      ctx.strokeStyle=COLORS[k];ctx.lineWidth=2;ctx.stroke();
+    }
+
+    ctx.fillStyle="rgba(255,255,255,.9)";
+    ctx.fillRect(7,7,29,26);
+    ctx.fillStyle=COLORS[k];ctx.font="bold 18px system-ui";
+    ctx.fillText(NAMES[k],14,27);
+    captions[k].innerHTML=
+      `${divergenceCaptions[k]}<br>
+       Saturation reference: ${format(reference,2)}
+       ${display.compression ? "(√ scale)" : "(linear scale)"}
+       <br>Dotted line: profile cut`;
+  }
+}
+
+function profileComponent(f,k){
+  const v=vector(f,k);
+  return component==="x" ? v[0]
+    : component==="y" ? v[1] : Math.hypot(...v);
+}
+function profileInterfaces(){
+  if(current==="A" || current==="B"){
+    if(Math.abs(cut)<1){
+      const x=Math.sqrt(1-cut*cut);
+      return [-x,x];
+    }
+    return [];
+  }
+  if(current==="C"){
+    const g=slabGeometry(parameters);
+    return [...new Set([-1.5,1.5,
+      ...(parameters.thickness>0 ? [g.left,g.right] : [])])];
+  }
+  const xs=[];
+  [parameters.a,parameters.a+parameters.width].forEach(r=>{
+    if(Math.abs(cut)<r){
+      const x=Math.sqrt(r*r-cut*cut);xs.push(-x,x);
+    }
+  });
+  return xs;
+}
+
+function drawProfile(){
+  const ctx=profileContext,W=profileCanvas.width,H=profileCanvas.height;
+  if(isSingular()){
+    placeholder(ctx,W,H,"Profile unavailable: no finite electrostatic solution");
+    $("profileNote").textContent=
+      "Finite field values are intentionally not displayed for this singular configuration.";
+    return;
+  }
+
+  const model=models[current],n=800,series=[[],[],[]];
+  let min=0,max=0;
+  for(let i=0;i<=n;i++){
+    const x=-2+4*i/n;
+    const omitted=current==="D" && Math.hypot(x,cut)<.06;
+    const f=omitted ? null : model.field(x,cut,parameters);
+    for(let k=0;k<3;k++){
+      const value=f ? profileComponent(f,k) : null;
+      series[k].push(value);
+      if(value!==null){min=Math.min(min,value);max=Math.max(max,value);}
+    }
+  }
+
+  // Limit the displayed axis range near strong point-charge fields.
+  const limit=model.reference(parameters)*1.2;
+  let clipped=false;
+  if(max>limit){max=limit;clipped=true;}
+  if(min<-limit){min=-limit;clipped=true;}
+  if(max-min<.2){max=Math.max(max,.2);}
+  const padding=.08*(max-min);
+  max+=padding;
+  if(min<0) min-=padding;
+
+  const L=58,R=20,T=18,B=36;
+  const px=x=>L+(x+2)/4*(W-L-R);
+  const py=v=>T+(max-v)/(max-min)*(H-T-B);
+  ctx.clearRect(0,0,W,H);
+  ctx.font="12px system-ui";ctx.fillStyle="#606c78";
+  ctx.strokeStyle="#e1e6eb";ctx.lineWidth=1;
+  for(let j=0;j<=5;j++){
+    const v=min+(max-min)*j/5;
+    ctx.beginPath();ctx.moveTo(L,py(v));ctx.lineTo(W-R,py(v));ctx.stroke();
+    ctx.fillText(format(v,2),5,py(v)+4);
+  }
+  for(let x=-2;x<=2;x+=.5){
+    ctx.beginPath();ctx.moveTo(px(x),T);ctx.lineTo(px(x),H-B);ctx.stroke();
+    ctx.fillText(format(x,1),px(x)-10,H-B+18);
+  }
+  ctx.fillText("x",W-22,H-6);
+  ctx.strokeStyle="#8c98a4";
+  ctx.beginPath();ctx.moveTo(L,py(0));ctx.lineTo(W-R,py(0));ctx.stroke();
+
+  ctx.save();
+  ctx.setLineDash([4,5]);ctx.strokeStyle="#8c98a4";
+  profileInterfaces().forEach(x=>{
+    ctx.beginPath();ctx.moveTo(px(x),T);ctx.lineTo(px(x),H-B);ctx.stroke();
+  });
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();ctx.rect(L,T,W-L-R,H-T-B);ctx.clip();
+  [[2,2.8,1],[1,8,.4],[0,2.3,1]].forEach(([k,width,alpha])=>{
+    ctx.strokeStyle=COLORS[k];ctx.lineWidth=width;ctx.globalAlpha=alpha;
+    ctx.beginPath();
+    let started=false;
+    series[k].forEach((v,i)=>{
+      if(v===null){started=false;return;}
+      const x=px(-2+4*i/n),y=py(v);
+      if(started) ctx.lineTo(x,y);
+      else {ctx.moveTo(x,y);started=true;}
+    });
+    ctx.stroke();
+  });
+  ctx.globalAlpha=1;
+
+  if(probe.active){
+    ctx.strokeStyle="#59636e";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(px(probe.x),T);
+    ctx.lineTo(px(probe.x),H-B);ctx.stroke();
+    if(!(current==="D" && Math.hypot(probe.x,cut)<.06)){
+      const f=model.field(probe.x,cut,parameters);
+      for(let k=0;k<3;k++){
+        const v=profileComponent(f,k);
+        if(v<min || v>max) continue;
+        ctx.beginPath();ctx.arc(px(probe.x),py(v),4,0,2*Math.PI);
+        ctx.fillStyle="#fff";ctx.fill();
+        ctx.strokeStyle=COLORS[k];ctx.lineWidth=2;ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+
+  $("profileNote").textContent=
+    "Profiles use a linear vertical axis; dashed vertical lines mark interfaces."
+    +(clipped ? " Some values exceed the visible axis range." : "")
+    +(current==="D" ? " The r < 0.06 plotting core is omitted." : "");
+}
+
+function renderProbe(){
+  if(isSingular()){
+    $("probe").innerHTML="<p>No finite electrostatic field is available for this configuration.</p>";
+    return;
+  }
+  if(!probe.active){
+    $("probe").innerHTML=
+      '<p class="muted">Hover over a panel or the profile to inspect E, D, and P.</p>';
+    return;
+  }
+  const model=models[current];
+  const region=model.region(probe.x,probe.y,parameters);
+  const location=`(${format(probe.x,2)}, ${format(probe.y,2)})`;
+  if(current==="D" && Math.hypot(probe.x,probe.y)<.06){
+    $("probe").innerHTML=`
+      <p>Position ${location}: ${region}.</p>
+      <p>The ideal point-charge field diverges as r → 0 and is
+         undefined at the origin. Numerical values in the
+         plotting-regularized core are intentionally not reported.</p>`;
+    return;
+  }
+
+  const f=model.field(probe.x,probe.y,parameters);
+  const E=vector(f,0),D=vector(f,1);
+  const E2=E[0]**2+E[1]**2;
+  const ratio=E2>1e-16 ? (D[0]*E[0]+D[1]*E[1])/E2 : null;
+  const rows=NAMES.map((name,k)=>{
+    const v=vector(f,k);
+    return `<tr>
+      <td style="color:${COLORS[k]};font-weight:bold">${name}</td>
+      <td class="number">${format(v[0])}</td>
+      <td class="number">${format(v[1])}</td>
+      <td class="number">${format(Math.hypot(...v))}</td>
+    </tr>`;
+  }).join("");
+  $("probe").innerHTML=`
+    <p>Position ${location}: <i>${region}</i></p>
+    <table>
+      <tr><th>Field</th><th>x</th><th>y</th><th>Magnitude</th></tr>
+      ${rows}
+    </table>
+    <p>D·E/(ε₀|E|²) =
+      <strong>${ratio===null
+        ? "undefined: |E| is zero or too small"
+        : format(ratio)}</strong>
+    </p>
+    <p class="muted">
+      This ratio equals εr where D = ε₀εrE applies and E is nonzero.
+      It is not a general definition of material permittivity.
+    </p>`;
+}
+
+function renderBoundary(){
+  const model=models[current],p=parameters;
+  const item=model.interfaces[interfaceIndex];
+  $("interfaceOutput").textContent=item.label(interfacePosition);
+
+  if(isSingular()){
+    $("boundary").innerHTML=
+      "<p>Boundary checks are unavailable because this configuration has no finite electrostatic solution.</p>";
+    return;
+  }
+  if(current==="C" && p.thickness===0 && interfaceIndex<2){
+    $("interfaceOutput").textContent="No slab";
+    $("boundary").innerHTML=
+      '<p class="muted">The slab has zero thickness, so there is no slab interface. Select a plate surface instead.</p>';
+    return;
+  }
+
+  const [x,y,nx,ny]=item.point(interfacePosition,p);
+  const delta=1e-7,tx=-ny,ty=nx;
+  const before=model.field(x-delta*nx,y-delta*ny,p);
+  const after=model.field(x+delta*nx,y+delta*ny,p);
+  const jump=(k,ax,ay)=>{
+    const a=vector(after,k),b=vector(before,k);
+    return (a[0]-b[0])*ax+(a[1]-b[1])*ay;
+  };
+  const sf=item.free(interfacePosition,p);
+  const sb=item.bound(interfacePosition,p);
+  const rows=[
+    ["[E∥] = 0",jump(0,tx,ty),0],
+    ["[D⊥] = σf",jump(1,nx,ny),sf],
+    ["−[P⊥] = σb", -jump(2,nx,ny),sb],
+    ["[E⊥] = (σf + σb)/ε₀",jump(0,nx,ny),sf+sb],
+    ["[D∥] = [P∥]",jump(1,tx,ty),jump(2,tx,ty)]
+  ];
+  $("boundary").innerHTML=`
+    <p class="muted">
+      Point (${format(x,2)}, ${format(y,2)}),
+      n̂ = (${format(nx,2)}, ${format(ny,2)}).
+      [F] means the value on the +n̂ side minus the value
+      on the other side, sampled 10⁻⁷ away.
+    </p>
+    <table>
+      <tr><th>Relation</th><th>Computed</th><th>Expected</th><th>Check</th></tr>
+      ${rows.map(([name,value,expected])=>{
+        const tolerance=1e-4*Math.max(1,Math.abs(value),Math.abs(expected));
+        const ok=Math.abs(value-expected)<tolerance;
+        return `<tr>
+          <td>${name}</td>
+          <td class="number">${format(value,4)}</td>
+          <td class="number">${format(expected,4)}</td>
+          <td class="${ok ? "pass" : "fail"}">${ok ? "✓" : "✗"}</td>
+        </tr>`;
+      }).join("")}
+    </table>`;
+}
+
+function renderReadouts(){
+  if(isSingular()){
+    $("readouts").innerHTML=`
+      <span>Applied voltage</span><span>3.000</span>
+      <span>Finite electrostatic solution</span><span>None</span>
+      <span>σf as g → 0⁺</span><span>→ ∞</span>
+      <span>C/C₀ as g → 0⁺</span><span>→ ∞</span>
+      <span>Stored energy as g → 0⁺</span><span>→ ∞</span>`;
+    return;
+  }
+  $("readouts").innerHTML=models[current].readouts(parameters)
+    .map(([label,value])=>`<span>${label}</span><span>${value}</span>`)
+    .join("");
+}
+
+function renderWarning(){
+  const singular=isSingular();
+  $("warning").classList.toggle("hidden",!singular);
+  $("warning").innerHTML=singular ? `
+    <strong>No finite electrostatic solution</strong>
+    <p>
+      You selected fixed V = 3, a full slab (t = d = 3),
+      and εr = ∞. The effective gap
+      g = (d − t) + t/εr is zero.
+      As g → 0⁺, the required free charge and stored energy
+      diverge. At the exact limit, a finite electrostatic field
+      cannot support the specified nonzero voltage.
+    </p>
+    <p>
+      Reduce the slab thickness, choose finite εr, or switch to
+      fixed charge. No artificial finite charge clamp is used.
+    </p>` : "";
+}
+
+function render(){
+  renderWarning();
+  if(!isSingular()) buildHeat();
+  drawPanels();
+  drawProfile();
+  renderReadouts();
+  renderProbe();
+  renderBoundary();
+}
+function redraw(){
+  drawPanels();
+  drawProfile();
+  renderProbe();
+}
+
+selectModel("A");
+})();
+</script>
+</body>
+</html>

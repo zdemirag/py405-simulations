@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From current sheets to an infinite solenoid</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #18283a;
+  --muted: #506174;
+  --line: #dce3e8;
+  --accent: #006851;
+  font: 16px/1.5 system-ui, sans-serif;
+  background: #f4f6f5;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(1120px, calc(100% - 40px)); margin: 38px auto; }
+.eyebrow { margin: 0 0 4px; color: var(--accent); font-size: .76rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+h1 { font-size: clamp(1.8rem, 4.8vw, 3rem); letter-spacing: -.05em; line-height: 1.07; margin: 0; }
+.intro { color: var(--muted); max-width: 64ch; margin: 12px 0 24px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+figure, aside, .controls { margin: 0; border: 1px solid var(--line); border-radius: 18px; background: white; }
+figure { overflow: hidden; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 37/25; }
+figcaption { border-top: 1px solid var(--line); color: var(--muted); padding: 12px 16px; font-size: .84rem; }
+aside { padding: 20px; }
+.steps { display: grid; gap: 6px; }
+button { color: inherit; font: inherit; cursor: pointer; }
+.step { display: flex; align-items: center; gap: 11px; background: white; border: 1px solid transparent; border-radius: 9px; padding: 8px; text-align: left; font-size: .9rem; font-weight: 650; }
+.step[aria-current="step"] { background: #e8f5ef; color: #075841; border-color: #cae6d9; }
+.step:hover:not([aria-current]) { background: #f1f4f6; }
+.number { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #eef1f4; font-size: .76rem; }
+[aria-current] .number { background: #cce9dd; }
+.explanation { margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--line); }
+h2 { font-size: 1.06rem; line-height: 1.25; margin: 0 0 8px; letter-spacing: -.02em; }
+#description { font-size: .91rem; color: var(--muted); margin: 0 0 12px; }
+#equation { margin: 0; font-weight: 700; font-size: .93rem; color: var(--accent); }
+.controls { margin-top: 12px; display: flex; gap: 12px; align-items: center; padding: 10px 14px; }
+.controls button { background: #163e35; color: white; border: 0; border-radius: 8px; padding: 7px 13px; min-width: 81px; font-size: .875rem; font-weight: 700; }
+.controls button + button { background: #edf2ef; color: #254238; }
+input { flex: 1; min-width: 35px; accent-color: var(--accent); cursor: pointer; }
+output { font-variant-numeric: tabular-nums; font-size: .82rem; color: var(--muted); white-space: nowrap; }
+button:focus-visible, input:focus-visible { outline: 3px solid #007b64; outline-offset: 3px; }
+@media (max-width: 850px) {
+  main { margin: 24px auto; width: calc(100% - 24px); }
+  .layout { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Electromagnetism</p>
+<h1>From current sheets to an infinite solenoid</h1>
+<p class="intro">Start with an ideal infinite sheet along the x-axis carrying current into the page (⊗). Then add a parallel sheet carrying equal current out of the page (⊙) and bend them into a cylindrical current sheet.</p>
+</header>
+<div class="layout">
+<figure>
+<canvas id="diagram" width="740" height="500" role="img" aria-label="The x-axis points right and the y-axis points up. For the first sheet, the vertical field components cancel and the horizontal components add. With a second sheet carrying equal current in the opposite direction, the fields cancel outside and add to the right between the sheets. The sheets curve into an infinite solenoid with a uniform field along its axis inside the bore and zero field outside."></canvas>
+<figcaption id="orientation">+x points right, +y points up, and +z points out of the page. Arrow lengths are schematic.</figcaption>
+</figure>
+<aside>
+<nav class="steps" aria-label="Animation steps">
+<button class="step"><span class="number">1</span>Circle the currents</button>
+<button class="step"><span class="number">2</span>Resolve the fields</button>
+<button class="step"><span class="number">3</span>Add the components</button>
+<button class="step"><span class="number">4</span>Show one sheet’s net field</button>
+<button class="step"><span class="number">5</span>Add a second sheet</button>
+<button class="step"><span class="number">6</span>Add the two fields</button>
+<button class="step"><span class="number">7</span>Show the combined field</button>
+<button class="step"><span class="number">8</span>Bend the sheets</button>
+<button class="step"><span class="number">9</span>Look down the bore</button>
+<button class="step"><span class="number">10</span>Rotate to see the cylinder</button>
+<button class="step"><span class="number">11</span>Follow the axial field</button>
+</nav>
+<div class="explanation" aria-live="polite">
+<h2 id="heading"></h2>
+<p id="description"></p>
+<p id="equation"></p>
+</div>
+</aside>
+</div>
+<div class="controls">
+<button id="play">Pause</button>
+<button id="restart">Restart</button>
+<input id="timeline" type="range" min="0" max="56" step="0.01" value="0" aria-label="Animation time">
+<output id="clock" for="timeline">0 / 56 s</output>
+</div>
+</main>
+<script>
+'use strict';
+
+const canvas = document.querySelector('#diagram');
+const ctx = canvas.getContext('2d');
+const timeline = document.querySelector('#timeline');
+const play = document.querySelector('#play');
+const clock = document.querySelector('#clock');
+const steps = Array.from(document.querySelectorAll('.step'));
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const duration = 56;
+const stageStarts = [0, 4, 8, 12, 16, 20, 24, 32, 38, 44, 50];
+const stages = [
+  ['Clockwise around each current', 'The right-hand rule gives a clockwise magnetic field around each current pointing into the page. The highlighted currents are equally far from P.', '⊗  Current into the page'],
+  ['Two tangents at P', 'Blue and purple arrows are the individual fields at P. Their vertical y-components point in opposite directions. Both horizontal x-components point right.', 'Bᵧ(A) = −Bᵧ(B)  |  Bₓ(A) = Bₓ(B)'],
+  ['Vertical cancels, horizontal adds', 'The orange y-components have equal lengths and opposite directions. The two green x-components point right and add end to end.', 'ΣBᵧ = 0  |  ΣBₓ > 0 at P'],
+  ['One sheet’s net field', 'Every symmetric pair cancels in y. The ideal sheet’s field points right above it and left below it, with equal magnitude on both sides.', '+x above  |  −x below'],
+  ['Equal currents in opposite directions', 'Sheet 2 goes above Sheet 1 and carries the same current per unit width out of the page. Its field circles counterclockwise and points left above it and right below it.', 'B₀ = field magnitude from either sheet alone'],
+  ['Add the two sheets’ fields', 'Follow the blue arrow, then the orange arrow. Above and below the sheets, this takes you back to the start. Between the sheets, both arrows point right.', 'Outside: B₀ − B₀ = 0  |  Inside: B₀ + B₀ = 2B₀'],
+  ['Net field between the sheets', 'The two ideal sheets yield a uniform field pointing right throughout the gap. The net field is zero above the upper sheet and below the lower sheet.', 'Outside: B = 0  |  Inside: B = 2B₀ along +x'],
+  ['Bend the sheets into a cylinder', 'Look at the sheets from the +x side. The upper sheet bends down and the lower sheet bends up until their edges meet. The currents join into one counterclockwise flow around the axis.', 'Circumferential current produces an axial field'],
+  ['Field through the bore', 'The right-hand rule gives a field pointing toward you, along +x. For an ideal infinite solenoid, this field is uniform throughout the bore and zero radially outside the cylinder.', 'Inside: B = μ₀K along +x  |  Outside: B = 0'],
+  ['See the cylindrical wall', 'The view tilts away from the end-on cross-section to show the wall extending along the axis. The colored loop marks one cross-section of the current sheet. The green arrow follows the bore along +x.', 'Current circles the wall. B runs along the bore.'],
+  ['The field continues along the axis', 'The infinite solenoid has no physical ends. Its field fills the bore at every position along x. The area above and below the walls in this cut is outside the cylinder, where the field is zero.', 'B is uniform along the entire bore']
+];
+const colors = {
+  grid: '#e8edf1', axis: '#637687', ink: '#172b40', mute: '#475c70',
+  sheet: '#24465e', first: '#2267b7', second: '#704ab1',
+  cancel: '#a74609', add: '#087953', net: '#005840'
+};
+const sheetY = 300;
+const upperY = 155;
+const pointX = 315;
+const pointY = 210;
+const offset = 70;
+const radius = Math.hypot(pointY - sheetY, offset);
+const pair = [
+  { x: pointX - offset, color: colors.first, label: 'A', sign: 1 },
+  { x: pointX + offset, color: colors.second, label: 'B', sign: -1 }
+];
+const vectorLength = 102;
+const componentX = vectorLength * (sheetY - pointY) / radius;
+const componentY = vectorLength * offset / radius;
+const fieldX = 365;
+const fieldLength = 80;
+const regions = [
+  { name: 'Above both', y: 83, first: 1, second: -1 },
+  { name: 'Between sheets', y: (upperY + sheetY) / 2, first: 1, second: 1 },
+  { name: 'Below both', y: 391, first: -1, second: 1 }
+];
+let time = 0;
+let playing = !reducedMotion.matches;
+let previousFrame;
+let activeStage = -1;
+
+function fade(start, end) {
+  const fraction = Math.max(0, Math.min(1, (time - start) / (end - start)));
+  return fraction * fraction * (3 - 2 * fraction);
+}
+
+function opacity(alpha, draw) {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  draw();
+  ctx.restore();
+}
+
+function line(x1, y1, x2, y2, color, width = 1, dash = []) {
+  ctx.beginPath();
+  ctx.setLineDash(dash);
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function arrow(x1, y1, x2, y2, color, width = 2.5, head = 10) {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  if (length < 1) return;
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const size = Math.min(head, length * .48);
+  line(x1, y1, x2 - Math.cos(angle) * size * .68, y2 - Math.sin(angle) * size * .68, color, width);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - size * Math.cos(angle - .46), y2 - size * Math.sin(angle - .46));
+  ctx.lineTo(x2 - size * Math.cos(angle + .46), y2 - size * Math.sin(angle + .46));
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function circle(x, y, r, stroke, width = 1, fill) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, 2 * Math.PI);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+}
+
+function label(value, x, y, color = colors.ink, size = 16, align = 'left', weight = 700) {
+  ctx.font = weight + ' ' + size + 'px system-ui, sans-serif';
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#fbfdfe';
+  ctx.strokeText(value, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(value, x, y);
+}
+
+function drawAxes() {
+  ctx.fillStyle = '#fbfdfe';
+  ctx.fillRect(0, 0, 740, 500);
+  opacity(fade(25.6, 27), () => {
+    ctx.fillStyle = '#e6f4ee';
+    ctx.fillRect(65, upperY, 630, sheetY - upperY);
+  });
+  for (let x = 15; x < 740; x += 25) line(x, 0, x, 500, colors.grid);
+  for (let y = 0; y < 500; y += 25) line(0, y, 740, y, colors.grid);
+  line(65, 475, 65, sheetY, colors.axis, 1.2);
+  arrow(65, sheetY, 65, 32, colors.axis, 1.2, 11);
+  label('y', 65, 19, colors.ink, 22, 'center');
+  label('x', 715, sheetY, colors.ink, 22);
+  opacity(1 - fade(15, 16.4), () => {
+    label('y > 0', 95, 64, colors.mute);
+    label('y < 0', 95, 451, colors.mute);
+  });
+}
+
+function drawFieldCircle(cx, cy, r, color, direction, phase) {
+  circle(cx, cy, r, color, 1.65);
+  for (const base of [-2.65, -.55, 1.05, 2.6]) {
+    const angle = base + phase;
+    const x = cx + r * Math.cos(angle);
+    const y = cy + r * Math.sin(angle);
+    arrow(x + 17 * direction * Math.sin(angle), y - 17 * direction * Math.cos(angle),
+      x, y, color, 2.4);
+  }
+  if (!reducedMotion.matches) {
+    const angle = direction * time * .85 - Math.PI + phase;
+    circle(cx + r * Math.cos(angle), cy + r * Math.sin(angle), 5, '#fff', 2, color);
+  }
+}
+
+function drawFieldCircles() {
+  opacity((1 - .77 * fade(11.8, 13.1)) * (1 - fade(15, 16.5)), () => {
+    for (const [index, source] of pair.entries()) {
+      drawFieldCircle(source.x, sheetY, radius, source.color, 1, index * .43);
+    }
+  });
+  opacity(fade(16, 17.2) * (1 - fade(19.2, 20.4)), () => {
+    drawFieldCircle(pair[0].x, upperY, 40, colors.cancel, -1, .2);
+  });
+}
+
+function drawSheet(y, color, intoPage, name, highlight = 0) {
+  line(65, y, 697, y, intoPage ? '#c6d7e4' : '#f1d9c6', 10);
+  if (intoPage) arrow(65, y, 699, y, color, 1.8, 13);
+  else line(65, y, 697, y, color, 1.8);
+  for (let i = -7; i <= 9; i++) {
+    const x = pointX + i * 35;
+    const source = intoPage && pair.find(item => item.x === x);
+    const ink = source && highlight > 0 ? source.color : color;
+    const r = source ? 6.5 + 2.5 * highlight : 6.5;
+    circle(x, y, r, ink, source ? 1.4 + highlight : 1.4, '#fff');
+    if (intoPage) {
+      const arm = source ? 2.7 + 1.3 * highlight : 2.7;
+      line(x - arm, y - arm, x + arm, y + arm, ink, 1.6);
+      line(x - arm, y + arm, x + arm, y - arm, ink, 1.6);
+    } else {
+      circle(x, y, 2.3, null, 0, ink);
+    }
+    if (source) opacity(highlight, () => label(source.label, x, y + 20, ink, 16, 'center'));
+  }
+  label(name, 92, y + (intoPage ? 21 : -21), color, 17);
+}
+
+function drawTangents() {
+  const reach = fade(.5, 1.6);
+  const components = fade(4, 5);
+  opacity(.9 * reach * (1 - fade(8, 9.1)), () => {
+    for (const source of pair) {
+      const endX = pointX + componentX * reach;
+      const endY = pointY + source.sign * componentY * reach;
+      arrow(pointX, pointY, endX, endY, source.color, 3.6 - components, 13);
+      label('B(' + source.label + ')', endX + 13, endY + source.sign * 6, source.color, 18);
+      opacity(components * (1 - fade(7.9, 8.5)), () => {
+        line(pointX, endY, endX, endY, source.color, 1.25, [4, 5]);
+        line(endX, pointY, endX, endY, source.color, 1.25, [4, 5]);
+      });
+    }
+  });
+}
+
+function drawComponents() {
+  const appear = fade(4, 5);
+  const cancel = fade(8.1, 9.5);
+  const stack = fade(8.4, 10);
+  const replace = fade(11.3, 12.5);
+  opacity(appear * (1 - cancel), () => {
+    for (const source of pair) {
+      const y = pointY + componentY * source.sign * appear * (1 - cancel);
+      arrow(pointX, pointY, pointX, y, colors.cancel, 4, 12);
+      label('By(' + source.label + ')', pointX - 12, y, colors.cancel, 16, 'right');
+    }
+  });
+  opacity(appear * (1 - replace), () => {
+    const reach = componentX * appear;
+    const shift = 5 * (1 - stack);
+    arrow(pointX + 3, pointY + shift, pointX + reach, pointY + shift, colors.add, 3.6, 12);
+    arrow(pointX + 3 + stack * (reach - 3), pointY - shift,
+      pointX + reach * (1 + stack), pointY - shift, colors.add, 3.6, 12);
+    label('Bx(A)', pointX + reach * .5, pointY + 23, colors.add, 15, 'center');
+    label('Bx(B)', pointX + reach * (.5 + stack), pointY - 23, colors.add, 15, 'center');
+  });
+  opacity(cancel * (1 - fade(11.5, 12.8)), () => {
+    label('ΣBy = 0', pointX - 16, pointY, colors.cancel, 17, 'right');
+  });
+}
+
+function drawSingleSheetNet() {
+  const field = fade(12, 13.25);
+  opacity(field * (1 - fade(15.3, 17)), () => {
+    const length = componentX * 2 * field;
+    arrow(pointX, pointY, pointX + length, pointY, colors.net, 6, 18);
+    arrow(pointX, 391, pointX - length, 391, colors.net, 6, 18);
+    label('Net B  (+x)', pointX + length / 2, pointY - 22, colors.net, 18, 'center');
+    label('Net B  (−x)', pointX - length / 2, 415, colors.net, 18, 'center');
+  });
+}
+
+function drawTwoSheetFields() {
+  const show = fade(16.6, 18.1);
+  const align = fade(20, 21.7);
+  const outcome = fade(22.1, 23.5);
+  const finish = fade(25.5, 27);
+  opacity(show, () => {
+    for (const region of regions) {
+      const { name, y, first, second } = region;
+      const sum = first + second;
+      const x2 = fieldX + first * fieldLength * align;
+      const y1 = y - 14 * (1 - align);
+      const y2 = y + 14 * (1 - align);
+      label(name, 96, y, colors.mute, 17);
+
+      opacity(1 - finish, () => {
+        arrow(fieldX, y1, fieldX + first * fieldLength, y1, colors.first, 7, 15);
+        arrow(x2, y2, x2 + second * fieldLength, y2, colors.cancel, 3.6, 13);
+        circle(fieldX, y1, 3.6, '#fff', 1, colors.ink);
+      });
+      opacity(outcome, () => {
+        if (sum === 0) {
+          const zeroX = fieldX + 195 * (1 - finish);
+          circle(zeroX - 44, y, 6, colors.axis, 1.8);
+          label('Net B = 0', zeroX - 29, y, colors.mute, 19);
+        } else {
+          opacity(finish, () => arrow(fieldX, y, fieldX + sum * fieldLength, y, colors.net, 6, 19));
+          label('Net B = 2 B0  (+x)', fieldX + fieldLength, y + 29, colors.net, 19, 'center');
+        }
+      });
+    }
+  });
+}
+
+function render() {
+  const scaleX = canvas.width / 740;
+  const scaleY = canvas.height / 500;
+  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+  const crossSection = fade(32, 33.4);
+  const lengthwise = fade(50, 51.5);
+  opacity(1 - crossSection, drawSheetSequence);
+  opacity(crossSection * (1 - lengthwise), drawSolenoidCrossSection);
+  opacity(lengthwise, drawSolenoidLengthwise);
+
+  const stage = stageStarts.findLastIndex(start => time >= start);
+  if (stage !== activeStage) {
+    activeStage = stage;
+    const [title, description, equation] = stages[stage];
+    document.querySelector('#heading').textContent = title;
+    document.querySelector('#description').textContent = description;
+    document.querySelector('#equation').textContent = equation;
+    const orientation = document.querySelector('#orientation');
+    if (stage < 7) {
+      orientation.textContent = '+x points right, +y points up, and +z points out of the page. Arrow lengths are schematic.';
+    } else if (stage < 9) {
+      orientation.textContent = 'End-on view looking from +x. The symbol ⊙ indicates a field toward you. K is current per unit length along the solenoid.';
+    } else if (stage === 9) {
+      orientation.textContent = 'The cylindrical wall continues beyond both edges of this view.';
+    } else {
+      orientation.textContent = 'Lengthwise cut through the axis. The walls continue beyond both edges of the drawing.';
+    }
+    steps.forEach((button, index) => {
+      if (index === stage) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+  }
+  timeline.value = time;
+  clock.value = Math.floor(time) + ' / ' + duration + ' s';
+  play.textContent = playing ? 'Pause' : time === duration ? 'Replay' : 'Play';
+}
+
+function drawSheetSequence() {
+  drawAxes();
+  drawFieldCircles();
+  const added = fade(15.8, 17);
+  drawSheet(sheetY, colors.first, true, 'Sheet 1  ⊗', 1 - added);
+  opacity(added, () => drawSheet(upperY, colors.cancel, false, 'Sheet 2  ⊙'));
+  drawTangents();
+  drawComponents();
+  drawSingleSheetNet();
+  opacity(1 - fade(15.3, 16.6), () => {
+    circle(pointX, pointY, 4.5, '#fff', 1.5, colors.ink);
+    label('P', pointX - 33, pointY - 19, colors.ink, 21);
+  });
+  drawTwoSheetFields();
+
+}
+
+function drawSolenoidCrossSection() {
+  const wrap = fade(33.4, 38);
+  const reveal = fade(38, 39.5);
+  const cx = 370;
+  const cy = 254;
+  const r = 126;
+  const halfArc = Math.PI * r / 2;
+  const tilt = fade(44, 47.5);
+  const showWall = fade(44, 45.8);
+  const ringScale = Math.cos(.76 * tilt);
+  const roll = -.18 * tilt;
+
+  ctx.fillStyle = '#fbfdfe';
+  ctx.fillRect(0, 0, 740, 500);
+  opacity(showWall, () => drawCylinderWall(cx, cy, r, ringScale, roll, tilt));
+  opacity(reveal * (1 - showWall), () => {
+    circle(cx, cy, r, null, 0, '#e6f4ee');
+    for (const y of [cy - 70, cy, cy + 70]) {
+      for (const x of [cx - 70, cx, cx + 70]) {
+        circle(x, y, 11, colors.net, 2, '#fff');
+        circle(x, y, 3, null, 0, colors.net);
+      }
+    }
+    label('B along +x', cx, 415, colors.net, 23, 'center');
+    label('Outside  B = 0', 544, cy, colors.mute, 18);
+  });
+  opacity(1 - showWall, () => {
+    label('Cross-section perpendicular to x', 32, 30, colors.mute, 17);
+    arrow(94, 444, 94, 387, colors.axis);
+    arrow(94, 444, 43, 444, colors.axis);
+    label('y', 94, 371, colors.ink, 20, 'center');
+    label('z', 32, 444, colors.ink, 20, 'center');
+  });
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(roll);
+  ctx.scale(ringScale, 1);
+  ctx.translate(-cx, -cy);
+  ctx.lineJoin = 'round';
+  const angle = wrap * Math.PI / 2;
+  for (const side of [-1, 1]) {
+    function point(fraction) {
+      if (angle < .0001) return [cx + halfArc * fraction, cy + side * r];
+      const bendRadius = halfArc / angle;
+      return [
+        cx + bendRadius * Math.sin(angle * fraction),
+        cy + side * (r - bendRadius * (1 - Math.cos(angle * fraction)))
+      ];
+    }
+    const drawColor = side < 0 ? colors.cancel : colors.first;
+    opacity(1 - reveal, () => label(side < 0 ? 'Sheet 2' : 'Sheet 1',
+      cx, cy + side * (r + 26), drawColor, 17, 'center'));
+    ctx.beginPath();
+    for (let index = 0; index <= 48; index++) {
+      const [x, y] = point(index / 24 - 1);
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = drawColor;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    for (const fraction of [-.82, -.42, 0, .42, .82]) {
+      const [x, y] = point(fraction);
+      const dx = side * Math.cos(angle * fraction);
+      const dy = -Math.sin(angle * fraction);
+      arrow(x - 23 * dx, y - 23 * dy, x, y, drawColor, 3, 13);
+    }
+  }
+  ctx.restore();
+}
+
+function drawCylinderWall(cx, cy, radius, ringScale, roll, tilt) {
+  label('Oblique view of the infinite solenoid', 32, 30, colors.mute, 17);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(roll);
+
+  const wall = ctx.createLinearGradient(0, -radius, 0, radius);
+  wall.addColorStop(0, '#c9dfe8');
+  wall.addColorStop(.37, '#f2f8f9');
+  wall.addColorStop(.65, '#e5f2f3');
+  wall.addColorStop(1, '#adcbd8');
+  ctx.fillStyle = wall;
+  ctx.fillRect(-540, -radius, 1080, radius * 2);
+  line(-540, -radius, 540, -radius, colors.axis, 1.7);
+  line(-540, radius, 540, radius, colors.axis, 1.7);
+
+  opacity(tilt, () => {
+    for (const index of [-3, -2, -1, 1, 2, 3]) {
+      const x = index * 162 * Math.sin(.76 * tilt) / Math.sin(.76);
+      ctx.beginPath();
+      ctx.ellipse(x, 0, radius * ringScale, radius, 0, -Math.PI / 2, Math.PI / 2);
+      ctx.setLineDash([4, 6]);
+      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = '#90aebd';
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.ellipse(x, 0, radius * ringScale, radius, 0, Math.PI / 2, 3 * Math.PI / 2);
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#7c9daf';
+      ctx.stroke();
+    }
+  });
+
+  line(-540, 0, 540, 0, colors.axis, 1.3, [5, 7]);
+  arrow(-78 * tilt, 0, 90 * tilt, 0, colors.net, 5.5, 18);
+  label('B along +x', 7, -26, colors.net, 20, 'center');
+  ctx.restore();
+}
+
+function drawSolenoidLengthwise() {
+  const upper = 148;
+  const lower = 348;
+  const mid = (upper + lower) / 2;
+  ctx.fillStyle = '#fbfdfe';
+  ctx.fillRect(0, 0, 740, 500);
+  ctx.fillStyle = '#e6f4ee';
+  ctx.fillRect(0, upper, 740, lower - upper);
+  line(0, mid, 740, mid, colors.axis, 1.2, [5, 7]);
+  for (const [y, color, intoPage] of [[upper, colors.cancel, false], [lower, colors.first, true]]) {
+    line(0, y, 740, y, color, 3);
+    for (let x = 18; x < 740; x += 32) {
+      circle(x, y, 7, color, 1.8, '#fff');
+      if (intoPage) {
+        line(x - 3, y - 3, x + 3, y + 3, color, 1.6);
+        line(x - 3, y + 3, x + 3, y - 3, color, 1.6);
+      } else {
+        circle(x, y, 2.4, null, 0, color);
+      }
+    }
+  }
+
+  arrow(65, 455, 115, 455, colors.axis);
+  arrow(65, 455, 65, 405, colors.axis);
+  label('x', 129, 455, colors.ink, 20, 'center');
+  label('y', 65, 390, colors.ink, 20, 'center');
+  label('Outside  B = 0', 370, 89, colors.mute, 20, 'center');
+  label('Outside  B = 0', 370, 407, colors.mute, 20, 'center');
+  label('Uniform B along +x inside the bore', 370, 188, colors.net, 21, 'center');
+  for (const y of [224, 273]) {
+    for (let x = 26; x < 690; x += 139) {
+      arrow(x, y, x + 112, y, colors.net, 5, 17);
+    }
+  }
+  arrow(237, 322, 79, 322, colors.mute, 1.8, 10);
+  arrow(503, 322, 661, 322, colors.mute, 1.8, 10);
+  label('Solenoid continues along x', 370, 322, colors.mute, 17, 'center');
+}
+
+function resize() {
+  const width = canvas.getBoundingClientRect().width;
+  const density = Math.max(1, devicePixelRatio || 1);
+  canvas.width = Math.max(1, Math.round(width * density));
+  canvas.height = Math.max(1, Math.round(width * (500 / 740) * density));
+  render();
+}
+
+function frame(now) {
+  if (playing && previousFrame !== undefined) {
+    time = Math.min(duration, time + Math.min(.1, (now - previousFrame) / 1000));
+    if (time === duration) playing = false;
+    render();
+  }
+  previousFrame = now;
+  if (playing) requestAnimationFrame(frame);
+  else previousFrame = undefined;
+}
+
+function setPlaying(value) {
+  const wasPlaying = playing;
+  playing = value;
+  if (value && !wasPlaying && previousFrame === undefined) requestAnimationFrame(frame);
+  render();
+}
+
+play.addEventListener('click', () => {
+  if (time === duration) time = 0;
+  setPlaying(!playing);
+});
+document.querySelector('#restart').addEventListener('click', () => {
+  time = 0;
+  setPlaying(!reducedMotion.matches);
+});
+timeline.addEventListener('input', () => {
+  time = Number(timeline.value);
+  setPlaying(false);
+});
+const stableTimes = [2, 6, 10.7, 14.5, 18.7, 23.8, 31.5, 36, 42, 48.5, 56];
+steps.forEach((button, index) => {
+  button.addEventListener('click', () => {
+    time = stableTimes[index];
+    setPlaying(false);
+  });
+});
+reducedMotion.addEventListener('change', () => {
+  if (reducedMotion.matches) setPlaying(false);
+  else render();
+});
+new ResizeObserver(resize).observe(canvas);
+resize();
+if (playing) requestAnimationFrame(frame);
+</script>
+</body>
+</html>

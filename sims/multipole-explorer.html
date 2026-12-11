@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Multipole Explorer · Electrostatics Across Scales</title>
+<style>
+:root{color-scheme:light;--ink:#182f32;--teal:#176859;--muted:#526561;--edge:#d9dfd6;--paper:#f6f7f1;--white:#fffffc;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;--serif:Georgia,"Times New Roman",serif}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 "Inter",Arial,sans-serif}main{max-width:1450px;padding:0 clamp(14px,3.3vw,52px) 48px;margin:auto}.topline{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #aebcb1;padding:16px 0;color:#395850;font:600 11px var(--mono);letter-spacing:.11em}.brand{display:flex;align-items:center;gap:10px}.glyph{display:inline-grid;place-items:center;color:#fff;background:var(--teal);width:26px;height:26px;font:21px var(--serif);border-radius:50%}.hero{margin:30px 0 26px}.hero h1{font:normal clamp(38px,4.6vw,68px)/1 var(--serif);letter-spacing:-.055em;margin:0 0 9px}.hero p{color:var(--muted);margin:0;font-size:16px}h2,h3,p{margin:0}h2{font:normal 26px/1.2 var(--serif);letter-spacing:-.035em}h3{font-size:15px}.panel{background:var(--white);border:1px solid var(--edge);border-radius:12px}.controls{display:flex;align-items:end;flex-wrap:wrap;gap:16px 32px;padding:16px 20px;margin-bottom:16px}.label,label.caption{display:block;margin-bottom:6px;color:var(--muted);font-size:12px;font-weight:650}select,button,input{font:inherit;color:inherit}select,button,input[type=number]{border:1px solid #c9d3c9;background:var(--white);border-radius:6px}select,button{padding:7px 10px;min-height:34px;font-size:13px;cursor:pointer}button:hover,select:hover{border-color:var(--teal)}:focus-visible{outline:3px solid #c58923;outline-offset:2px}.seg{display:flex;gap:3px}.seg button{padding:4px;min-width:30px;font-family:var(--mono)}.seg button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}.reset{margin-left:auto}.upper{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px}.maps{padding:18px}.maprow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.maphead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}.equ{font:12px var(--mono);color:var(--muted)}canvas{display:block;width:100%}.map{aspect-ratio:1;background:#112632;border-radius:8px;cursor:crosshair;touch-action:none}.key{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;margin:12px 0 0;font-size:12px;color:var(--muted)}.scale{display:flex;align-items:center;gap:6px}.ramp{width:85px;height:8px;border-radius:6px;background:linear-gradient(90deg,#599ddd,#122733,#ee9772)}.line{width:16px;display:inline-block;border-top:2px dashed #718d85;vertical-align:middle}.hint{font-size:12px;color:var(--muted);margin-top:9px}.probe{padding:18px;display:flex;flex-direction:column}.probe h2{display:flex;align-items:center;gap:8px}.pointicon{width:13px;height:13px;border:2px solid #368468;border-radius:50%;box-shadow:0 0 0 3px #e0efe4}.slider{margin-top:14px}.slider label{display:flex;justify-content:space-between;font-size:13px}.sliderhead{display:flex;align-items:center;justify-content:space-between}.numfield{display:inline-flex;align-items:center;gap:4px}.numfield input{width:71px;text-align:right;padding:2px 4px;color:var(--teal);font:600 13px var(--mono)}.slider label{align-items:center}.value{font:600 13px var(--mono);color:var(--teal)}input[type=range]{width:100%;accent-color:var(--teal);margin:8px 0 0;cursor:pointer}.stats{margin-top:15px;border-top:1px solid var(--edge);padding-top:7px}.stat{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0}.stat output{font:600 13px var(--mono);text-align:right}.status{margin-top:12px;background:#e8f2e9;color:#235b49;padding:8px 10px;border-radius:6px;font-size:12px}.warn{background:#fbefd9;color:#775017}.lower{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.block{padding:20px;min-width:0}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.sub{color:var(--muted);font-size:13px;margin:6px 0 12px}.chart{height:205px}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0}.swatch{display:inline-block;width:18px;border-top:3px solid #167569;vertical-align:middle;margin-right:5px}.gold{border-top:2px dashed #aa6326}.editor{margin-top:16px;padding:20px}.editgrid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:12px}.row{display:grid;grid-template-columns:32px repeat(3,minmax(0,1fr)) 50px;gap:8px;align-items:center;margin:5px 0}.row input{width:100%;padding:5px;font:13px var(--mono)}.rowhead{font:12px var(--mono);color:var(--muted)}.row button{padding:2px;min-height:28px}.editor p,.math p{font-size:13px;color:var(--muted);margin:8px 0}.editor label{display:block;font-size:13px;margin-bottom:6px}.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.math{margin-top:16px;padding:15px 20px}.math summary{cursor:pointer;font-weight:600}.formula{font:16px/1.65 var(--serif);color:var(--ink)}.limits{font-size:12px;font-family:var(--mono);color:var(--muted)}button:disabled{opacity:.45;cursor:default}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:1050px){.upper{grid-template-columns:minmax(0,1fr) 230px}.probe,.maps{padding:13px}.maphead{flex-wrap:wrap}}@media(max-width:800px){.upper{grid-template-columns:1fr}.probe{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}.probe h2,.probe .status{grid-column:1/-1}.stats{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.lower,.editgrid{grid-template-columns:1fr}.controls{gap:12px 18px}.reset{margin-left:0}}@media(max-width:520px){.hero{margin:20px 0}.maprow{grid-template-columns:1fr}.seg{gap:2px}.seg button{min-width:26px}.stats{display:block}.block,.editor,.controls{padding:13px}.upper,.lower{gap:10px}.topline{font-size:9px}.head select{max-width:100%}}
+</style></head><body><main>
+<header class="topline"><span class="brand"><span class="glyph" aria-hidden="true">ℓ</span> PY405 / ELECTROMAGNETIC FIELDS</span><span>ELECTROSTATICS</span></header>
+<section class="hero"><h1>The Multipole Explorer</h1><p>Electrostatics across scales. Build the potential one multipole at a time.</p></section>
+<section class="controls panel" aria-label="Experiment controls">
+<div><label class="caption" for="preset">Charge configuration</label><select id="preset"></select></div>
+<div><span class="label" id="orderLabel">Expansion order ℓ</span><div class="seg" id="orders" role="group" aria-labelledby="orderLabel"></div></div>
+<div><label class="caption" for="mode">Expansion view</label><select id="mode"><option value="sum">Sum through order ℓ</option><option value="term">Isolate order ℓ</option></select></div><button class="reset" id="reset">Reset experiment</button></section>
+<div class="upper"><section class="panel maps" aria-label="Linked potential maps"><div class="maprow">
+<div><div class="maphead"><h3>Exact potential</h3><span class="equ">Coulomb sum</span></div><canvas id="exactMap" class="map" aria-label="Exact potential map. Click or drag to move P, or use the observation sliders."></canvas></div>
+<div><div class="maphead"><h3 id="mapTitle">Multipole approximation</h3><span class="equ" id="sumLabel"></span></div><canvas id="seriesMap" class="map" aria-label="Multipole potential map, on the same spatial and color scale as the exact map."></canvas></div>
+</div><div class="key"><span class="scale">−V <span class="ramp"></span> +V</span><span><span class="line"></span> Source radius R</span><span>○ Observation circle r</span></div><p class="hint">Click or drag on either map to move P. Stripes mark the region outside the exterior expansion’s domain. Map colors use a shared nonlinear scale.</p></section>
+<aside class="panel probe"><h2><span class="pointicon"></span>Observation point</h2><div class="slider"><div class="sliderhead"><label for="radius">Radius r</label> <span class="numfield"><input type="number" min="0" max="8" step="any" id="rVal" aria-label="Exact radius in units of a"> a</span></div><input type="range" id="radius" min="0" max="8" step=".001"></div><div class="slider"><div class="sliderhead"><label for="angle">Angle θ</label> <span class="numfield"><input type="number" min="-180" max="180" step="any" id="aVal" aria-label="Exact angle in degrees"> °</span></div><input type="range" id="angle" min="-180" max="180" step=".1"></div><div class="stats"><div class="stat">Exact V <output id="vExact"></output></div><div class="stat"><span id="vName">Partial sum</span><output id="vSeries"></output></div><div class="stat">Absolute error* <output id="vAbs"></output></div><div class="stat">Relative error* <output id="vRel"></output></div></div><div id="status" class="status"></div><p class="hint">*Errors compare the cumulative sum through ℓ with the exact potential.</p></aside></div>
+<div class="lower"><section class="panel block"><div class="head"><h2>Multipole contributions</h2><span class="equ">Vℓ at P</span></div><p class="sub">Compare the signed contribution of each order at the probe.</p><canvas id="bars" class="chart" aria-label="Signed multipole terms by order"></canvas><p class="hint" id="symNote"></p><details><summary class="hint">Numerical terms</summary><p id="termTable" class="limits"></p></details></section>
+<section class="panel block"><div class="head"><h2>Potential profiles</h2><select id="profile" aria-label="Profile type"><option value="radial">Potential vs. radius</option><option value="error">Absolute error vs. radius</option><option value="angular">Potential vs. angle</option></select></div><p class="sub" id="profileNote"></p><canvas id="plot" class="chart" aria-label="Potential or truncation error profile"></canvas><div class="legend" id="plotLegend"></div></section></div>
+<section class="panel editor"><div class="head"><h2>Charge geometry</h2><span class="limits" id="sourceRadius"></span></div><div class="editgrid"><div><div class="row rowhead" aria-hidden="true"><span>#</span><span>q</span><span>x</span><span>y</span></div><div id="rows"></div><button id="add">+ Add charge</button></div>
+<div><label for="sym">Symmetry constraint</label><div class="actions"><select id="sym"><option value="free">Independent charges</option><option value="even">Inversion · same sign</option><option value="odd">Inversion · opposite sign</option><option value="reflect">Reflection across x-axis · same sign</option></select><button id="perturb">Break symmetry</button></div><p id="editNote"></p><p>Coordinates are in units of a and charge in q₀. The origin is the fixed expansion center.</p></div></div></section>
+<details class="panel math"><summary>Equations, units &amp; convergence</summary><p>These are point charges in three dimensions. The maps show a slice in the xy-plane. Distances use a reference length a, charges use q₀, and potentials use kq₀/a, where k = 1/(4πε₀).</p><div class="formula">V(P) = Σᵢ qᵢ / |<b>r</b> − <b>r</b>ᵢ|<br>V<sub>ℓ</sub>(P) = (1/r) Σᵢ qᵢ (rᵢ/r)<sup>ℓ</sup> P<sub>ℓ</sub>(cos γᵢ), &emsp; V<sup>(L)</sup> = Σ<sub>ℓ=0</sub><sup>L</sup> V<sub>ℓ</sub></div><p>γᵢ is the angle between the observation vector and the source vector. P<sub>ℓ</sub> is a Legendre polynomial. The exterior expansion converges for r &gt; R, where R is the largest radius of a nonzero net point source. Coincident charges combine algebraically. A centered charge contributes only to ℓ = 0.</p><p>For fixed direction, an individual nonzero term scales as r<sup>−(ℓ+1)</sup>. An inversion-even source cancels every odd ℓ. An inversion-odd source cancels every even ℓ. Reflection about the x-axis gives V(r,θ) = V(r,−θ). A term can also vanish at a particular angle.</p><p>Absolute error = |V<sup>(L)</sup> − V|. Relative error divides this by |V|. The readout suppresses relative error when |V| is at most 10⁻¹⁰ times the sum of the unsigned source potentials, where cancellation makes the ratio uninformative. The radial error profile uses logarithmic axes and omits exact zeros.</p></details>
+</main><script>
+'use strict';
+const byId=id=>document.getElementById(id), TAU=2*Math.PI, MAX=8;
+const presets={
+ Dipole:[[-1,-1,0],[1,1,0]], 'Centered monopole':[[1,0,0]],
+ 'Equal positive pair':[[1,-1,0],[1,1,0]], 'Linear quadrupole':[[1,-1,0],[-2,0,0],[1,1,0]],
+ 'Square quadrupole':[[1,1,1],[-1,-1,1],[1,-1,-1],[-1,1,-1]],
+ 'Asymmetric cluster':[[1.2,-.8,.6],[-1,.55,.8],[.45,.8,-.65]]};
+const state={seeds:[],sources:[],R:1,r:2.5,theta:30,L:1,mode:'sum',sym:'free',preset:'Dipole',span:3.2};
+const clone=a=>a.map(x=>x.slice());
+function physical(){
+ const points=new Map();
+ function add(q,x,y){const key=[x,y].join(',');const p=points.get(key);if(p)p[0]+=q;else points.set(key,[q,x,y])}
+ for(const [q,x,y] of state.seeds){add(q,x,y);
+ if(state.sym==='reflect'&&y!==0)add(q,x,-y);
+ if((state.sym==='even'||state.sym==='odd')&&(x!==0||y!==0))add(state.sym==='odd'?-q:q,-x,-y);
+ if(state.sym==='odd'&&x===0&&y===0)add(-q,x,y)}
+ state.sources=[...points.values()].filter(p=>p[0]!==0);
+ state.R=Math.max(0,...state.sources.map(p=>Math.hypot(p[1],p[2])));
+}
+function exact(x,y){let v=0,scale=0;for(const [q,sx,sy] of state.sources){const d=Math.hypot(x-sx,y-sy);if(d<1e-12)return {v:Math.sign(q)*Infinity,scale:Infinity};v+=q/d;scale+=Math.abs(q)/d}return {v,scale}}
+function terms(r,c,s,max=MAX){
+ if(r<=state.R)return null;
+ const vals=new Float64Array(max+1);
+ for(const [q,x,y] of state.sources){
+ let prev=q/r;vals[0]+=prev;if(!max)continue;
+ const proj=(x*c+y*s)/r,ratio2=(x*x+y*y)/(r*r);
+ let cur=prev*proj;vals[1]+=cur;
+ for(let l=2;l<=max;l++){const next=((2*l-1)*proj*cur-(l-1)*ratio2*prev)/l;vals[l]+=next;prev=cur;cur=next}
+ }return vals;
+}
+function sumTo(vals,L){let sum=0;for(let l=0;l<=L;l++)sum+=vals[l];return sum}
+function selected(vals){return state.mode==='term'?vals[state.L]:sumTo(vals,state.L)}
+function num(v){if(v===null)return '—';if(!Number.isFinite(v))return v>0?'+∞':'−∞';if(v===0)return '0';const a=Math.abs(v);return a<.001||a>=10000?v.toExponential(3):Number(v.toPrecision(5)).toString()}
+function probe(){const t=state.theta*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return {...exact(state.r*c,state.r*s),terms:terms(state.r,c,s)}}
+function symmetryNote(){
+ const eq=(a,b)=>Math.abs(a-b)<1e-12*Math.max(1,Math.abs(a),Math.abs(b));
+ const match=(f)=>state.sources.every(([q,x,y])=>{const [v,u,w]=f(q,x,y);return state.sources.some(([z,a,b])=>eq(v,z)&&eq(a,u)&&eq(b,w))});
+ if(!state.sources.length)return 'All source charges cancel. Every multipole term vanishes.';
+ const msgs=[];
+ if(match((q,x,y)=>[q,-x,-y]))msgs.push('Inversion-even geometry cancels all odd orders.');
+ if(match((q,x,y)=>[-q,-x,-y]))msgs.push('Inversion-odd geometry cancels all even orders.');
+ if(match((q,x,y)=>[q,x,-y]))msgs.push('Reflection gives V(r, θ) = V(r, −θ).');
+ return msgs.join(' ')||'A zero at one angle can be a directional node. Rotate P to test it.';
+}
+const theme={dark:[17,39,50],neg:[82,153,222],pos:[243,148,104]};
+const layers=[];let mapKey='';
+function buildLayers(n){
+ const key=JSON.stringify([n,state.sources,state.L,state.mode,state.span]);if(key===mapKey)return;mapKey=key;
+ const norm=Math.max(.01,state.sources.reduce((s,p)=>s+Math.abs(p[0]),0)/Math.max(1,state.R));
+ const imgs=[0,1].map(()=>{const cv=document.createElement('canvas');cv.width=cv.height=n;const ctx=cv.getContext('2d');return {cv,ctx,img:ctx.createImageData(n,n)}});
+ function paint(img,index,v){const t=Math.min(1,Math.asinh(Math.abs(v)*4/norm)/Math.asinh(8));const color=v<0?theme.neg:theme.pos;for(let k=0;k<3;k++)img.data[index+k]=theme.dark[k]+t*(color[k]-theme.dark[k]);img.data[index+3]=255}
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=((i+.5)/n*2-1)*state.span,y=(1-(j+.5)/n*2)*state.span,r=Math.hypot(x,y),idx=(j*n+i)*4;
+ paint(imgs[0].img,idx,exact(x,y).v);const v=terms(r,x/r,y/r,state.L);if(v)paint(imgs[1].img,idx,selected(v));else{const hatch=(i+j)%9<2?11:0;imgs[1].img.data.set([31+hatch,48+hatch,56+hatch,255],idx)}}
+ imgs.forEach(({img,ctx,cv},i)=>{ctx.putImageData(img,0,0);layers[i]=cv})
+}
+function context(cv){const b=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1),w=Math.round(b.width*d),h=Math.round(b.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,b.width,b.height);return [g,b.width,b.height]}
+function path(g,x1,y1,x2,y2){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+function circle(g,x,y,r){g.beginPath();g.arc(x,y,Math.max(0,r),0,TAU)}
+function drawMap(cv,layer){const [g,w,h]=context(cv);const s=w/(2*state.span),m=w/2;g.drawImage(layers[layer],0,0,w,h);const step=state.span>5?2:1;g.font='10px monospace';g.lineWidth=1;
+ for(let a=step*Math.ceil(-state.span/step);a<=state.span;a+=step){const pos=m+a*s;g.strokeStyle=a===0?'#d9eae85c':'#d9eae821';path(g,pos,0,pos,h);path(g,0,pos,w,pos);g.fillStyle='#c2d1d3';if(a&&pos>10&&pos<w-10){g.fillText(a,pos+2,m+12);g.fillText(-a,m+3,pos-3)}}
+ g.fillStyle='#d8e5e6';g.fillText('x',w-13,m-5);g.fillText('y',m+5,12);
+ g.strokeStyle='#d5e1d5a8';g.setLineDash([4,4]);circle(g,m,m,state.R*s);g.stroke();g.setLineDash([]);
+ g.strokeStyle='#a0e7cd90';circle(g,m,m,state.r*s);g.stroke();
+ for(const [q,x,y] of state.sources){const u=m+x*s,v=m-y*s;circle(g,u,v,7);g.fillStyle=q>0?'#f5a479':'#78baff';g.fill();g.strokeStyle='#102c38';g.stroke();g.strokeStyle='#172e36';g.lineWidth=1.6;path(g,u-3.2,v,u+3.2,v);if(q>0)path(g,u,v-3.2,u,v+3.2)}
+ const ang=state.theta*Math.PI/180,x=m+s*state.r*Math.cos(ang),y=m-s*state.r*Math.sin(ang);
+ g.strokeStyle='#d6ffda';g.lineWidth=2;circle(g,x,y,5);g.fillStyle='#195949';g.fill();g.stroke();g.font='bold 13px monospace';g.lineWidth=3;g.strokeStyle='#183b3a';const lx=x+10>w-12?x-15:x+9,ly=y<18?y+18:y-7;g.strokeText('P',lx,ly);g.fillStyle='#e6ffe9';g.fillText('P',lx,ly)
+}
+function drawBars(vals){const [g,w,h]=context(byId('bars'));const left=45,right=w-8,top=15,bottom=h-27,mid=(top+bottom)/2,d=(right-left)/9;
+ g.font='11px monospace';g.textAlign='right';const max=vals?Math.max(...Array.from(vals,Math.abs)):0;
+ for(const [y,v] of [[top,max],[mid,0],[bottom,-max]]){g.strokeStyle=y===mid?'#8ca69b':'#e2e7df';path(g,left,y,right,y);g.fillStyle='#50665d';if(y===mid||max)g.fillText(axisNum(v),left-5,y+3)}
+ g.textAlign='center';for(let l=0;l<=MAX;l++){const x=left+(l+.5)*d;g.fillStyle=l===state.L?'#145f50':'#52655e';g.fillText(l,x,bottom+16);if(!vals)continue;
+ const dh=max?vals[l]/max*(bottom-top)/2:0;
+ g.fillStyle=vals[l]<0?'#5d8ca9':'#408b78';g.globalAlpha=l===state.L?1:.65;
+ g.fillRect(x-d*.25,Math.min(mid,mid-dh),d*.5,Math.max(1,Math.abs(dh)));g.globalAlpha=1}
+ if(!vals){g.fillStyle='#445f53';g.fillText('Move P outside the source radius.',(left+right)/2,mid-12)}
+ g.fillStyle='#4d635b';g.fillText('ℓ',right,bottom+16)
+}
+function axisNum(v){if(v===0)return '0';return Math.abs(v)>=1000||Math.abs(v)<.01?v.toExponential(0):Number(v.toPrecision(2)).toString()}
+function drawPlot(){const kind=byId('profile').value,ang=kind==='angular',err=kind==='error',lo=ang?-180:Math.max(.1,state.R*1.015),hi=ang?180:Math.max(8,state.r*1.2,lo*5),logLo=err?Math.log10(lo):0,logHi=err?Math.log10(hi):0;
+ byId('profileNote').textContent=ang?'Sweep θ at the current probe radius r = '+num(state.r)+'.':(err?'Log–log truncation error':'Exterior radial cut')+' at θ = '+state.theta.toFixed(1)+'°. ';
+ byId('plotLegend').innerHTML=err?'<span><i class="swatch gold"></i>Absolute truncation error</span>':'<span><i class="swatch"></i>Exact</span><span><i class="swatch gold"></i>'+(state.mode==='sum'?'Partial sum':'Isolated term')+'</span>';
+ const [g,w,h]=context(byId('plot')),left=52,right=w-14,top=13,bottom=h-36,samples=[];
+ const at=f=>err?10**(logLo+f*(logHi-logLo)):lo+f*(hi-lo);
+ for(let i=0;i<=300;i++){const x=at(i/300),r=ang?state.r:x,t=(ang?x:state.theta)*Math.PI/180,c=Math.cos(t),s=Math.sin(t),a=exact(r*c,r*s),v=terms(r,c,s,state.L);
+ let y1=a.v,y2=v?selected(v):NaN;if(err){const e=v?Math.abs(sumTo(v,state.L)-y1):0;y1=NaN;y2=e>0?Math.log10(e):NaN}samples.push([y1,y2])}
+ const finite=samples.flat().filter(Number.isFinite);let mn=finite.length?Math.min(...finite):0,mx=finite.length?Math.max(...finite):1;
+ if(!err){mn=Math.min(0,mn);mx=Math.max(0,mx)}if(mx-mn<1e-14){const pad=err?1:Math.max(.01,Math.abs(mx)*.1);mx+=pad;mn-=pad}const pad=.05*(mx-mn);mx+=pad;mn-=pad;
+ const xx=f=>left+f*(right-left),yy=v=>bottom-(v-mn)/(mx-mn)*(bottom-top);
+ g.font='10px monospace';for(let i=0;i<=4;i++){const f=i/4,v=mn+f*(mx-mn);g.strokeStyle='#dce4da';path(g,left,yy(v),right,yy(v));g.fillStyle='#4c6259';g.textAlign='right';g.fillText(axisNum(err?10**v:v),left-5,yy(v)+3);g.textAlign='center';g.fillText(axisNum(at(f)),xx(f),bottom+15)}
+ const cut=ang?state.theta:state.r;if(cut>=lo&&cut<=hi){g.setLineDash([2,4]);g.strokeStyle='#7a9186';const f=err?(Math.log10(cut)-logLo)/(logHi-logLo):(cut-lo)/(hi-lo);path(g,xx(f),top,xx(f),bottom);g.setLineDash([])}
+ for(let j=0;j<2;j++){g.strokeStyle=j?'#ac682d':'#19796b';g.lineWidth=j?2:2.6;g.setLineDash(j?[5,3]:[]);g.beginPath();let active=false;samples.forEach((p,i)=>{const val=p[j];if(!Number.isFinite(val)){active=false;return}const x=xx(i/300),y=yy(val);if(active)g.lineTo(x,y);else g.moveTo(x,y);active=true});g.stroke()}g.setLineDash([]);g.textAlign='center';g.fillStyle='#455d53';g.fillText(ang?'θ (degrees)':'r / a',(left+right)/2,h-3);
+ if(!finite.length)g.fillText(err?'No nonzero error at these samples.':'No finite values at this radius.',(left+right)/2,(top+bottom)/2)
+}
+let heldSpan=null;
+function render(){
+ state.span=heldSpan??Math.max(3.2,state.R*1.16,state.r*1.09);
+ buildLayers(164);drawMap(byId('exactMap'),0);drawMap(byId('seriesMap'),1);
+ const p=probe(),v=p.terms,abs=v&&Number.isFinite(p.v)?Math.abs(sumTo(v,state.L)-p.v):null;
+ byId('vExact').textContent=num(p.v);byId('vSeries').textContent=num(v?selected(v):null);byId('vAbs').textContent=num(abs);
+ byId('vRel').textContent=abs===null?'—':Math.abs(p.v)<=1e-10*p.scale?'— (near zero)':num(100*abs/Math.abs(p.v))+'%';
+ byId('vName').textContent=state.mode==='sum'?'Partial sum':'Isolated term';byId('mapTitle').textContent=state.mode==='sum'?'Multipole approximation':'Isolated multipole';
+ byId('sumLabel').textContent=state.mode==='sum'?'ℓ = 0…'+state.L:'ℓ = '+state.L;
+ byId('radius').value=state.r;byId('angle').value=state.theta;if(document.activeElement!==byId('rVal'))byId('rVal').value=+state.r.toFixed(4);if(document.activeElement!==byId('aVal'))byId('aVal').value=+state.theta.toFixed(2);
+ const status=byId('status');status.classList.toggle('warn',!v);status.textContent=v?'r > R · Exterior expansion converges.':!Number.isFinite(p.v)?'P coincides with a charge. The exact potential is singular.':'r ≤ R · Move P outside the source circle to evaluate the expansion.';
+ byId('perturb').disabled=!state.sources.length;byId('sourceRadius').textContent=state.sources.length+' net source'+(state.sources.length===1?'':'s')+' · R = '+num(state.R)+' a';
+ byId('symNote').textContent=symmetryNote();byId('termTable').textContent=v?Array.from(v,(val,l)=>'ℓ = '+l+' → '+num(val)).join('   |   '):'Available for r > R.';
+ for(const b of byId('orders').children)b.setAttribute('aria-pressed',String(+b.textContent===state.L));drawBars(v);drawPlot()
+}
+let pending=false;function schedule(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;render()})}}
+function custom(){if(!byId('preset').querySelector('[value="Custom"]'))byId('preset').add(new Option('Custom','Custom'));state.preset='Custom';byId('preset').value='Custom'}
+function rebuildEditor(){
+ const list=byId('rows');list.replaceChildren();
+ state.seeds.forEach((p,i)=>{const row=document.createElement('div');row.className='row';const n=document.createElement('span');n.textContent=i+1;row.append(n);
+ p.forEach((v,k)=>{const a=document.createElement('input');a.type='number';a.step='any';a.min=k?-4:-10;a.max=k?4:10;a.value=v;a.setAttribute('aria-label',['Charge','x coordinate','y coordinate'][k]+' of source '+(i+1));a.onchange=()=>{if(a.value===''||!a.validity.valid){a.value=p[k];return}p[k]=a.valueAsNumber;custom();physical();schedule()};row.append(a)});
+ const rm=document.createElement('button');rm.textContent='×';rm.setAttribute('aria-label','Remove source '+(i+1));rm.onclick=()=>{state.seeds.splice(i,1);edit()};row.append(rm);list.append(row)});
+ byId('editNote').textContent=state.sym==='free'?'Edit q, x, or y and press Enter. Choose a symmetry to link each source to an image partner.':state.sym==='odd'?'Each editable charge generates an opposite-sign partner at (−x, −y). A charge at the origin cancels itself.':'Each editable charge generates a same-sign partner '+(state.sym==='even'?'at (−x, −y).':'at (x, −y).')+' A source on the symmetry locus counts once.';
+ byId('perturb').disabled=!state.sources.length;byId('sym').value=state.sym
+}
+function edit(){custom();physical();rebuildEditor();schedule()}
+function loadPreset(name){state.preset=name;state.sym='free';state.seeds=clone(presets[name]);byId('preset').querySelector('[value="Custom"]')?.remove();byId('preset').value=name;physical();rebuildEditor();schedule()}
+for(const n of Object.keys(presets))byId('preset').add(new Option(n,n));
+for(let l=0;l<=MAX;l++){const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-label','Expansion order '+l);b.onclick=()=>{state.L=l;schedule()};byId('orders').append(b)}
+byId('preset').onchange=e=>{if(e.target.value!=='Custom')loadPreset(e.target.value)};
+byId('mode').onchange=e=>{state.mode=e.target.value;schedule()};byId('profile').onchange=schedule;
+byId('radius').oninput=e=>{state.r=+e.target.value;schedule()};byId('angle').oninput=e=>{state.theta=+e.target.value;schedule()};
+for(const [id,key] of [['rVal','r'],['aVal','theta']]){const input=byId(id);input.onchange=()=>{if(input.value!==''&&input.validity.valid)state[key]=input.valueAsNumber;else input.value=state[key];schedule()}}
+byId('reset').onclick=()=>{Object.assign(state,{r:2.5,theta:30,L:1,mode:'sum'});byId('mode').value='sum';byId('profile').value='radial';loadPreset('Dipole')};
+byId('add').onclick=()=>{state.seeds.push([1,.5,.5]);edit()};
+byId('sym').onchange=e=>{const mode=e.target.value,src=clone(state.sources);
+ if(mode==='free')state.seeds=src;
+ else{const seen=new Set();state.seeds=[];for(const p of src){const [q,x,y]=p,key=[x,y].join(','),mirror=mode==='reflect'?[x,-y]:[-x,-y];if(seen.has(key))continue;state.seeds.push(p);seen.add(key);seen.add(mirror.join(','))}}
+ state.sym=mode;edit()};
+byId('perturb').onclick=()=>{state.seeds=clone(state.sources);state.sym='free';const p=state.seeds[0];p[1]=+(p[1]+(p[1]>3.8?-.2:.2)).toFixed(6);p[2]=+(p[2]+(p[2]>3.86?-.14:.14)).toFixed(6);edit()};
+for(const id of ['exactMap','seriesMap']){const cv=byId(id);let dragSpan=null;function move(e){const b=cv.getBoundingClientRect(),x=((e.clientX-b.left)/b.width*2-1)*dragSpan,y=(1-(e.clientY-b.top)/b.height*2)*dragSpan;
+ state.r=Math.min(8,Math.hypot(x,y));if(state.r>0)state.theta=Math.atan2(y,x)*180/Math.PI;schedule()}
+ cv.onpointerdown=e=>{dragSpan=heldSpan=state.span;cv.setPointerCapture(e.pointerId);move(e)};cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))move(e)};cv.onpointerup=e=>{if(cv.hasPointerCapture(e.pointerId))cv.releasePointerCapture(e.pointerId)};cv.onlostpointercapture=()=>{heldSpan=null;schedule()}}
+window.addEventListener('resize',schedule);loadPreset('Dipole');
+</script></body></html>

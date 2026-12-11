@@ -61,9 +61,29 @@ ul.credits span{font-style:italic}
 <h1>Simulations your classmates built</h1>
 <p class="lede">Pick the topic you are reviewing, open the simulation, and try the experiment suggested with it. The list follows the lectures, and each entry gives the matching section of Griffiths.</p>
 <p class="note">Students in the course built these, and each one was checked against the physics before it went up. If something looks wrong, post it on Piazza.</p>
-<nav class="jump" aria-label="Chapters"><a href="#ch3">Chapter 3 <span>Potentials</span></a><a href="#ch4">Chapter 4 <span>Electric fields in matter</span></a><a href="#ch5">Chapter 5 <span>Magnetostatics</span></a><a href="#ch6">Chapter 6 <span>Magnetic fields in matter</span></a><a href="#ch7">Chapter 7 <span>Electrodynamics</span></a></nav>
+<nav class="jump" aria-label="Chapters"><a href="#ch2">Chapter 2 <span>Electrostatics</span></a><a href="#ch3">Chapter 3 <span>Potentials</span></a><a href="#ch4">Chapter 4 <span>Electric fields in matter</span></a><a href="#ch5">Chapter 5 <span>Magnetostatics</span></a><a href="#ch6">Chapter 6 <span>Magnetic fields in matter</span></a><a href="#ch7">Chapter 7 <span>Electrodynamics</span></a></nav>
 </header>
 <main>
+<section class="ch" id="ch2"><div class="chhead"><div class="chnum">Griffiths chapter 2</div><h2>Electrostatics</h2></div>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 3–4</span><span class="gr">Griffiths 2.2–2.3</span></div>
+<div>
+<h3><a href="view/divergence-and-curl.html">Divergence and curl of an electric field</a></h3>
+<p class="about">Six fields in the plane, from a point charge to the field induced by a changing B. Drag a probe to read the divergence and curl there, the flux through a small sphere, and the circulation around a small loop.</p>
+<p class="try"><b>Try this.</b> Press “Away from a positive charge”, then “Enclose the charge”. The net flux jumps from 0 to 4πq, yet the divergence at the center of the probe is zero both times. Say why.</p>
+<p class="by">Built by Aneesa Diya Pathiyaparambath</p>
+<a class="open" href="view/divergence-and-curl.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 4–8</span><span class="gr">Griffiths 2.3–2.5</span></div>
+<div>
+<h3><a href="view/e-and-v-shells.html">E and V: charged shells and conductors</a></h3>
+<p class="about">One charged shell, two nested conducting shells, and the same shells joined by a wire. Each scene has E(r) and V(r) graphs and a test charge you can drag.</p>
+<p class="try"><b>Try this.</b> In Scene 3, answer the prediction about E in the gap before you connect the wire. Then check which shell’s potential changed and which did not.</p>
+<p class="by">Built by Anastasia Forczek</p>
+<a class="open" href="view/e-and-v-shells.html">Open the simulation</a>
+</div></article>
+</section>
 <section class="ch" id="ch3"><div class="chhead"><div class="chnum">Griffiths chapter 3</div><h2>Potentials</h2></div>
 <article class="sim">
 <div class="where"><span class="lec">Lectures 9–10</span><span class="gr">Griffiths 3.1–3.2</span></div>
@@ -92,6 +112,15 @@ ul.credits span{font-style:italic}
 <p class="by">Built by Langrui Zhang</p>
 <a class="open" href="view/far-field.html">Open the simulation</a>
 </div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 13–15</span><span class="gr">Griffiths 3.4</span></div>
+<div>
+<h3><a href="view/multipole-explorer.html">The multipole explorer</a></h3>
+<p class="about">Place point charges, choose how many multipole orders to keep, and compare the exact potential with the truncated expansion at any observation point.</p>
+<p class="try"><b>Try this.</b> Load the Dipole preset and keep orders through ℓ = 1. At r = 2.5a and 30° the partial sum is 0.277 against an exact 0.291, about 5% off. Move the point outward and see how fast the error falls.</p>
+<p class="by">Built by Jasper Milstein</p>
+<a class="open" href="view/multipole-explorer.html">Open the simulation</a>
+</div></article>
 </section>
 <section class="ch" id="ch4"><div class="chhead"><div class="chnum">Griffiths chapter 4</div><h2>Electric fields in matter</h2></div>
 <article class="sim">
@@ -113,6 +142,24 @@ ul.credits span{font-style:italic}
 <a class="open" href="view/dielectrics-uniform-field.html">Open the simulation</a>
 </div></article>
 <article class="sim">
+<div class="where"><span class="lec">Lectures 17–20</span><span class="gr">Griffiths 4.2–4.4</span></div>
+<div>
+<h3><a href="view/e-d-p-four-models.html">E, D, and P: related fields, different roles</a></h3>
+<p class="about">E, D, and P side by side for a dielectric sphere, a permanently polarized sphere, a capacitor with a slab, and a point charge inside a dielectric shell. Each panel draws only the charges that are sources of that field.</p>
+<p class="try"><b>Try this.</b> Open model B, the permanently polarized sphere. Inside it E and D point in opposite directions (E = −P/3ε₀, D = 2P/3), so D = εE cannot hold there. Find which charges are the sources of each field.</p>
+<p class="by">Built by Matthew Post</p>
+<a class="open" href="view/e-d-p-four-models.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 19–20</span><span class="gr">Griffiths 4.4</span></div>
+<div>
+<h3><a href="view/capacitor-two-experiments.html">One capacitor, two experiments</a></h3>
+<p class="about">A dielectric slab of adjustable thickness fills part of the gap of a parallel-plate capacitor, with the battery either disconnected (fixed Q) or connected (fixed V). Graphs show E, D, and the potential across the gap.</p>
+<p class="try"><b>Try this.</b> Set the slab to half the gap with κ = 4. With the battery disconnected the voltage falls to 0.625 V₀; with it connected the charge rises to 1.6 Q₀. Work out both numbers by hand before you look.</p>
+<p class="by">Built by Barton Yang</p>
+<a class="open" href="view/capacitor-two-experiments.html">Open the simulation</a>
+</div></article>
+<article class="sim">
 <div class="where"><span class="lec">Lectures 19 and 21</span><span class="gr">Griffiths 4.4</span></div>
 <div>
 <h3><a href="view/dielectric-capacitor.html">A dielectric enters a capacitor</a></h3>
@@ -123,6 +170,24 @@ ul.credits span{font-style:italic}
 </div></article>
 </section>
 <section class="ch" id="ch5"><div class="chhead"><div class="chnum">Griffiths chapter 5</div><h2>Magnetostatics</h2></div>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 22 and 25</span><span class="gr">Griffiths 5.1, 5.3</span></div>
+<div>
+<h3><a href="view/moving-capacitor.html">Moving parallel-plate capacitor</a></h3>
+<p class="about">Two charged plates move together at speed v. See the surface currents, the magnetic field they make between the plates, and how the magnetic repulsion compares with the electric attraction. Follows Homework 8, Question 5.</p>
+<p class="try"><b>Try this.</b> Use the “Half light speed” preset. The magnetic repulsion is 25% of the electric attraction, which is v²/c². At what speed would the two balance?</p>
+<p class="by">Built by Kailan Li</p>
+<a class="open" href="view/moving-capacitor.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 25</span><span class="gr">Griffiths 5.3</span></div>
+<div>
+<h3><a href="view/sheets-to-solenoid.html">From current sheets to an infinite solenoid</a></h3>
+<p class="about">A step-by-step animation: the field of one current sheet built from the wires that make it up, then two opposite sheets, then the same two sheets bent into a solenoid.</p>
+<p class="try"><b>Try this.</b> Pause at step 3 and say which components cancel before the animation shows it. At step 6, predict the field above, between, and below the two sheets.</p>
+<p class="by">Built by Zoey Jestude</p>
+<a class="open" href="view/sheets-to-solenoid.html">Open the simulation</a>
+</div></article>
 <article class="sim">
 <div class="where"><span class="lec">Lecture 26</span><span class="gr">Griffiths 5.4</span></div>
 <div>
@@ -191,6 +256,15 @@ ul.credits span{font-style:italic}
 <a class="open" href="view/jumping-ring.html">Open the simulation</a>
 </div></article>
 <article class="sim">
+<div class="where"><span class="lec">Lectures 32–33</span><span class="gr">Griffiths 7.2</span></div>
+<div>
+<h3><a href="view/faraday-lab.html">The Faraday lab</a></h3>
+<p class="about">Three experiments on the EMF induced around a solenoid: two loops of different size, a loop swept past the source, and two sources tuned so that their EMFs cancel.</p>
+<p class="try"><b>Try this.</b> In experiment 1 the two loops read the same EMF, −0.987 mV, even though E is weaker along the larger one. Answer the prediction question first, then explain the tie.</p>
+<p class="by">Built by Azra Sansal</p>
+<a class="open" href="view/faraday-lab.html">Open the simulation</a>
+</div></article>
+<article class="sim">
 <div class="where"><span class="lec">Lecture 33</span><span class="gr">Griffiths 7.2</span></div>
 <div>
 <h3><a href="view/induced-e-field.html">Induced E field of a slowly changing current</a></h3>
@@ -198,6 +272,15 @@ ul.credits span{font-style:italic}
 <p class="try"><b>Try this.</b> Pause on steps 3 and 4. Make sure you can say why Faraday’s law removes the φ component and Gauss’s law removes the radial one.</p>
 <p class="by">Built by Jett Lackey</p>
 <a class="open" href="view/induced-e-field.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 33</span><span class="gr">Griffiths 7.2</span></div>
+<div>
+<h3><a href="view/induced-e-solenoid.html">A changing flux makes a curling electric field</a></h3>
+<p class="about">Top view of a long solenoid whose field changes in time. A loop you can drag and resize shows its EMF computed two ways: from the flux and from the line integral of E.</p>
+<p class="try"><b>Try this.</b> Run guided experiment 3, the loop that misses the solenoid. E is not zero anywhere on the loop, yet the EMF is zero. Then predict the EMF in experiment 4, where the loop straddles the wall.</p>
+<p class="by">Built by Nathan Petrovski</p>
+<a class="open" href="view/induced-e-solenoid.html">Open the simulation</a>
 </div></article>
 <article class="sim">
 <div class="where"><span class="lec">Lecture 34</span><span class="gr">Griffiths 7.2</span></div>
@@ -222,7 +305,7 @@ ul.credits span{font-style:italic}
 <footer>
 <h2 class="cr">Credits</h2>
 <p>Each simulation is the work of the student named, and these are the tools each one used to build it.</p>
-<ul class="credits"><li>Tyler Williams, <span>Method of images and the uniqueness theorem</span>: Claude Sonnet 5.5</li><li>Rohit Mandapati, <span>Boundary conditions and Laplace’s equation</span></li><li>Langrui Zhang, <span>How far is the far field?</span>: ChatGPT</li><li>Corbin Whittington, <span>Dielectric spheres, step by step</span>: OpenAI Codex</li><li>Matthew Gregor, <span>Dielectrics in uniform electric fields</span>: ChatGPT</li><li>Sharon Xiong, <span>A dielectric enters a capacitor</span>: ChatGPT</li><li>Zack Coombs, <span>Different potentials, same physics</span>: ChatGPT and OpenAI Codex</li><li>Danny Walsh, <span>Where bound currents come from</span>: Claude</li><li>Evelyn DiNovi-McDonald, <span>Bound currents from magnetization</span>: Claude</li><li>Wolf Marsen, <span>B, H, and M in linear magnetic materials</span>: Claude Sonnet 5.5</li><li>Joseph Repaci, <span>Motional EMF: forces and energy</span>: Claude</li><li>Seira Serizawa, <span>Lenz’s law: opposing the change</span></li><li>Javier Luzarraga, <span>The jumping ring</span>: Claude Opus</li><li>Jett Lackey, <span>Induced E field of a slowly changing current</span>: Claude Sonnet 5.5</li><li>Ryan Wu, <span>Geometry and mutual inductance</span></li><li>Yu Di Zhang, <span>Magnetic field of a charging capacitor</span></li></ul>
+<ul class="credits"><li>Aneesa Diya Pathiyaparambath, <span>Divergence and curl of an electric field</span></li><li>Anastasia Forczek, <span>E and V: charged shells and conductors</span>: Claude</li><li>Tyler Williams, <span>Method of images and the uniqueness theorem</span>: Claude Sonnet 5.5</li><li>Rohit Mandapati, <span>Boundary conditions and Laplace’s equation</span></li><li>Langrui Zhang, <span>How far is the far field?</span>: ChatGPT</li><li>Jasper Milstein, <span>The multipole explorer</span></li><li>Corbin Whittington, <span>Dielectric spheres, step by step</span>: OpenAI Codex</li><li>Matthew Gregor, <span>Dielectrics in uniform electric fields</span>: ChatGPT</li><li>Matthew Post, <span>E, D, and P: related fields, different roles</span></li><li>Barton Yang, <span>One capacitor, two experiments</span>: OpenAI Codex</li><li>Sharon Xiong, <span>A dielectric enters a capacitor</span>: ChatGPT</li><li>Kailan Li, <span>Moving parallel-plate capacitor</span></li><li>Zoey Jestude, <span>From current sheets to an infinite solenoid</span></li><li>Zack Coombs, <span>Different potentials, same physics</span>: ChatGPT and OpenAI Codex</li><li>Danny Walsh, <span>Where bound currents come from</span>: Claude</li><li>Evelyn DiNovi-McDonald, <span>Bound currents from magnetization</span>: Claude</li><li>Wolf Marsen, <span>B, H, and M in linear magnetic materials</span>: Claude Sonnet 5.5</li><li>Joseph Repaci, <span>Motional EMF: forces and energy</span>: Claude</li><li>Seira Serizawa, <span>Lenz’s law: opposing the change</span></li><li>Javier Luzarraga, <span>The jumping ring</span>: Claude Opus</li><li>Azra Sansal, <span>The Faraday lab</span>: ChatGPT</li><li>Jett Lackey, <span>Induced E field of a slowly changing current</span>: Claude Sonnet 5.5</li><li>Nathan Petrovski, <span>A changing flux makes a curling electric field</span>: Claude Opus 5.5</li><li>Ryan Wu, <span>Geometry and mutual inductance</span></li><li>Yu Di Zhang, <span>Magnetic field of a charging capacitor</span></li></ul>
 <p>Boston University Department of Physics. PY 405 is taught by Professor Zeynep Demiragli.</p>
 <p>Section numbers refer to Griffiths, <i>Introduction to Electrodynamics</i>, fifth edition.</p>
 </footer>
