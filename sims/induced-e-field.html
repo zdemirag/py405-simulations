@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Induced E-field of a slowly varying wire current: full solution</title>
+<style>
+:root{--bg:#0f172a;--panel:#111c33;--line:#334155;--txt:#e2e8f0;--mut:#94a3b8;--acc:#fde047}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+#app{max-width:1280px;margin:0 auto;padding:14px}
+h1{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+#main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:14px}
+@media(max-width:900px){#main{grid-template-columns:1fr}}
+#text{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;line-height:1.55;font-size:15px;min-height:540px}
+#text h2{margin:0 0 8px;font-size:21px}
+#text ol,#text ul{padding-left:20px;margin:6px 0}
+#text li{margin:4px 0}
+#text .key{border-left:3px solid var(--acc);background:#1e293b;padding:8px 12px;margin:10px 0;border-radius:0 6px 6px 0}
+#text .warn{border-left:3px solid #f87171;background:#1e293b;padding:8px 12px;margin:10px 0;border-radius:0 6px 6px 0}
+#text .eq{text-align:center;font-size:16px;margin:8px 0}
+#text .note{font-size:13px;color:#94a3b8}
+.cs{color:#f87171;font-weight:600}.cp{color:#4ade80;font-weight:600}.cz{color:#60a5fa;font-weight:600}.co{color:#fb923c;font-weight:600}
+canvas{width:100%;height:auto;background:#0b1220;border:1px solid var(--line);border-radius:10px;display:block;touch-action:none;cursor:grab}
+button{background:#1f2937;color:var(--txt);border:1px solid #475569;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:14px}
+button:hover{background:#334155}
+#nav{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:10px}
+#dots{display:flex;gap:8px}
+.dot{width:11px;height:11px;border-radius:50%;background:#334155;cursor:pointer}
+.dot.on{background:var(--acc)}
+</style></head><body><div id="app">
+<h1>Induced E-field of a slowly varying wire current: full solution</h1>
+<div id="main">
+  <div id="text"></div>
+  <canvas id="cv" width="800" height="500"></canvas>
+</div>
+<div id="nav"><button id="prev">← Back</button><div id="dots"></div>
+<span><button id="pause">Pause animation</button> <button id="next">Next →</button></span></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+const RED='#f87171',GRN='#4ade80',BLU='#60a5fa',ORG='#fb923c',YEL='#fde047',PUR='#a78bfa',MUT='#94a3b8',CYA='#22d3ee',WH='#e2e8f0';
+let tm=0,t0=0,paused=false,cur=0,userYaw=0,userPitch=0;
+const lt=()=>tm-t0;
+const SC=95,CX=W/2,CY=H/2+35;
+let cm={yaw:.65,pitch:.5};
+
+/* ---------- 2D helpers ---------- */
+function T(t,x,y,col=WH,size=13,al='left',bold){ctx.fillStyle=col;ctx.font=(bold?'bold ':'')+size+'px system-ui,sans-serif';ctx.textAlign=al;ctx.fillText(t,x,y);ctx.textAlign='left';}
+function Ln(x1,y1,x2,y2,col,w=1.5,dash){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.setLineDash([]);}
+function head(q,a,col,h){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]-h*Math.cos(a-.4),q[1]-h*Math.sin(a-.4));ctx.lineTo(q[0]-h*Math.cos(a+.4),q[1]-h*Math.sin(a+.4));ctx.closePath();ctx.fill();}
+function A2(p,q,col,w=2.5){const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);if(L<2)return;Ln(p[0],p[1],q[0],q[1],col,w);head(q,Math.atan2(dy,dx),col,Math.min(6+w*1.2,L*.6));}
+function dotSym(x,y,r,col,out){ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.stroke();
+  if(out){ctx.beginPath();ctx.arc(x,y,Math.max(1.5,r*.25),0,6.283);ctx.fill();}else{const d=r*.7;ctx.beginPath();ctx.moveTo(x-d,y-d);ctx.lineTo(x+d,y+d);ctx.moveTo(x+d,y-d);ctx.lineTo(x-d,y+d);ctx.stroke();}}
+function box(x,y,w,h,fill,stroke,lw=1.5){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.strokeRect(x,y,w,h);}
+function wireBody(x,y0,y1){Ln(x,y0,x,y1,'#e2e8f0',13);Ln(x,y0,x,y1,'#0f172a',9);}
+
+/* ---------- 3D helpers (z up) ---------- */
+function P3(x,y,z){const cy=Math.cos(cm.yaw),sy=Math.sin(cm.yaw),cp=Math.cos(cm.pitch),sp=Math.sin(cm.pitch);
+  return [CX+(cy*x-sy*y)*SC,CY-(z*cp+(sy*x+cy*y)*sp)*SC];}
+/* depth layering: the wire sits at depth 0; depth > 0 is behind it, < 0 is in front */
+let wireDone=false,rec=[];
+const WB0=CX-7,WB1=CX+7;               // screen band covered by the wire
+function depth(p){return Math.sin(cm.yaw)*p[0]+Math.cos(cm.yaw)*p[1];}
+function layered(front,fn){
+  if(!wireDone){fn();if(front)rec.push(fn);}      // drawn before the wire: remember front items to redraw over it
+  else if(front)fn();                              // drawn after the wire, in front: draw normally
+  else{ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.rect(WB0,0,WB1-WB0,H);ctx.clip('evenodd');fn();ctx.restore();} // behind: hide where the wire is
+}
+const vadd=(a,b,k=1)=>[a[0]+k*b[0],a[1]+k*b[1],a[2]+k*b[2]];
+const eS=a=>[Math.cos(a),Math.sin(a),0],eP=a=>[-Math.sin(a),Math.cos(a),0],eZ=[0,0,1];
+function L3(a,b,col,w=1.5,dash){const p=P3(...a),q=P3(...b);
+  layered(depth(a)+depth(b)<0,()=>Ln(p[0],p[1],q[0],q[1],col,w,dash));}
+function A3(a,b,col,w=2.5){const p=P3(...a),q=P3(...b);
+  layered(depth(a)+depth(b)<0,()=>A2(p,q,col,w));}function AA3(c,d,col,w=2.2){A3(c,vadd(c,d,1),col,w);A3(c,vadd(c,d,-1),col,w);}
+function T3(p,t,col,size=13,dx=0,dy=0){const q=P3(...p);T(t,q[0]+dx,q[1]+dy,col,size);}
+function poly3(pts,col,w=1.5,dash,close,fill){
+  const sp=pts.map(q=>P3(...q));
+  if(fill){ctx.beginPath();sp.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
+  if(!col)return;
+  const n=pts.length,m=close?n:n-1;let run=[sp[0]],cls=null;
+  const flush=()=>{if(run.length<2)return;const r=run;
+    layered(cls,()=>{ctx.beginPath();r.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+      ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([]);});};
+  for(let i=0;i<m;i++){const a=pts[i],b=pts[(i+1)%n],f=depth(a)+depth(b)<0;
+    if(cls===null)cls=f;
+    if(f!==cls){flush();run=[sp[i]];cls=f;}
+    run.push(sp[(i+1)%n]);}
+  flush();}function circ3(r,z,a0=0,a1=2*Math.PI,n=72){const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([r*Math.cos(a),r*Math.sin(a),z]);}return o;}
+function ringArrow(r,z,a,col,w=2.2){A3([r*Math.cos(a-.25),r*Math.sin(a-.25),z],[r*Math.cos(a+.25),r*Math.sin(a+.25),z],col,w);}
+function wire3(zm=2.2){
+  const a=P3(0,0,-zm),b=P3(0,0,zm);
+  Ln(a[0],a[1],b[0],b[1],'#e2e8f0',12);Ln(a[0],a[1],b[0],b[1],'#0f172a',8);
+  for(let k=0;k<5;k++){const z=((tm*.7+k*.9)%4.4)-2.2;A2(P3(0,0,z),P3(0,0,z+.35),'#facc15',3.5);}
+  T3([0,0,zm],'I(t)','#facc15',14,8,-2);
+  wireDone=true;                                   // now redraw the front-side items over the wire
+  ctx.save();ctx.beginPath();ctx.rect(WB0,0,WB1-WB0,H);ctx.clip();
+  rec.forEach(f=>f());ctx.restore();}function fade(period){const c=(lt()%period)/period;return c<.3?1:c<.6?1-(c-.3)/.3:0;}
+function hint(){T('drag to rotate',10,H-10,MUT,12);}
+
+const slides=[];
+
+/* ===== 0: problem ===== */
+slides.push({is3d:true,
+html:`<h2>The problem</h2>
+<p>An infinitely long straight wire lies along <b class=cz>ẑ</b> and carries a <b>slowly changing</b> current I(t). Using cylindrical coordinates (s, φ, z), find the induced electric field <b>E</b>(s,t).</p>
+<p>Plan:</p>
+<ol>
+<li>Get <b>B</b> from Ampère's law (it is the source of E).</li>
+<li>Symmetry: what can E depend on?</li>
+<li>Faraday's law on a <b>circle</b> shows E<sub>φ</sub> = 0.</li>
+<li>Gauss's law on a <b>cylinder</b> shows E<sub>s</sub> = 0.</li>
+<li>Faraday's law on a <b>rectangle</b> in the s–z plane gives E<sub>z</sub>(s).</li></ol>
+<div class=key>Two ideas do all the work. <b>Symmetry</b> says what E can depend on, and <b>Faraday + Gauss</b> on well-chosen shapes say which components survive and what E<sub>z</sub> is.</div>`,
+draw(){
+  for(const z of[-1.3,0,1.3])for(const r of[.7,1.4]){poly3(circ3(r,z),'#475569',1.2);ringArrow(r,z,tm*.7,MUT);ringArrow(r,z,tm*.7+Math.PI,MUT);}
+  wire3();T3([0,0,2.5],'ẑ',BLU,15,-4,0);T3([1.4,0,1.3],'B',MUT,15,8,-6);
+  T('E(s,t) = ?',14,30,YEL,20,'left',true);T('cylindrical coordinates (s, φ, z)',14,52,MUT,13);hint();}});
+
+/* ===== 1: B field ===== */
+slides.push({is3d:true,
+html:`<h2>Step 1: the magnetic field</h2>
+<p>Apply Ampère's law to a circle of radius s around the wire (yellow). By symmetry B is tangent to it and has the same magnitude all the way around:</p>
+<p class=eq>∮B·dl = B·2πs = μ₀I &nbsp;⇒&nbsp; <b>B = μ₀I(t)/(2πs) <span class=cp>φ̂</span></b></p>
+<p>The current changes slowly, so we use the static result with the <i>instantaneous</i> I(t) (the <b>quasistatic</b> approximation).</p>
+<div class=key>The arrows on the right are longest near the wire (B ∝ 1/s) and breathe in and out with I(t).</div>
+<p>This B is the source of E through Faraday's law: ∇×E = −∂B/∂t, with ∂B/∂t = μ₀ (dI/dt)/(2πs) φ̂.</p>`,
+draw(){const Ia=1+.4*Math.sin(tm*1.1);
+  for(const [r,n] of[[.6,8],[1.2,10],[2.0,12]]){const col=r===1.2?YEL:'#64748b';poly3(circ3(r,0),col,r===1.2?3:1.2);
+    const L=Math.min(1,.4*Ia/r);
+    for(let k=0;k<n;k++){const a=k*2*Math.PI/n+.2,pos=[r*Math.cos(a),r*Math.sin(a),0];A3(vadd(pos,eP(a),-L/2),vadd(pos,eP(a),L/2),r===1.2?YEL:MUT,2.4);}}
+  wire3();T3([1.2,0,0],'Amperian circle, radius s',YEL,13,10,16);
+  T('B = μ₀I / (2πs)  φ̂',14,30,WH,18,'left',true);T('tangent to circles, ∝ 1/s',14,52,MUT,13);hint();}});
+
+/* ===== 2: symmetry ===== */
+slides.push({is3d:true,
+html:`<h2>Step 2: symmetry, so E depends on s only</h2>
+<p>An infinite wire with its B-field looks <b>identical</b> after
+<ul><li>rotating by <i>any</i> angle about the wire, or</li><li>sliding by <i>any</i> distance along z.</li></ul></p>
+<p>So the field at the moved point must be the moved copy of the field at the original point. Use the local triad (<span class=cs>ŝ</span>, <span class=cp>φ̂</span>, <span class=cz>ẑ</span>), which travels with the point. Moved copy then means <b>identical components</b>.</p>
+<p>Watch point P orbit and slide on the right. φ and z keep changing, but (E<sub>s</sub>, E<sub>φ</sub>, E<sub>z</sub>) never does.</p>
+<div class=key>E = E<sub>s</sub>(s) <span class=cs>ŝ</span> + E<sub>φ</sub>(s) <span class=cp>φ̂</span> + E<sub>z</sub>(s) <span class=cz>ẑ</span> (times any dependence on t)</div>
+<p class=note>This does <i>not</i> yet remove any component. A radial hedgehog or a swirl would also be symmetric. We need Faraday and Gauss.</p>`,
+draw(){const s=1.4,Es=.5,Ep=.5,Ez=.45,a=tm*.9,z=.75*Math.sin(tm*.6);
+  const Ev=t=>vadd(vadd(vadd([0,0,0],eS(t),Es),eP(t),Ep),eZ,Ez);
+  poly3(circ3(s,0),'#334155',1,[4,4]);poly3(circ3(s,z),'#64748b',1.3);wire3();
+  for(let k=0;k<14;k++){const t=k*2*Math.PI/14,pos=[s*Math.cos(t),s*Math.sin(t),z];A3(pos,vadd(pos,Ev(t),.9),'rgba(253,224,71,.35)',1.8);}
+  const P=[s*Math.cos(a),s*Math.sin(a),z];
+  L3([P[0],P[1],0],P,'#a78bfa',1.5,[4,4]);
+  A3(P,vadd(P,eS(a),.5),RED,2.5);A3(P,vadd(P,eP(a),.5),GRN,2.5);A3(P,vadd(P,eZ,.5),BLU,2.5);
+  A3(P,vadd(P,Ev(a),.9),YEL,4.5);
+  const q=P3(...P);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q[0],q[1],5,0,6.283);ctx.fill();T('P',q[0]+8,q[1]+16,'#fff',14,'left',true);
+  T3(vadd(P,eS(a),.6),'ŝ',RED,15);T3(vadd(P,eP(a),.6),'φ̂',GRN,15);T3(vadd(P,eZ,.6),'ẑ',BLU,15);
+  const deg=((a*180/Math.PI)%360).toFixed(0);
+  box(10,10,300,76,'rgba(15,23,42,.85)','#334155');
+  T('P moves:   φ = '+deg+'°,   z = '+z.toFixed(2),20,32,WH,13);
+  T('E at P:  (E_s, E_φ, E_z) = (0.50, 0.50, 0.45)',20,54,YEL,13);
+  T('same on the whole ring, at every z',20,74,MUT,12);hint();}});
+
+/* ===== 3: Faraday on circle ===== */
+slides.push({is3d:true,
+html:`<h2>Step 3: Faraday on a circle, so E<sub>φ</sub> = 0</h2>
+<p>Take a horizontal circle of radius s around the wire (yellow) and the flat disc it bounds. Faraday's law:</p>
+<p class=eq>∮E·dl = −d/dt ∫B·dA</p>
+<ul>
+<li><b>Left side.</b> By Step 2, E<sub>φ</sub> is the same all the way around, so ∮E·dl = <span class=co>2πs·E<sub>φ</sub></span>.</li>
+<li><b>Right side.</b> dA points along <span class=cz>ẑ</span>, but B points along <span class=cp>φ̂</span>, which <i>lies in the plane of the disc</i>. So B·dA = 0 everywhere and the flux is <b>0 at every instant</b>.</li></ul>
+<div class=key>2πs·E<sub>φ</sub> = 0 &nbsp;⇒&nbsp; <b>E<sub>φ</sub> = 0</b></div>
+<p class=note>The animation proposes a nonzero swirl, then shows that Faraday's law cannot allow it. A rectangle standing in the s–z plane (Step 5) is different: B <i>pierces</i> it.</p>`,
+draw(){const s=1.5,amp=fade(9);
+  poly3(circ3(s,0),YEL,3,null,true,'rgba(96,165,250,.14)');
+  for(const f of[.35,.65,.88]){poly3(circ3(f*s,0),'#64748b',1.2);ringArrow(f*s,0,tm*.8,MUT);ringArrow(f*s,0,tm*.8+Math.PI,MUT);}
+  wire3();
+  for(const [x,y] of[[.7,.5],[-.6,.8],[-.5,-.8],[.5,-.7]]){A3([x,y,0],[x,y,.7],BLU,2.4);}
+  T3([.7,.5,.75],'dA ∥ ẑ',BLU,12,6,-2);
+  T3([-1.05,.2,0],'B lies in the disc',MUT,12,-30,-8);
+  for(let k=0;k<8;k++){const a=k*Math.PI/4,pos=[s*Math.cos(a),s*Math.sin(a),0];A3(pos,vadd(pos,eP(a),.9*amp),ORG,3.4);}
+  box(10,10,360,96,'rgba(15,23,42,.85)','#334155');
+  T('candidate  E_φ = '+(.9*amp).toFixed(2),20,32,ORG,14);
+  T('LHS:  ∮E·dl = 2πs·E_φ',20,54,ORG,13);
+  T('RHS:  −dΦ/dt = 0   (B·dA = 0 on the whole disc)',20,74,BLU,13);
+  if(amp>.02)T('✗  LHS ≠ 0 but RHS = 0: impossible',20,96,RED,14,'left',true);else T('✓  0 = 0: E_φ is forced to vanish',20,96,GRN,14,'left',true);
+  hint();}});
+
+/* ===== 4: Gauss ===== */
+slides.push({is3d:true,
+html:`<h2>Step 4: Gauss on a cylinder, so E<sub>s</sub> = 0</h2>
+<p>Surround the wire with a coaxial cylinder (cyan) of radius s and length ℓ. Gauss's law: ∮E·dA = Q<sub>enc</sub>/ε₀.</p>
+<ul>
+<li><b>Curved side.</b> By Step 2, E<sub>s</sub> is the same everywhere on it, so the flux is <span class=co>2πsℓ·E<sub>s</sub></span>.</li>
+<li><b>Caps.</b> E<sub>z</sub> is the same on top and bottom (z-translation symmetry). It <span class=cz>leaves</span> through the top and <span class=cz>enters</span> through the bottom, so the caps cancel exactly.</li>
+<li><b>Enclosed charge.</b> The wire is electrically neutral (moving charges are balanced by the fixed lattice), so Q<sub>enc</sub> = 0.</li></ul>
+<div class=key>2πsℓ·E<sub>s</sub> = 0 &nbsp;⇒&nbsp; <b>E<sub>s</sub> = 0</b></div>
+<p class=note>E<sub>z</sub> is untouched. It never produces net flux. Unlike the other steps, this one uses a physical input (a neutral wire), not just geometry.</p>`,
+draw(){const s=1.3,h=1.0,amp=fade(9);
+  poly3(circ3(s,h),CYA,2.2,null,true,'rgba(34,211,238,.07)');poly3(circ3(s,-h),CYA,2.2);
+  for(let k=0;k<8;k++){const a=k*Math.PI/4;L3([s*Math.cos(a),s*Math.sin(a),-h],[s*Math.cos(a),s*Math.sin(a),h],'#155e75',1);}
+  wire3();
+  for(let k=0;k<8;k++)for(const z of[-.45,.45]){const a=(k+.5)*Math.PI/4,pos=[s*Math.cos(a),s*Math.sin(a),z];A3(pos,vadd(pos,eS(a),.8*amp),ORG,3.2);}
+  for(let k=0;k<4;k++){const a=k*Math.PI/2+.4,pos=[.65*s*Math.cos(a),.65*s*Math.sin(a),0];
+    A3([pos[0],pos[1],h],[pos[0],pos[1],h+.6],BLU,2.6);A3([pos[0],pos[1],-h-.3],[pos[0],pos[1],-h+.3],BLU,2.6);}
+  T3([.9,0,h+.6],'out through top (+)',BLU,12,6,0);T3([.9,0,-h-.35],'in through bottom (−)',BLU,12,6,16);
+  T3([0,0,-2.3],'wire: net charge 0',MUT,12,-45,6);
+  box(10,10,380,118,'rgba(15,23,42,.85)','#334155');
+  T('candidate  E_s = '+(.8*amp).toFixed(2),20,32,ORG,14);
+  T('side flux:  2πsℓ·E_s',20,54,ORG,13);
+  T('caps:  +Φ_cap − Φ_cap = 0   (cancel)',20,74,BLU,13);
+  T('Q_enc / ε₀ = 0',20,94,MUT,13);
+  if(amp>.02)T('✗  net flux ≠ 0 but no charge inside',20,118,RED,14,'left',true);else T('✓  0 = 0: E_s is forced to vanish',20,118,GRN,14,'left',true);
+  hint();}});
+
+/* ===== 5: what's left (2D side view) ===== */
+slides.push({
+html:`<h2>What's left: E = E<sub>z</sub>(s,t) ẑ</h2>
+<p>Steps 2–4 leave a single component:</p>
+<p class=eq>E<sub>φ</sub> = 0 &nbsp;(Faraday, circle) &nbsp;&nbsp; E<sub>s</sub> = 0 &nbsp;(Gauss, cylinder)<br><b>E = E<sub>z</sub>(s,t) <span class=cz>ẑ</span></b></p>
+<p>Because nothing depends on φ or z any more, a single side view (the s–z plane) shows everything. The double-headed orange arrows are E: the direction is fixed (along ±z) and the magnitude can depend on s. We don't know either yet.</p>
+<div class=key><b>Why a rectangle in the s–z plane is a good loop:</b> on its two horizontal edges, E ⟂ dl, so they contribute nothing to ∮E·dl. Only the two vertical edges count.</div>
+<p>Next step: apply Faraday's law to the purple rectangle (sides at s₀ and s) to find how E<sub>z</sub> depends on s.</p>`,
+draw(){const wx=60,k=150,s0=.7,s=2.5,y0=130,y1=370,xa=wx+s0*k,xb=wx+s*k,ym=(y0+y1)/2;
+  const dbl=(x,y,len,w)=>{A2([x,y],[x,y-len],ORG,w);A2([x,y],[x,y+len],ORG,w);};
+  // wire with moving current arrows (dark core, so yellow is visible)
+  wireBody(wx,15,485);
+  for(let i=0;i<5;i++){const y=485-((tm*45+i*90)%450);A2([wx,y],[wx,y-26],'#facc15',3);}
+  T('I',wx+12,40,'#facc15',15,'left',true);
+  // rectangle
+  box(xa,y0,xb-xa,y1-y0,'rgba(167,139,250,.10)',PUR,3);
+  T('s₀',xa,y1+16,PUR,14,'center');T('s',xb,y1+16,PUR,14,'center');
+  // E field: double-headed arrows along z, pulsing
+  for(const sp of[.3,1.1,1.5,1.9,3.0,3.5,4.0]){const x=wx+sp*k,len=16+5*Math.sin(tm*1.3+sp*2);
+    for(const y of[190,310,440])dbl(x,y,len,2.2);
+    if(sp<s0||sp>s)dbl(x,ym,len,2.2);}
+  for(const x of[xa,xb])dbl(x,ym,22+5*Math.sin(tm*1.3+x),3.6);
+  // which edges count
+  T('E ⟂ dl: contributes 0',(xa+xb)/2,y0-10,YEL,13,'center');
+  T('E ⟂ dl: contributes 0',(xa+xb)/2,y1+36,YEL,13,'center');
+  T('E ∥ dl: counts',xa+12,ym+4,YEL,12);T('E ∥ dl: counts',xb-12,ym+4,YEL,12,'right');
+  T('E_φ = 0   (Faraday on a circle)',14,28,GRN,15);T('E_s = 0   (Gauss on a cylinder)',14,50,GRN,15);
+  T('E = E_z(s,t) ẑ',14,78,ORG,18,'left',true);
+  T('side view: s →, z ↑   (φ̂ is into the page)',12,H-10,MUT,12);}});
+
+/* ===== 6: rectangle ===== */
+slides.push({
+html:`<h2>Step 5: Faraday on a rectangle in the s–z plane</h2>
+<p>Side view (s–z plane). Rectangle: height l, sides at s₀ and s. I is up, so B = μ₀I/(2πs) points <b>into the page</b> (⊗), stronger near the wire.</p>
+<ol>
+<li><b>Orientation:</b> go up at s, down at s₀ (counterclockwise). Then n̂ = −φ̂, <b>out of the page</b>.</li>
+<li><b>Circulation:</b> top and bottom give 0 (E ⟂ dl). Right side: +E<sub>z</sub>(s)·l. Left side: −E<sub>z</sub>(s₀)·l. So
+<span class=eq style="display:block">∮E·dl = l [E<sub>z</sub>(s) − E<sub>z</sub>(s₀)]</span></li>
+<li><b>Flux</b> (the orange strip sweeps through it): B·n̂ = −B, so
+<span class=eq style="display:block">Φ = −∫<sub>s₀</sub><sup>s</sup> (μ₀I/2πs′) l ds′ = −(μ₀Il/2π) ln(s/s₀)</span></li>
+<li><b>Faraday:</b> ∮E·dl = −dΦ/dt:
+<span class=eq style="display:block"><b>E<sub>z</sub>(s) − E<sub>z</sub>(s₀) = (μ₀/2π)(dI/dt) ln(s/s₀)</b></span></li></ol>
+<p class=note>The opposite orientation (clockwise, n̂ = +φ̂) flips the sign on <i>both</i> sides of Faraday's law, so it gives the same result.</p>`,
+draw(){const wx=60,k=150,s0=.7,s=2.5,y0=130,y1=370,xa=wx+s0*k,xb=wx+s*k,ym=(y0+y1)/2,mx=(xa+xb)/2;
+  for(let sp=.3;sp<=4.4;sp+=.4){const x=wx+sp*k,r=Math.max(3,Math.min(10,5.5/sp));for(let y=50;y<=450;y+=80)dotSym(x,y,r,'#475569',false);}
+  wireBody(wx,15,485);A2([wx,300],[wx,225],'#facc15',4);T('I',wx+10,215,'#facc15',15,'left',true);
+  box(xa,y0,xb-xa,y1-y0,'rgba(167,139,250,.10)',PUR,3);
+  const fr=(tm*.22)%1,xs=xa+(xb-xa)*fr;ctx.fillStyle='rgba(251,146,60,.55)';ctx.fillRect(xs-4,y0,8,y1-y0);
+  T('dΦ = −B·l·ds′',xs,y0+22,ORG,12,'center');
+  A2([xb,ym+24],[xb,ym-24],PUR,3.4);A2([xa,ym-24],[xa,ym+24],PUR,3.4);A2([mx+24,y0],[mx-24,y0],PUR,3.4);A2([mx-24,y1],[mx+24,y1],PUR,3.4);
+  dotSym(mx,ym,11,PUR,true);T('n̂ (out of page)',mx,ym+30,PUR,12,'center');
+  T('E ⟂ dl: 0',mx,y0-10,YEL,13,'center');T('E ⟂ dl: 0',mx,y1+36,YEL,13,'center');
+  T('+E_z(s)·l',xb+12,ym+4,ORG,14);T('−E_z(s₀)·l',xa-8,ym+4,ORG,14,'right');
+  T('s₀',xa,y1+16,PUR,14,'center');T('s',xb,y1+16,PUR,14,'center');
+  T('B ⊗ (into page), μ₀I/(2πs)',14,28,MUT,13);
+  T('side view: s →, z ↑, φ̂ into the page',12,H-10,MUT,12);}});
+
+/* ===== 7: solution ===== */
+slides.push({
+html:`<h2>The solution</h2>
+<p class=eq><b>E(s,t) = [ (μ₀/2π)(dI/dt) ln(s/s₀) + E<sub>z</sub>(s₀,t) ] <span class=cz>ẑ</span></b></p>
+<p>Watch the animation on the right: I(t) (blue) and dI/dt (orange) oscillate, and the arrows follow.</p>
+<ul>
+<li><b>dI/dt is not assumed constant.</b> Faraday's law is applied at each instant, so the profile ln(s/s₀) keeps its shape while its amplitude follows dI/dt.</li>
+<li><b>E<sub>z</sub>(s₀,t) is the field at the reference radius.</b> Faraday's law only fixes <i>differences</i> in E<sub>z</sub> between two radii. The overall offset needs a boundary condition (here E<sub>z</sub>(s₀,t) = 0 is drawn).</li>
+<li><b>Lenz's law:</b> for increasing I (dI/dt > 0), E<sub>z</sub> points <span style="color:#22d3ee">down</span> (opposing I) close to the wire and <span class=co>up</span> far away.</li></ul>
+<div class=warn><b>Limits.</b> This assumes an infinite straight neutral wire and a slow change (quasistatic). The ln s growth at large s is unphysical. Retardation and the return path of a real circuit cut it off, and they also fix the offset E<sub>z</sub>(s₀,t).</div>`,
+draw(){const PH=2*Math.PI*tm/8,I=Math.sin(PH),dI=Math.cos(PH),wx=50,k=105,s0=.6;
+  Ln(wx,15,wx,485,WH,8);
+  Ln(wx+s0*k,45,wx+s0*k,455,PUR,1.2,[5,5]);T('s₀',wx+s0*k,475,PUR,13,'center');
+  for(const sp of[.2,.4,.6,.9,1.3,1.8,2.4,3,3.7]){const x=wx+sp*k,len=Math.max(-70,Math.min(70,34*Math.log(sp/s0)*dI));
+    for(const y of[110,250,390])A2([x,y+len/2],[x,y-len/2],len>0?ORG:CYA,3.2);}
+  T('E_z(s,t) = (μ₀/2π)(dI/dt) ln(s/s₀) + E_z(s₀,t)   [E_z(s₀,t) = 0 drawn]',12,22,WH,13,'left',true);
+  T(dI>0?'dI/dt > 0: E_z points DOWN near the wire (opposes growth)':'dI/dt < 0: E_z points UP near the wire (opposes decay)',12,40,dI>0?CYA:ORG,12);
+  // time plot
+  const a0=530,a1=780,b0=40,b1=150,bm=95;box(a0,b0,a1-a0,b1-b0,'rgba(15,23,42,.6)','#334155',1);Ln(a0,bm,a1,bm,'#334155',1);
+  for(const [f,col] of[[u=>Math.sin(2*Math.PI*u),BLU],[u=>Math.cos(2*Math.PI*u),ORG]]){ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();
+    for(let i=0;i<=200;i++){const u=i/200,x=a0+u*(a1-a0),y=bm-f(u)*42;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
+  const u=(tm%8)/8;Ln(a0+u*(a1-a0),b0,a0+u*(a1-a0),b1,WH,1.5);
+  T('I(t)',a0+6,b0+14,BLU,12);T('dI/dt  (not constant!)',a0+40,b0+14,ORG,12);T('time →',a1-44,b1+14,MUT,11);
+  // profile plot
+  const c0=530,c1=780,d0=220,d1=420,dm=320,sx=s=>c0+(s-.1)/3.9*(c1-c0),ey=e=>dm-e*45;
+  box(c0,d0,c1-c0,d1-d0,'rgba(15,23,42,.6)','#334155',1);Ln(c0,dm,c1,dm,'#334155',1);
+  Ln(sx(s0),d0,sx(s0),d1,PUR,1,[4,4]);
+  ctx.strokeStyle=CYA;ctx.lineWidth=2.4;ctx.beginPath();
+  for(let i=0;i<=200;i++){const sp=.1+3.9*i/200,e=Math.log(sp/s0)*dI;i?ctx.lineTo(sx(sp),ey(e)):ctx.moveTo(sx(sp),ey(e));}ctx.stroke();
+  ctx.fillStyle=PUR;ctx.beginPath();ctx.arc(sx(s0),ey(0),5,0,6.283);ctx.fill();
+  T('E_z(s) now',c0+6,d0+14,CYA,12);T('s →',c1-26,d1+14,MUT,11);T('s₀',sx(s0)+4,d1-6,PUR,12);}});
+
+
+/* ===== 8: implications (does E grow forever?) ===== */
+/* Y0(x) by power series, tabulated on a log grid 0.02..20 */
+const BES=(()=>{const G=0.5772156649,out=[],N=360;
+  for(let i=0;i<=N;i++){const x=0.02*Math.pow(1000,i/N),q=x*x/4;
+    let term=1,J=1,S=0,H=0;
+    for(let k=1;k<80;k++){term*=-q/(k*k);H+=1/k;J+=term;S+=H*term;}
+    out.push([x,(2/Math.PI)*((Math.log(x/2)+G)*J-S)]);}
+  return out;})();
+
+slides.push({
+html:`<h2>Implications: does E grow forever?</h2>
+<p>The result E<sub>z</sub> = (μ₀/2π)(dI/dt) ln(s/s₀) + E<sub>z</sub>(s₀,t) keeps growing as s increases. It is finite at every s, but it never levels off.</p>
+<div class=warn><b>Why:</b> the quasistatic model assumes B at distance s follows I(t) instantly. Signals travel at speed c, so that only holds when the travel time s/c is much shorter than the time scale of the change. For a current oscillating at frequency ω this means <b>s ≪ c/ω</b>.</div>
+<ul>
+<li><b>Inside s ≪ c/ω</b> (green zone): the log is accurate.</li>
+<li><b>Beyond s ~ c/ω:</b> the full (retarded) solution turns over and decays like s<sup>−1/2</sup> as an outgoing wave.</li>
+<li><b>Current switched on at t = 0:</b> E<sub>z</sub> = 0 for all s &gt; ct. The field has not arrived yet (bottom strip).</li>
+<li><b>The offset is fixed:</b> in the full solution it is set by the wave itself (the wavelength), so it is no longer a free constant.</li></ul>
+<div class=key>The log is a good <b>local</b> description, not a global one. A loop's EMF depends only on E<sub>z</sub>(s₂) − E<sub>z</sub>(s₁), so it is unaffected by the offset as long as both radii lie inside s ≪ c/ω.</div>`,
+draw(){
+  const X0=80,X1=770,top=60,bot=320,mid=(top+bot)/2,xmin=.02,xmax=20,ymax=2.8,L0=Math.log(xmin),L1=Math.log(xmax);
+  const px=x=>X0+(Math.log(x)-L0)/(L1-L0)*(X1-X0), py=e=>mid-e/ymax*(bot-top)/2;
+  const s0=1.123,qs=x=>(2/Math.PI)*Math.log(x/s0);
+  // header
+  T('Sinusoidal current I = I₀ cos ωt, shown when dI/dt is at its maximum',12,22,WH,13,'left',true);
+  T('vertical axis: E_z in units of μ₀ωI₀/4  (I increasing, so E_z points down near the wire)',12,42,MUT,12);
+  // plot frame
+  box(X0,top,X1-X0,bot-top,'rgba(15,23,42,.6)','#334155',1);
+  ctx.fillStyle='rgba(74,222,128,.10)';ctx.fillRect(X0,top,px(.3)-X0,bot-top);   // valid zone s << c/w
+  T('s ≪ c/ω: log is valid',X0+8,top+16,GRN,12);
+  for(const v of[.1,1,10]){Ln(px(v),top,px(v),bot,'#1e293b',1);T(String(v),px(v),bot+16,MUT,12,'center');}
+  Ln(X0,mid,X1,mid,'#475569',1);
+  T('s in units of c/ω  (log scale)',(X0+X1)/2,bot+34,MUT,12,'center');
+  // quasistatic log (straight line on a log axis)
+  Ln(px(xmin),py(qs(xmin)),px(xmax),py(qs(xmax)),ORG,2.6,[7,5]);
+  T('quasistatic log: keeps growing',X1-5,py(qs(xmax))-14,ORG,12,'right');
+  // full retarded solution
+  ctx.beginPath();BES.forEach((p,i)=>{const X=px(p[0]),Y=py(p[1]);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});
+  ctx.strokeStyle=CYA;ctx.lineWidth=2.8;ctx.setLineDash([]);ctx.stroke();
+  T('full (retarded) solution turns over and',X1-5,276,CYA,12,'right');
+  T('decays as an outgoing wave ∝ s^(−1/2)',X1-5,292,CYA,12,'right');
+  // reference radius s0
+  ctx.fillStyle=PUR;ctx.beginPath();ctx.arc(px(s0),py(0),5,0,6.283);ctx.fill();
+  T('s₀ ≈ 1.12 c/ω',px(s0)-8,py(0)-8,PUR,12,'right');
+  // causality strip
+  T('Current switched on at t = 0:',12,382,WH,13,'left',true);
+  const sx0=100,sx1=770,fr=sx0+40+((lt()*70)%420);
+  ctx.fillStyle='rgba(34,211,238,.18)';ctx.fillRect(sx0,410,fr-sx0,40);
+  box(sx0,410,sx1-sx0,40,'rgba(0,0,0,0)','#475569',1.5);
+  Ln(fr,404,fr,456,CYA,3);
+  T('s = ct',fr,398,CYA,13,'center',true);
+  A2([fr+8,430],[fr+46,430],CYA,2.5);
+  wireBody(sx0-14,404,456);
+  T('inside: field has arrived',sx0+4,472,CYA,12);
+  T('outside: E_z = 0 (field has not arrived yet)',sx1,472,MUT,12,'right');
+}});
+
+/* ===== 9: summary ===== */
+slides.push({
+html:`<h2>Summary</h2>
+<p>Each step uses a different tool:</p>
+<ol>
+<li><b>Ampère:</b> B = μ₀I/(2πs) φ̂ (quasistatic).</li>
+<li><b>Symmetry:</b> the components depend only on s (and t).</li>
+<li><b>Faraday on a circle:</b> B lies in the disc, the flux is 0, so E<sub>φ</sub> = 0.</li>
+<li><b>Gauss on a cylinder:</b> the caps cancel and Q<sub>enc</sub> = 0, so E<sub>s</sub> = 0.</li>
+<li><b>Faraday on the s–z rectangle:</b> E<sub>z</sub>(s) − E<sub>z</sub>(s₀) = (μ₀/2π)(dI/dt) ln(s/s₀).</li></ol>
+<div class=key>Symmetry fixes the <b>direction</b>, Faraday's law fixes the <b>s-dependence</b>, and a boundary condition fixes the <b>offset E<sub>z</sub>(s₀,t)</b>.</div>
+<p class=note>Assumptions: infinite straight wire, neutral wire, slow (quasistatic) change.</p>`,
+draw(){const rows=[
+  ['Ampère (quasistatic)','B = μ₀ I(t) / (2πs)  φ̂'],
+  ['Rotation + z-translation symmetry','E_s, E_φ, E_z depend on s (and t) only'],
+  ['Faraday on a horizontal circle','E_φ = 0   (B lies in the disc)'],
+  ['Gauss on a coaxial cylinder','E_s = 0   (caps cancel, no charge)'],
+  ['Faraday on an s–z rectangle','E_z(s) − E_z(s₀) = (μ₀/2π)(dI/dt) ln(s/s₀)']];
+  rows.forEach((r,i)=>{const y=20+i*72;
+    box(40,y,720,54,'#111c33','#475569',1.5);
+    ctx.fillStyle=YEL;ctx.beginPath();ctx.arc(70,y+27,14,0,6.283);ctx.fill();
+    T(String(i+1),70,y+33,'#0f172a',16,'center',true);
+    T(r[0],96,y+32,WH,14,'left',true);T(r[1],370,y+32,WH,14);
+    A2([400,y+54],[400,y+72],'#64748b',2.5);});
+  box(40,382,720,92,'rgba(253,224,71,.14)',YEL,3);
+  T('Result',70,410,MUT,13);
+  T('E(s,t) = [ (μ₀/2π)(dI/dt) ln(s/s₀) + E_z(s₀,t) ] ẑ',400,448,YEL,21,'center',true);}});;
+
+/* ---------- machinery ---------- */
+function render(){const sl=slides[cur];
+  cm={yaw:.65+userYaw+.3*Math.sin(tm*.35),pitch:Math.max(.08,Math.min(1.4,.5+userPitch))};
+  ctx.clearRect(0,0,W,H);ctx.font='13px system-ui';wireDone=false;rec=[];sl.draw();}
+let last=performance.now();
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(!paused)tm+=dt;render();requestAnimationFrame(frame);}
+function buildDots(){const d=$('dots');d.innerHTML='';slides.forEach((_,i)=>{const e=document.createElement('div');e.className='dot'+(i===cur?' on':'');e.onclick=()=>go(i);d.appendChild(e);});}
+function go(n){cur=Math.max(0,Math.min(slides.length-1,n));t0=tm;$('text').innerHTML=slides[cur].html;buildDots();
+  $('prev').style.visibility=cur===0?'hidden':'visible';$('next').style.visibility=cur===slides.length-1?'hidden':'visible';}
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Resume animation':'Pause animation';};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1);});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!drag||!slides[cur].is3d)return;userYaw+=(e.clientX-drag[0])*.008;userPitch+=(e.clientY-drag[1])*.006;drag=[e.clientX,e.clientY];});
+cv.addEventListener('pointerup',()=>drag=null);
+go(0);requestAnimationFrame(frame);
+</script></body></html>

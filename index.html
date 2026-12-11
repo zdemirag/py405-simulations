@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PY 405 simulations built by students</title>
+<meta name="description" content="Interactive simulations for Boston University PY 405, Electromagnetic Fields and Waves I, built by students in fall 2026 and listed by lecture and Griffiths section.">
+<style>
+:root{--red:#CC0000;--ink:#2D2926;--muted:#6B6561;--rule:#DDD9D5;--wash:#F6F4F2;--paper:#FFFFFF}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Whitney,"Whitney SSm","Avenir Next","Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5}
+a{color:var(--red);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 28px}
+header.top{padding:28px 0 0}
+.plate{display:block;height:54px;width:auto;margin-left:auto}
+.course{margin:26px 0 0;font-size:16px;color:var(--muted)}
+h1{margin:6px 0 0;font-size:clamp(34px,6vw,58px);line-height:1.04;font-weight:600;letter-spacing:-0.015em;max-width:16ch}
+.lede{margin:22px 0 0;max-width:62ch;font-size:19px;line-height:1.5}
+.note{margin:14px 0 0;max-width:62ch;color:var(--muted)}
+.preview{margin:26px 0 0;padding:12px 16px;border-left:4px solid var(--red);background:var(--wash);max-width:74ch}
+nav.jump{margin:34px 0 0;padding:14px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:6px 26px}
+nav.jump a{color:var(--ink);text-decoration:none;font-weight:600}
+nav.jump a:hover{color:var(--red);text-decoration:underline}
+nav.jump span{color:var(--muted);font-weight:400}
+section.ch{padding:44px 0 6px}
+.chhead{display:grid;grid-template-columns:150px 1fr;gap:0 28px;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.chnum{font-size:15px;color:var(--muted)}
+h2{margin:0;font-size:28px;line-height:1.15;font-weight:600}
+.sim{display:grid;grid-template-columns:150px 1fr;gap:0 28px;padding:24px 0 26px;border-bottom:1px solid var(--rule)}
+.where{font-size:15px;line-height:1.45;padding-top:5px}
+.where .lec{display:block;font-weight:600}
+.where .gr{display:block;color:var(--muted)}
+h3{margin:0;font-size:23px;line-height:1.2;font-weight:600}
+h3 a{color:var(--ink);text-decoration:none}
+h3 a:hover{color:var(--red);text-decoration:underline}
+.about{margin:8px 0 0;max-width:66ch}
+.try{margin:10px 0 0;max-width:66ch;padding-left:14px;border-left:3px solid var(--red)}
+.try b{font-weight:600}
+.by{margin:12px 0 0;font-size:15px;color:var(--muted)}
+.open{display:inline-block;margin:14px 0 0;font-weight:600}
+footer{margin:56px 0 0;padding:26px 0 48px;border-top:2px solid var(--ink);color:var(--muted);font-size:15px}
+footer p{margin:0 0 6px;max-width:74ch}
+@media (max-width:700px){
+  .wrap{padding:0 18px}
+  .chhead,.sim{grid-template-columns:1fr}
+  .where{padding:0 0 8px}
+  .where .lec,.where .gr{display:inline}
+  .where .gr::before{content:", "}
+  .plate{height:44px}
+  .lede{font-size:17px}
+}
+</style></head><body>
+<div class="wrap">
+<header class="top">
+<img class="plate" src="assets/master_plate.svg" alt="Boston University" width="121" height="54">
+<p class="course">PY 405, Electromagnetic Fields and Waves I, fall 2026</p>
+<h1>Simulations your classmates built</h1>
+<p class="lede">Pick the topic you are reviewing, open the simulation, and try the experiment suggested with it. The list follows the lectures, and each entry gives the matching section of Griffiths.</p>
+<p class="note">Students in the course built these, most of them with an AI tool, and each one was checked against the physics before it went up. If something looks wrong, post it on Piazza.</p>
+<p class="preview"><b>Preview copy.</b> Student names appear here pending each student’s permission, and nothing on this page is public yet.</p>
+<nav class="jump" aria-label="Chapters"><a href="#ch3">Chapter 3 <span>Potentials</span></a><a href="#ch4">Chapter 4 <span>Electric fields in matter</span></a><a href="#ch5">Chapter 5 <span>Magnetostatics</span></a><a href="#ch6">Chapter 6 <span>Magnetic fields in matter</span></a><a href="#ch7">Chapter 7 <span>Electrodynamics</span></a></nav>
+</header>
+<main>
+<section class="ch" id="ch3"><div class="chhead"><div class="chnum">Griffiths chapter 3</div><h2>Potentials</h2></div>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 9–10</span><span class="gr">Griffiths 3.1–3.2</span></div>
+<div>
+<h3><a href="view/method-of-images.html">Method of images and the uniqueness theorem</a></h3>
+<p class="about">The real problem, a charge near a grounded conductor, next to the equivalent image problem. Works for a plane and for a sphere.</p>
+<p class="try"><b>Try this.</b> Move the image-charge sliders off their correct values and watch V on the conductor stop being zero. Only one choice works, and that is the uniqueness theorem.</p>
+<p class="by">Built by Tyler Williams with Claude Sonnet 5.5</p>
+<a class="open" href="view/method-of-images.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 11–12</span><span class="gr">Griffiths 3.3</span></div>
+<div>
+<h3><a href="view/laplace-boundaries.html">Boundary conditions and Laplace’s equation</a></h3>
+<p class="about">A live Laplace solver for a square, a cube, and a sphere. Set the potential on each boundary and see the solution inside.</p>
+<p class="try"><b>Try this.</b> In the 2D square, choose the sinusoidal top boundary and raise the mode number n. Higher modes die off faster as you move into the box, just as sinh(nπy/L) says they should.</p>
+<p class="by">Built by Rohit Mandapati with an AI assistant</p>
+<a class="open" href="view/laplace-boundaries.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 13–15</span><span class="gr">Griffiths 3.4</span></div>
+<div>
+<h3><a href="view/far-field.html">How far is the far field?</a></h3>
+<p class="about">The exact potential and field of a set of point charges next to the multipole approximation, with a map of the error.</p>
+<p class="try"><b>Try this.</b> Use the physical dipole and keep only the dipole term (L = 1). On the axis, the potential is 25% off at r = 2a and 1% off at r = 10a.</p>
+<p class="by">Built by Langrui Zhang with ChatGPT</p>
+<a class="open" href="view/far-field.html">Open the simulation</a>
+</div></article>
+</section>
+<section class="ch" id="ch4"><div class="chhead"><div class="chnum">Griffiths chapter 4</div><h2>Electric fields in matter</h2></div>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 17–20</span><span class="gr">Griffiths 4.2–4.4</span></div>
+<div>
+<h3><a href="view/dielectric-spheres-lesson.html">Dielectric spheres, step by step</a></h3>
+<p class="about">A guided lesson with prediction questions: a sphere in a uniform field, a sphere with free charge in its volume, and a sphere with charge or voltage on its surface.</p>
+<p class="try"><b>Try this.</b> Commit to an answer on each prediction question before you click. Short on time? Use “Choose a case” to jump to the one you need.</p>
+<p class="by">Built by Corbin Whittington with OpenAI Codex</p>
+<a class="open" href="view/dielectric-spheres-lesson.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 17–20</span><span class="gr">Griffiths 4.2, 4.4</span></div>
+<div>
+<h3><a href="view/dielectrics-uniform-field.html">Dielectrics in uniform electric fields</a></h3>
+<p class="about">E, P, and D field lines and the bound charge for a linear dielectric sphere, a sphere with radial frozen-in polarization, and two interacting spheres.</p>
+<p class="try"><b>Try this.</b> Reverse the applied field. In the linear sphere the bound charges switch sides; in the frozen sphere they stay put. Explain why before you look.</p>
+<p class="by">Built by Matthew Gregor with ChatGPT</p>
+<a class="open" href="view/dielectrics-uniform-field.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 19 and 21</span><span class="gr">Griffiths 4.4</span></div>
+<div>
+<h3><a href="view/dielectric-capacitor.html">A dielectric enters a capacitor</a></h3>
+<p class="about">A dielectric slab slides into a parallel-plate capacitor whose plates are either isolated (fixed Q) or connected to a battery (fixed V).</p>
+<p class="try"><b>Try this.</b> Insert the slab halfway in both experiments. The stored energy falls in one and rises in the other. Work out which, and why, before you check.</p>
+<p class="by">Built by Sharon Xiong with ChatGPT</p>
+<a class="open" href="view/dielectric-capacitor.html">Open the simulation</a>
+</div></article>
+</section>
+<section class="ch" id="ch5"><div class="chhead"><div class="chnum">Griffiths chapter 5</div><h2>Magnetostatics</h2></div>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 26</span><span class="gr">Griffiths 5.4</span></div>
+<div>
+<h3><a href="view/gauge-freedom.html">Different potentials, same physics</a></h3>
+<p class="about">Change the gauge of the vector potential A and see that B, the path of a charged particle, and the flux through a loop all stay the same.</p>
+<p class="try"><b>Try this.</b> On the first page, choose Shear at strength 1. The symmetric-gauge A turns into the Landau gauge, and the table shows the two added derivatives canceling in the curl.</p>
+<p class="by">Built by Zack Coombs with ChatGPT and OpenAI Codex</p>
+<a class="open" href="view/gauge-freedom.html">Open the simulation</a>
+</div></article>
+</section>
+<section class="ch" id="ch6"><div class="chhead"><div class="chnum">Griffiths chapter 6</div><h2>Magnetic fields in matter</h2></div>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 29</span><span class="gr">Griffiths 6.2</span></div>
+<div>
+<h3><a href="view/bound-currents-origin.html">Where bound currents come from</a></h3>
+<p class="about">Tiny current loops slide together. Where neighbors match, their edges cancel and only a surface current is left. Where they differ, a volume current survives.</p>
+<p class="try"><b>Try this.</b> On the Volume current tab, pick a magnetization profile and predict the direction of J_b = ∇ × M before you press play.</p>
+<p class="by">Built by Danny Walsh with Claude</p>
+<a class="open" href="view/bound-currents-origin.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 29</span><span class="gr">Griffiths 6.2</span></div>
+<div>
+<h3><a href="view/bound-currents-block.html">Bound currents from magnetization</a></h3>
+<p class="about">A five-step tour of a magnetized block in 2D and 3D, with graphs of M(x), the volume current, and the total current through a cut.</p>
+<p class="try"><b>Try this.</b> Switch to the Bump profile. The volume current reverses where M peaks, and the total bound current still adds up to zero.</p>
+<p class="by">Built by Evelyn DiNovi-McDonald with Claude</p>
+<a class="open" href="view/bound-currents-block.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 30</span><span class="gr">Griffiths 6.3</span></div>
+<div>
+<h3><a href="view/b-h-m-linear-media.html">B, H, and M in linear magnetic materials</a></h3>
+<p class="about">A rod, a slab, and a sphere of linear magnetic material in a uniform applied field, with bound currents and a derivation for each.</p>
+<p class="try"><b>Try this.</b> Compare the long rod parallel to the field with the slab perpendicular to it. In one of them H inside is unchanged; in the other, B is. Decide which is which first.</p>
+<p class="by">Built by Wolf Marsen with Claude Sonnet 5.5</p>
+<a class="open" href="view/b-h-m-linear-media.html">Open the simulation</a>
+</div></article>
+</section>
+<section class="ch" id="ch7"><div class="chhead"><div class="chnum">Griffiths chapter 7</div><h2>Electrodynamics</h2></div>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 31</span><span class="gr">Griffiths 7.1</span></div>
+<div>
+<h3><a href="view/motional-emf.html">Motional EMF: forces and energy</a></h3>
+<p class="about">A bar slides on rails through a magnetic field, and the simulation follows the forces down to a single charge inside the bar.</p>
+<p class="try"><b>Try this.</b> Go to step 3. The magnetic force does no work, yet the bar slows down. Find the component that pushes back on the bar.</p>
+<p class="by">Built by Joseph Repaci with Claude</p>
+<a class="open" href="view/motional-emf.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 32</span><span class="gr">Griffiths 7.2</span></div>
+<div>
+<h3><a href="view/lenz-law.html">Lenz’s law: opposing the change</a></h3>
+<p class="about">Three ways to change the flux through a loop: a moving magnet, a loop entering a field, and a field that changes in time. Live graphs show flux and EMF.</p>
+<p class="try"><b>Try this.</b> Before you press Play, predict which way the induced current runs. Then flip the magnet or the field direction and predict again.</p>
+<p class="by">Built by Seira Serizawa with an AI assistant</p>
+<a class="open" href="view/lenz-law.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lectures 32–33</span><span class="gr">Griffiths 7.2</span></div>
+<div>
+<h3><a href="view/jumping-ring.html">The jumping ring</a></h3>
+<p class="about">The lecture demo, worked through: why an electromagnet throws a ring that is not magnetic, and why the fringing field is what lifts it.</p>
+<p class="try"><b>Try this.</b> Run experiment 1, then swap in the cut ring. The EMF is still there. What is missing?</p>
+<p class="by">Built by Javier Luzarraga with Claude Opus</p>
+<a class="open" href="view/jumping-ring.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 33</span><span class="gr">Griffiths 7.2</span></div>
+<div>
+<h3><a href="view/induced-e-field.html">Induced E field of a slowly changing current</a></h3>
+<p class="about">A slide-by-slide solution for the electric field induced by a long wire whose current changes slowly, including why E can point only along the wire.</p>
+<p class="try"><b>Try this.</b> Pause on steps 3 and 4. Make sure you can say why Faraday’s law removes the φ component and Gauss’s law removes the radial one.</p>
+<p class="by">Built by Jett Lackey with Claude Sonnet 5.5</p>
+<a class="open" href="view/induced-e-field.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 34</span><span class="gr">Griffiths 7.2</span></div>
+<div>
+<h3><a href="view/mutual-inductance.html">Geometry and mutual inductance</a></h3>
+<p class="about">Draw a loop of any shape and compute its mutual inductance with a second loop, next to a circle made from the same length of wire.</p>
+<p class="try"><b>Try this.</b> Choose the circle and a small receiving loop, and compare M with the uniform-field estimate μ₀πa²b² / [2(b² + z²)^(3/2)]. Then grow the receiving loop and watch the estimate fail.</p>
+<p class="by">Built by Ryan Wu with an AI assistant</p>
+<a class="open" href="view/mutual-inductance.html">Open the simulation</a>
+</div></article>
+<article class="sim">
+<div class="where"><span class="lec">Lecture 35</span><span class="gr">Griffiths 7.3</span></div>
+<div>
+<h3><a href="view/displacement-current.html">Magnetic field of a charging capacitor</a></h3>
+<p class="about">Current, charge, E, and B evolve together as a capacitor charges, with the derivation of Maxwell’s correction alongside.</p>
+<p class="try"><b>Try this.</b> Turn Maxwell’s correction off and compare the two surfaces. Then slide the probe from the axis out past the plate edge and watch B change from ∝ r to ∝ 1/r.</p>
+<p class="by">Built by Yu Di Zhang with an AI assistant</p>
+<a class="open" href="view/displacement-current.html">Open the simulation</a>
+</div></article>
+</section>
+</main>
+<footer>
+<p>Boston University Department of Physics. PY 405 is taught by Professor Zeynep Demiragli.</p>
+<p>Each simulation is the student’s own work, shown as submitted. Section numbers refer to Griffiths, <i>Introduction to Electrodynamics</i>, fifth edition.</p>
+</footer>
+</div></body></html>

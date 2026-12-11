@@ -1,0 +1,2355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>Dielectric Spheres, Step by Step</title>
+  <style>:root {
+  color-scheme: light;
+  --paper: #f7f8fc;
+  --white: #fff;
+  --ink: #141b32;
+  --body: #333e58;
+  --muted: #56637b;
+  --line: #dce2f0;
+  --strong-line: #a9b2d1;
+  --accent: #4334cc;
+  --accent-dark: #3324ad;
+  --accent-wash: #eeecff;
+  --figure: #f1f4ff;
+  --radius: 22px;
+  --ease: cubic-bezier(.22, .78, .24, 1);
+  font: 16px/1.55 system-ui, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  background: radial-gradient(ellipse 760px 550px at 80% 4%, #eaeaff, transparent 98%), var(--paper);
+}
+button, input, select { font: inherit; color: inherit; }
+button, summary, select { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+p, h1, h2, figure { margin: 0; }
+sub, sup { line-height: 0; }
+[tabindex="-1"]:focus { outline: none; }
+.site { width: min(100% - 72px, 1216px); margin-inline: auto; }
+
+.top {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 740;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+}
+.brand-orb {
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #c2b7ff, #6551e8 48%, #292071 100%);
+  box-shadow: inset 0 0 0 1px #2d228235;
+  position: relative;
+}
+.brand-orb::after {
+  content: "";
+  position: absolute;
+  inset: 9px -3px;
+  border: 1px solid #fbfaff;
+  border-radius: 50%;
+  transform: rotate(-24deg);
+}
+.map-icon {
+  width: 14px;
+  height: 12px;
+  background: repeating-linear-gradient(var(--accent) 0 2px, transparent 2px 5px);
+  border-radius: 1px;
+  opacity: .83;
+}
+.quiet, .primary, .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: .9rem;
+  font-weight: 680;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease),
+    box-shadow 160ms var(--ease), transform 160ms var(--ease);
+}
+.quiet {
+  padding: 8px 14px;
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+.quiet:not(:disabled):hover { border-color: var(--strong-line); background: #f7f7ff; }
+.quiet span { color: var(--accent); }
+#open-map { white-space: nowrap; }
+.primary {
+  padding: 11px 17px;
+  border: 1px solid #3b2bc5;
+  background: linear-gradient(145deg, #5643e6, var(--accent));
+  color: var(--white);
+  box-shadow: 0 2px 3px #36279b2a, inset 0 1px #ffffff26;
+}
+.primary:hover { background: var(--accent-dark); box-shadow: 0 4px 10px #36279b33; }
+.primary span, .route-link span { transition: transform 170ms var(--ease); }
+.primary:hover span, .route:hover .route-link span { transform: translateX(3px); }
+.quiet:not(:disabled):active, .primary:active, .route:active { transform: translateY(1px); }
+.text-button {
+  padding: 8px 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--accent);
+}
+.text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
+button:disabled { opacity: .48; cursor: default; }
+
+.welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.09fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+  padding: 53px 0 48px;
+}
+.overline {
+  color: var(--accent-dark);
+  text-transform: uppercase;
+  letter-spacing: .115em;
+  font-size: .71rem;
+  font-weight: 760;
+}
+h1, .cases h2, .dialog-head h2 {
+  font-weight: 760;
+  letter-spacing: -.052em;
+}
+.welcome h1 {
+  max-width: 15ch;
+  margin: 12px 0 17px;
+  font-size: clamp(2.85rem, 5.25vw, 4.46rem);
+  line-height: .99;
+  text-wrap: pretty;
+}
+.title-accent { color: var(--accent); }
+.lede { max-width: 45ch; color: var(--body); font-size: 1.05rem; }
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.welcome-note { margin-top: 13px; color: var(--muted); font-size: .83rem; }
+.hero-art {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #333a70;
+  border-radius: 27px;
+  background:
+    linear-gradient(#b0baff0d 1px, transparent 1px) 50% 50% / 29px 29px,
+    linear-gradient(90deg, #b0baff0d 1px, transparent 1px) 50% 50% / 29px 29px,
+    radial-gradient(ellipse at 50% 40%, #292965, #11162f 78%);
+  box-shadow: 0 20px 42px -19px #25265d78;
+}
+canvas { display: block; width: 100%; }
+#hero { height: clamp(270px, 33vw, 407px); }
+.hero-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 23px;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 12px;
+  border-top: 1px solid #b0baff29;
+  color: #e1e6ff;
+  background: #171b39d9;
+  font-size: .78rem;
+  font-weight: 570;
+}
+.hero-key > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.key-field, .key-charge { display: inline-grid; place-items: center; font-style: normal; line-height: 1; }
+.key-field { margin-right: 2px; color: #bbc7ff; font-size: 1.1rem; font-weight: 750; }
+.key-charge { width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 50%; font-weight: 750; }
+.key-charge.positive { color: #ffd0bd; }
+.key-charge.negative { margin-right: 2px; color: #bddeff; }
+
+.cases { padding: 0 0 34px; scroll-margin-top: 18px; }
+.cases h2 { margin-bottom: 15px; font-size: clamp(1.5rem, 2.8vw, 2.2rem); line-height: 1.08; }
+.route-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.route {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  column-gap: 12px;
+  row-gap: 4px;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--white);
+  text-align: left;
+  transition: border-color 170ms var(--ease), box-shadow 170ms var(--ease), transform 170ms var(--ease);
+}
+.route:hover {
+  border-color: #a59be9;
+  box-shadow: 0 9px 23px -12px #2d265e66;
+  transform: translateY(-2px);
+}
+.route-mark {
+  position: relative;
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 37px;
+  height: 37px;
+  border-radius: 10px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-size: 1.5rem;
+  line-height: 1;
+  font-weight: 500;
+}
+.route-volume { background: #e4f1ff; color: #1b5cab; }
+.route-surface { background: #ffebe4; color: #a64129; }
+.route-volume::before, .route-surface::before {
+  content: "";
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.route-volume::after, .route-surface::after {
+  content: "";
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.route-volume::after { box-shadow: -4px -5px currentColor, 4px -5px currentColor, -4px 5px currentColor, 4px 5px currentColor; }
+.route-surface::after { background: transparent; box-shadow: 0 -10px currentColor, 0 10px currentColor, -10px 0 currentColor, 10px 0 currentColor; }
+.route strong { font-size: 1rem; letter-spacing: -.022em; line-height: 1.28; }
+.route-description { color: var(--muted); font-size: .84rem; line-height: 1.42; }
+.route-link {
+  grid-column: 2;
+  margin-top: 6px;
+  color: var(--accent);
+  font-size: .81rem;
+  font-weight: 730;
+}
+.route-link span { display: inline-block; margin-left: 2px; }
+
+.lesson { padding-top: 24px; }
+.lesson-top, .lesson-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.lesson-top { padding: 0 0 12px; }
+.chapter-name { color: var(--accent-dark); font-size: .84rem; font-weight: 750; }
+.slide-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+progress {
+  width: clamp(44px, 11vw, 118px);
+  height: 5px;
+  appearance: none;
+  border: 0;
+  border-radius: 5px;
+  background: #dee3f6;
+}
+progress::-webkit-progress-bar { background: #dee3f6; border-radius: 5px; }
+progress::-webkit-progress-value { background: linear-gradient(90deg, #7765ed, var(--accent)); border-radius: 5px; }
+progress::-moz-progress-bar { background: linear-gradient(90deg, #7765ed, var(--accent)); border-radius: 5px; }
+.slide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.11fr);
+  gap: clamp(19px, 3vw, 40px);
+  align-items: start;
+  padding: clamp(20px, 3vw, 39px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: 0 14px 35px -26px #272c5955;
+}
+.slide-copy { min-width: 0; padding-top: 8px; }
+.slide h1 {
+  margin: 0 0 16px;
+  font-size: clamp(2rem, 3.7vw, 3.23rem);
+  line-height: 1.04;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.slide .overline:not([hidden]) + h1 { margin-top: 8px; }
+.body {
+  max-width: 51ch;
+  color: var(--body);
+  font-size: clamp(.99rem, 1.33vw, 1.09rem);
+  line-height: 1.58;
+  overflow-wrap: anywhere;
+}
+.body p + p { margin-top: 9px; }
+.takeaway {
+  margin-top: 18px;
+  padding: 12px 13px;
+  border-left: 3px solid #7866e6;
+  border-radius: 3px 10px 10px 3px;
+  background: var(--accent-wash);
+  color: #342768;
+  font-size: .9rem;
+  font-weight: 630;
+  overflow-wrap: anywhere;
+}
+.figure {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #dce1f5;
+  border-radius: 17px;
+  background:
+    radial-gradient(circle, #5267bd20 1px, transparent 1.3px) center / 18px 18px,
+    radial-gradient(ellipse at 45% 35%, #f9faff, var(--figure));
+}
+.figure canvas { height: clamp(250px, 30vw, 360px); }
+.figure figcaption {
+  padding: 10px 13px;
+  border-top: 1px solid #dce1f5;
+  background: #f5f6ff;
+  color: var(--muted);
+  font-size: .81rem;
+}
+.figure[data-visual="boundary"][data-chapter]:not([data-chapter="basics"]) canvas { height: clamp(190px, 24vw, 255px); }
+#boundary-readings {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fcfcff;
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+#boundary-readings th, #boundary-readings td { padding: 5px 12px; border-top: 1px solid var(--line); text-align: right; }
+#boundary-readings th:first-child { text-align: left; }
+#boundary-readings thead th { color: var(--muted); }
+#boundary-readings tbody th { font-weight: 640; }
+.interaction { padding: 12px 13px; border-top: 1px solid #dce1f5; background: var(--white); }
+.interaction label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 7px;
+  font-size: .86rem;
+  font-weight: 710;
+}
+.interaction input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.interaction select {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 6px;
+  padding: 6px 9px;
+  border: 1px solid var(--strong-line);
+  border-radius: 8px;
+  background: #f8f8ff;
+  font-size: .9rem;
+}
+.interaction output { color: var(--accent-dark); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.value-note { margin-top: 8px; color: #3c3482; font-size: .79rem; }
+.quiz { margin-top: 19px; padding-top: 13px; border-top: 1px solid var(--line); }
+.quiz h2 { margin-bottom: 9px; font-size: .99rem; line-height: 1.35; }
+.options { display: grid; gap: 7px; }
+.option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f8f9ff;
+  text-align: left;
+  font-size: .87rem;
+  line-height: 1.4;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.option:hover { border-color: #9489df; background: #f2efff; }
+.option .letter {
+  display: grid;
+  place-items: center;
+  flex: 0 0 23px;
+  height: 23px;
+  border-radius: 6px;
+  background: var(--accent-wash);
+  color: var(--accent-dark);
+  font-size: .73rem;
+  font-weight: 800;
+}
+.option[data-result="correct"] { border-color: #5b9b82; background: #ecf7f0; }
+.option[data-result="correct"] .letter { background: #d3eedf; color: #145a41; }
+.option[data-result="retry"] { border-color: #bc855b; background: #fff4e9; }
+.option[data-result="retry"] .letter { background: #f7e0c8; color: #793e22; }
+.feedback { margin-top: 10px; color: #753e24; font-size: .87rem; }
+.feedback:empty { display: none; }
+.feedback[data-result="correct"] { color: #145a41; }
+.lesson-nav { padding: 14px 0 21px; }
+.slide-count { color: var(--muted); font-size: .79rem; font-variant-numeric: tabular-nums; }
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: .79rem;
+}
+.footer .text-button { font-size: .79rem; }
+
+dialog {
+  overflow: auto;
+  width: min(100% - 26px, 640px);
+  max-height: 85dvh;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 25px 72px #141b3250;
+}
+dialog[open] { animation: dialog-in 190ms var(--ease) both; }
+dialog::backdrop { background: #141b327a; backdrop-filter: blur(4px); }
+@keyframes dialog-in {
+  from { opacity: .72; transform: translateY(8px) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
+.dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 9px; }
+.dialog-head h2 { font-size: 1.65rem; line-height: 1.15; }
+.map-intro, #notes p { margin-bottom: 12px; color: var(--muted); font-size: .93rem; }
+#map-list details { border-top: 1px solid var(--line); padding: 10px 0; }
+#map-list summary { font-weight: 730; color: var(--accent-dark); }
+.map-slides { display: flex; flex-direction: column; gap: 3px; padding-top: 8px; }
+.map-slides button { padding: 8px; border: 0; border-radius: 7px; background: transparent; text-align: left; font-size: .86rem; }
+.map-slides button:hover, .map-slides button[aria-current="step"] { background: var(--accent-wash); }
+
+@media (max-width: 1000px) {
+  .site { width: calc(100% - 40px); }
+  .top { min-height: 67px; }
+  .welcome { padding: 36px 0 33px; }
+  .route { padding: 13px; gap: 6px 9px; }
+}
+@media (max-width: 730px) {
+  .site { width: calc(100% - 28px); }
+  .top { min-height: 63px; }
+  .welcome, .slide, .route-grid { grid-template-columns: minmax(0, 1fr); }
+  .welcome { padding: 29px 0 31px; }
+  .welcome h1 { max-width: 14ch; font-size: clamp(2.53rem, 9.8vw, 3.76rem); }
+  .hero-art { border-radius: 20px; }
+  #hero { height: clamp(240px, 68vw, 360px); }
+  .route { padding: 14px; }
+  .lesson { padding-top: 15px; }
+  .slide { padding: 16px; gap: 13px; }
+  .slide-copy { display: contents; }
+  .slide .overline, .slide h1, .slide .body { order: -1; }
+  .slide h1, .slide .overline:not([hidden]) + h1 { margin: 0; }
+  .slide .takeaway, .slide .quiz, .slide .figure { margin-top: 0; }
+  .slide .figure { order: 0; }
+  .slide .takeaway, .slide .quiz { order: 1; }
+  .figure canvas { height: clamp(205px, 60vw, 330px); }
+  .figure figcaption { padding: 8px 10px; }
+  .interaction { padding: 10px; }
+  .lesson-nav { padding-bottom: 15px; }
+}
+@media (max-width: 355px) {
+  .site { width: calc(100% - 20px); }
+  .top .quiet { padding-inline: 9px; }
+  .brand { font-size: .96rem; }
+  .brand-orb { width: 23px; height: 23px; flex-basis: 23px; }
+  .brand-orb::after { inset: 7px -2px; }
+  .slide { padding: 12px; }
+  .slide-count { display: none; }
+  .hero-key { column-gap: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+  <div class="site">
+    <header class="top">
+      <a class="brand" href="#welcome" aria-label="Dielectric Spheres home">
+        <i class="brand-orb" aria-hidden="true"></i>
+        <span>Dielectric Spheres</span>
+      </a>
+      <button id="open-map" class="quiet" type="button" aria-haspopup="dialog"><span class="map-icon" aria-hidden="true"></span> Lesson map</button>
+    </header>
+
+    <main>
+      <section id="welcome" class="welcome">
+        <div class="welcome-content">
+          <p class="overline">An interactive physics lesson</p>
+          <h1>What happens to a sphere in <span class="title-accent">an electric field?</span></h1>
+          <p class="lede">Start with what an electric field does. Then learn how to look at a sphere problem, recognize what you’ve been given, and take the first step.</p>
+          <div class="welcome-actions">
+            <button type="button" id="begin" class="primary">Start with the basics <span aria-hidden="true">→</span></button>
+            <button type="button" id="choose" class="text-button">Choose a case</button>
+          </div>
+          <p class="welcome-note">Short slides. Try a prediction when you’re ready.</p>
+        </div>
+        <figure class="hero-art">
+          <canvas id="hero" role="img" aria-label="Upward electric field lines bend around a dielectric sphere. Positive bound charge appears on the top and negative bound charge on the bottom."></canvas>
+          <figcaption class="hero-key">
+            <span><i class="key-field" aria-hidden="true">↑</i> Electric field</span>
+            <span><i class="key-charge positive" aria-hidden="true">+</i><i class="key-charge negative" aria-hidden="true">−</i> Bound charge</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="lesson" class="lesson" hidden aria-label="Interactive slideshow">
+        <div class="lesson-top">
+          <div id="chapter-name" class="chapter-name"></div>
+          <div class="slide-progress">
+            <progress id="progress" aria-label="Progress through current chapter" value="1" max="1"></progress>
+            <span id="progress-label"></span>
+          </div>
+        </div>
+
+        <div id="slide" class="slide">
+          <div class="slide-copy">
+            <p id="eyebrow" class="overline"></p>
+            <h1 id="slide-title" tabindex="-1"></h1>
+            <div id="body" class="body"></div>
+            <p id="takeaway" class="takeaway" hidden></p>
+            <section id="quiz" class="quiz" aria-labelledby="quiz-prompt" hidden>
+              <h2 id="quiz-prompt"></h2>
+              <div id="options" class="options"></div>
+              <p id="feedback" class="feedback" role="status"></p>
+            </section>
+          </div>
+          <figure id="figure" class="figure">
+            <canvas id="diagram" role="img"></canvas>
+            <figcaption id="cue"></figcaption>
+            <table id="boundary-readings" hidden aria-label="Normalized measurements at the surface">
+              <thead><tr><th scope="col">At the surface</th><th scope="col">Inside</th><th scope="col">Outside</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Potential V</th><td id="v-in"></td><td id="v-out"></td></tr>
+                <tr><th scope="row">E outward</th><td id="en-in"></td><td id="en-out"></td></tr>
+                <tr><th scope="row">E along surface</th><td id="et-in"></td><td id="et-out"></td></tr>
+                <tr><th scope="row">D outward</th><td id="dn-in"></td><td id="dn-out"></td></tr>
+              </tbody>
+            </table>
+            <div id="interaction" class="interaction" hidden>
+              <div id="control-area"></div>
+              <p id="value-note" class="value-note" aria-live="off"></p>
+            </div>
+          </figure>
+        </div>
+
+        <nav class="lesson-nav" aria-label="Slide navigation">
+          <button type="button" id="previous" class="quiet"><span aria-hidden="true">←</span> Back</button>
+          <span id="slide-count" class="slide-count"></span>
+          <button type="button" id="next" class="primary">Next <span aria-hidden="true">→</span></button>
+        </nav>
+      </section>
+
+      <section id="cases" class="cases" aria-labelledby="routes-title">
+        <h2 id="routes-title">Choose a case by what the problem gives you</h2>
+        <div class="route-grid">
+          <button type="button" class="route" data-chapter="uniform"><span class="route-mark route-field" aria-hidden="true">↑</span><strong>An external field</strong><span class="route-description">See why a neutral sphere develops charged poles.</span><span class="route-link">Start this case <span aria-hidden="true">→</span></span></button>
+          <button type="button" class="route" data-chapter="volume"><span class="route-mark route-volume" aria-hidden="true"></span><strong>Charge throughout its volume</strong><span class="route-description">Count enclosed charge to find the field.</span><span class="route-link">Start this case <span aria-hidden="true">→</span></span></button>
+          <button type="button" class="route" data-chapter="surface"><span class="route-mark route-surface" aria-hidden="true"></span><strong>Charge or voltage on its surface</strong><span class="route-description">Read the pattern and match the boundary.</span><span class="route-link">Start this case <span aria-hidden="true">→</span></span></button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Corbin Whittington · Electrostatics</span>
+      <button type="button" id="open-notes" class="text-button" aria-haspopup="dialog">Model notes</button>
+    </footer>
+  </div>
+
+  <dialog id="map" aria-labelledby="map-title">
+    <div class="dialog-head"><h2 id="map-title">Lesson map</h2><form method="dialog"><button class="quiet" aria-label="Close lesson map">Close</button></form></div>
+    <p class="map-intro">Begin with the foundations or jump to the information your problem gives you.</p>
+    <div id="map-list"></div>
+  </dialog>
+
+  <dialog id="notes" aria-labelledby="notes-title">
+    <div class="dialog-head"><h2 id="notes-title">Model notes</h2><form method="dialog"><button class="quiet" aria-label="Close model notes">Close</button></form></div>
+    <p>The numerical diagrams show a cross-section of a three-dimensional, homogeneous, linear dielectric sphere in vacuum. The examples assume electrostatic equilibrium and ordinary materials with relative permittivity at least one. Introductory particle drawings are schematic. The cover traces field directions for a neutral sphere with ε<sub>r</sub> = 4. The spacing of its lines is illustrative.</p>
+    <p>The model uses the sphere radius <em>a</em> and a reference field E<sub>*</sub>. The plotted units are E<sub>*</sub> for E, aE<sub>*</sub> for V, and ε<sub>0</sub>E<sub>*</sub> for D and P. Charge units are ε<sub>0</sub>E<sub>*</sub>/a for volume and ε<sub>0</sub>E<sub>*</sub> for surface. Field arrows show the direction of E, D, or P and use a compressed length scale.</p>
+    <p>Course references include <em>Dielectric Sphere in a Uniform External Field</em>, the in-class derivation, and Question 2 of <em>PY 405 Midterm 2</em> (November 3, 2025).</p>
+  </dialog>
+  <script>(() => {
+  "use strict";
+
+  function uniformField(er, x, z, r, inside) {
+    if (inside) {
+      const interiorField = 3 / (er + 2);
+      return { V: -interiorField * z, Ex: 0, Ez: interiorField };
+    }
+
+    const dipoleStrength = (er - 1) / (er + 2);
+    const ux = x / r;
+    const uz = z / r;
+    const correction = dipoleStrength / r ** 3;
+    return {
+      V: -z + dipoleStrength * uz / r ** 2,
+      Ex: correction * 3 * ux * uz,
+      Ez: 1 + correction * (3 * uz * uz - 1),
+    };
+  }
+
+  function volumeField(er, power, x, z, r, inside) {
+    const chargeFactor = 1 / (power + 3);
+    if (inside) {
+      const fieldFactor = chargeFactor * r ** power / er;
+      return {
+        V: chargeFactor + chargeFactor * (1 - r ** (power + 2)) / (er * (power + 2)),
+        Ex: fieldFactor * x,
+        Ez: fieldFactor * z,
+      };
+    }
+
+    const fieldFactor = chargeFactor / r ** 3;
+    return { V: chargeFactor / r, Ex: fieldFactor * x, Ez: fieldFactor * z };
+  }
+
+  function legendre(mode, u) {
+    if (mode === 0) return { value: 1, derivative: 0 };
+    if (mode === 1) return { value: u, derivative: 1 };
+    return { value: (3 * u * u - 1) / 2, derivative: 3 * u };
+  }
+
+  function harmonicField(amplitude, mode, x, z, r, inside) {
+    if (inside) {
+      // The regular interior harmonics are polynomials in Cartesian coordinates.
+      if (mode === 0) return { V: amplitude, Ex: 0, Ez: 0 };
+      if (mode === 1) return { V: amplitude * z, Ex: 0, Ez: -amplitude };
+      return {
+        V: amplitude * (z * z - x * x / 2),
+        Ex: amplitude * x,
+        Ez: -2 * amplitude * z,
+      };
+    }
+
+    const ux = x / r;
+    const uz = z / r;
+    const { value, derivative } = legendre(mode, uz);
+    const radialFactor = (mode + 1) * value + uz * derivative;
+    const scale = amplitude / r ** (mode + 2);
+    return {
+      V: amplitude * value / r ** (mode + 1),
+      Ex: scale * radialFactor * ux,
+      Ez: scale * (radialFactor * uz - derivative),
+    };
+  }
+
+  function surfaceField(er, mode, boundary, x, z, r, inside) {
+    const modes = mode === "cos2" ? [[0, 1 / 3], [2, 2 / 3]] : [[mode, 1]];
+    const result = { V: 0, Ex: 0, Ez: 0 };
+    for (const [degree, coefficient] of modes) {
+      const amplitude = boundary === "voltage" ? coefficient : coefficient / (er * degree + degree + 1);
+      const term = harmonicField(amplitude, degree, x, z, r, inside);
+      result.V += term.V;
+      result.Ex += term.Ex;
+      result.Ez += term.Ez;
+    }
+    return result;
+  }
+
+  function field(state, x, z, side) {
+    const { scenario, er, power = 0, mode = 0, boundary = "charge" } = state;
+    const r = Math.hypot(x, z);
+    const inside = side ? side === "inside" : r <= 1;
+    const relativePermittivity = inside ? er : 1;
+    const polarizationFactor = relativePermittivity - 1;
+    let result;
+    let rhoFree = 0;
+    let rhoBound = 0;
+
+    switch (scenario) {
+      case "uniform":
+        result = uniformField(er, x, z, r, inside);
+        break;
+      case "volume":
+        result = volumeField(er, power, x, z, r, inside);
+        if (inside) {
+          rhoFree = r ** power;
+          rhoBound = -polarizationFactor * rhoFree / er;
+        }
+        break;
+      case "surface":
+        result = surfaceField(er, mode, boundary, x, z, r, inside);
+        break;
+      default:
+        throw new RangeError("Unknown dielectric sphere scenario.");
+    }
+
+    return {
+      r, inside, ...result,
+      Dx: relativePermittivity * result.Ex,
+      Dz: relativePermittivity * result.Ez,
+      Px: polarizationFactor * result.Ex,
+      Pz: polarizationFactor * result.Ez,
+      rhoFree,
+      rhoBound,
+    };
+  }
+
+  function surface(state, thetaDegrees) {
+    const theta = thetaDegrees * Math.PI / 180;
+    const x = Math.sin(theta);
+    const z = Math.cos(theta);
+    const inside = field(state, x, z, "inside");
+    const outside = field(state, x, z, "outside");
+    let sigmaFree = 0;
+    if (state.scenario === "surface") {
+      if (state.boundary === "voltage") {
+        sigmaFree = (outside.Dx - inside.Dx) * x + (outside.Dz - inside.Dz) * z;
+      } else {
+        sigmaFree = state.mode === "cos2" ? z * z : legendre(state.mode ?? 0, z).value;
+      }
+    }
+    return {
+      sigmaFree,
+      sigmaBound: inside.Px * x + inside.Pz * z,
+      inside,
+      outside,
+    };
+  }
+
+  globalThis.SpherePhysics = Object.freeze({ field, surface });
+})();
+</script>
+  <script>globalThis.DIELECTRIC_INTRO = [
+  {
+    title: "Meet the sphere",
+    body: "Start with a ball and mark its center. Every point on its surface is the same distance away. We call that distance the <strong>radius</strong>, written <em>a</em>. When we pick a point to investigate, its distance from the center is <em>r</em>.",
+    takeaway: "r < a is inside. r = a is on the surface. r > a is outside.",
+    visual: "sphere",
+    cue: "A cutaway circle with center, the radius a, and separate points marked inside, on, and outside.",
+  },
+  {
+    title: "A solid ball or a shell?",
+    body: "A solid sphere has material all the way to its center. A shell has a hollow middle and an outer surface. A very thin shell can be modeled as just one surface. The shape tells us where the material is. The problem will also tell us where to put any charge.",
+    visual: "structure",
+    control: { kind: "geometry", label: "Switch between a solid sphere and a shell" },
+    cue: "Compare a filled circle with a cutaway showing the cavity and shell wall.",
+  },
+  {
+    title: "What makes charges move?",
+    body: "There are two signs of electric charge, positive and negative. Two charges with the same sign push away from each other. Two charges with different signs pull toward each other. In a piece of matter, the positive and negative charges can balance to make it <strong>neutral</strong> overall.",
+    visual: "charge",
+    cue: "Rows with equal signs and arrows away from each other, then opposite signs and arrows toward each other.",
+    quiz: {
+      prompt: "A positive charge is on the left. A negative charge is on the right. Which way is the positive charge pulled?",
+      options: [
+        { text: "Toward the right", feedback: "Yes. The negative charge attracts the positive charge toward itself.", correct: true },
+        { text: "Toward the left", feedback: "That would happen if both charges were positive. Look for the different signs here.", correct: false },
+        { text: "It feels zero force", feedback: "The two charges can attract each other even if their total charge is zero.", correct: false },
+      ],
+    },
+  },
+  {
+    title: "Let a positive charge test the field",
+    body: "Imagine putting a tiny positive charge at a point. The direction of its push is the direction of the <strong>electric field</strong>, written <em>E</em>. A stronger field gives that same test charge a bigger push. We can draw these answers as arrows at many points.",
+    takeaway: "An arrow gives the direction and strength of the electric field at its starting point.",
+    visual: "field",
+    cue: "A small positive test charge beside a visibly labeled E arrow and a few arrows at distinct positions.",
+  },
+  {
+    title: "Voltage is like elevation",
+    body: "A map can label heights and mark which way is downhill. Voltage, also called <strong>electric potential</strong> <em>V</em>, is the height-like quantity. The electric field points toward lower voltage. Over the same distance, a steeper voltage drop means a stronger field.",
+    takeaway: "Trace the downhill direction in voltage to get the direction of E.",
+    visual: "potential",
+    cue: "Use a side-on sloping voltage line or a simple voltage map labeled high and low, with an electric field arrow from high to low.",
+    quiz: {
+      prompt: "Voltage is flat across an entire region. How strong is the electric field there?",
+      options: [
+        { text: "Zero", feedback: "Exactly. A flat voltage has zero slope, so there is zero electric field in the region.", correct: true },
+        { text: "Strong if the voltage is high", feedback: "Look at the slope. A high plateau can be perfectly flat, and flat voltage gives zero field.", correct: false },
+      ],
+    },
+  },
+  {
+    title: "A conductor lets charge move",
+    body: "In a metal conductor, some charges can move through the material. If an electric field pushes them, they rearrange until the field inside the conducting material is zero. This describes <strong>electrostatic equilibrium</strong>, when the charge has settled.",
+    visual: "materials",
+    control: { kind: "material", label: "Compare materials" },
+    cue: "Conductor selected, with charges gathered at the rim and a quiet interior labeled E = 0 after settling.",
+  },
+  {
+    title: "An insulator can still respond",
+    body: "In an insulating material, charge generally stays near where it started. An electric field can tug positive and negative charge slightly apart within that material. When we use an insulator for this electrical response, we call it a <strong>dielectric</strong>. Spreading the two signs a little apart is called <strong>polarization</strong>.",
+    takeaway: "A dielectric can polarize while charge stays local.",
+    visual: "dipoles",
+    control: { kind: "material", label: "Compare the polarized dielectric and its surroundings" },
+    cue: "Rows of tiny paired minus and plus charges, with each positive end nudged along the applied field.",
+  },
+  {
+    title: "See where the extra signs show up",
+    body: "Line up the tiny pairs in a neutral dielectric. In the interior, a plus end of one pair sits beside the minus end of the next. At an edge, some ends are left exposed. That is how a sphere can have positive and negative patches on its surface while remaining neutral overall.",
+    visual: "dipoles",
+    cue: "Highlight cancellation between adjacent pairs and point out plus and minus ends exposed on opposite sides.",
+  },
+  {
+    title: "Free charge or bound charge?",
+    body: "<strong>Free charge</strong> is charge supplied to the system, such as charge deposited on the surface. <strong>Bound charge</strong> comes from the material’s own charges shifting slightly as it polarizes. An insulator can have supplied charge fixed in place. The word free tells us how to account for it in the calculation.",
+    visual: "sources",
+    cue: "Use clearly different marks for supplied charge and charge from polarization.",
+    quiz: {
+      prompt: "We put a neutral dielectric into an electric field. A positive patch appears where charge has shifted. What kind of charge is the patch?",
+      options: [
+        { text: "Bound charge", feedback: "Yes. The sphere’s own charges shifted a little.", correct: true },
+        { text: "Free charge", feedback: "In this example the field shifted charge already in the material. A free-charge example would supply charge to the sphere.", correct: false },
+      ],
+    },
+  },
+  {
+    title: "How easy is it to polarize the material?",
+    body: "We compare materials using <strong>relative permittivity</strong>, ε<sub>r</sub>. It is the material’s permittivity ε divided by the permittivity of empty space, ε<sub>0</sub>. Vacuum has ε<sub>r</sub> = 1. For the same local electric field, a higher ε<sub>r</sub> means a larger polarization response.",
+    takeaway: "ε = ε₀εᵣ",
+    visual: "dipoles",
+    control: { kind: "permittivity", label: "Change relative permittivity εᵣ" },
+    cue: "Use epsilon 1 for zero polarization and larger epsilon for stronger alignment. Label what the slider changes.",
+  },
+  {
+    title: "Pick a distance and an angle",
+    body: "On our diagrams, the upward direction is the <em>z</em> axis. To locate a point, start at the center and draw a line to it. The line has length <em>r</em>. Its angle from the upward axis is θ. The north pole has θ = 0°, and the equator has θ = 90°.",
+    takeaway: "A point can move around the sphere while keeping the same r.",
+    visual: "angle",
+    control: { kind: "angle", label: "Move the point from pole to equator and beyond" },
+    cue: "Show the axis, one adjustable ray, the angle arc drawn from +z, and a clearly marked equator.",
+  },
+  {
+    title: "Find what the problem gives you",
+    body: "Circle the words that say what produces the field. It might be an <strong>external field</strong>, charge spread through the <strong>volume</strong>, or something specified on the <strong>surface</strong>. A surface problem might give the charge itself or tell you the voltage held at each spot.",
+    visual: "sources",
+    control: { kind: "source", label: "Compare the three problem setups" },
+    cue: "Show separate source symbols for external arrows, dots throughout the solid, and marks on the perimeter.",
+  },
+  {
+    title: "Check whether direction matters",
+    body: "Imagine rotating the entire setup about its center. If the material and sources look identical after every rotation, the setup has <strong>spherical symmetry</strong>. The field can point only along the radius, and its strength at a given radius is the same everywhere on that imaginary sphere.",
+    visual: "sources",
+    cue: "Compare a radial volume source with an upward field. Mark two points at the same distance from the center.",
+    quiz: {
+      prompt: "Which setup looks the same when you rotate it about any axis through the center?",
+      options: [
+        { text: "A sphere full of charge that depends only on distance from the center", feedback: "Yes. Rotating keeps all distances from the center the same.", correct: true },
+        { text: "A sphere in an upward external field", feedback: "Try tipping the setup sideways. The upward arrows would point sideways, so the source picks out a direction.", correct: false },
+      ],
+    },
+  },
+  {
+    title: "Meet the inside and outside readings",
+    body: "Put a probe just inside the surface. Then put it just outside at the same angle. The two readings approach the same spot from different materials. Some quantities match across that step. Others can jump. A <strong>boundary condition</strong> tells us how to connect the two readings.",
+    visual: "boundary",
+    cue: "Draw a tiny zoomed surface segment and two dots very close together, with clear inside and outside labels.",
+  },
+  {
+    title: "Choose the tool after reading the source",
+    body: "When everything depends only on distance from the center, a round counting surface lets us use <strong>Gauss’s law</strong> directly. When the source picks out directions, keep θ and match the inside and outside solutions using <strong>boundary conditions</strong>. In each worked case, we’ll make this decision before writing equations.",
+    takeaway: "Identify the source → check its symmetry → choose a tool.",
+    visual: "sphere",
+    cue: "A compact flow from source to symmetry to tool, or a dashed round counting surface outside the material.",
+  },
+];
+</script>
+  <script>globalThis.DIELECTRIC_CASES = {
+  uniform: [
+    {
+      title: "Start with the field that was already there",
+      eyebrow: "Case 1 · A neutral sphere in an applied field",
+      body: "Imagine placing a neutral dielectric ball of radius <em>a</em> in an electric field pointing up. Far from the ball, the field is still the applied field, <em>E</em><sub>0</sub>. Our job is to find how the ball changes the field nearby and inside.",
+      takeaway: "Given an applied field, look for the condition far from the sphere.",
+      visual: "sim",
+      state: { scenario: "uniform", er: 1 },
+      view: { quantity: "E", bound: true, free: false, radius: 0.65, angle: 45 },
+      cue: "Start with εᵣ = 1 so you can see the applied field by itself.",
+      quiz: {
+        prompt: "Where should the arrows look most like the original field after adding the material?",
+        options: [
+          { text: "Far from the sphere", feedback: "The sphere’s contribution gets weaker with distance, so the original field dominates far away.", correct: true },
+          { text: "Right at the sphere’s surface", feedback: "The material’s effect is strongest close to it. The problem gives the undisturbed field far away.", correct: false },
+          { text: "Only at the center", feedback: "The center is inside the material, where polarization can change the field.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "Upward gives the sphere a north and south",
+      body: "Two points can be the same distance from the center and sit at different heights. Spin the sphere around the upward axis and the setup looks the same. Flip north and south and their relationship to the applied field reverses. Keep the distance <em>r</em> and the angle θ from the upward axis.",
+      takeaway: "This field depends on direction. Keep the polar angle θ.",
+      visual: "angle",
+      control: { kind: "angle", label: "Move from north pole to south pole" },
+      view: { angle: 40 },
+      cue: "The vertical height of the marked point is z = r cos θ.",
+    },
+    {
+      title: "The height gives you the angular pattern",
+      body: "Voltage falls in the direction of the field arrows. Here the arrows point up, so voltage decreases as height <em>z</em> increases. Write <em>V</em> = −<em>E</em><sub>0</sub><em>z</em>. Since <em>z</em> = <em>r</em> cos θ, the imposed voltage has the dipole pattern cos θ at each fixed radius.",
+      takeaway: "A uniform field along +z gives V = −E₀r cos θ.",
+      visual: "sim",
+      state: { scenario: "uniform", er: 1 },
+      view: { quantity: "V", angle: 25, radius: 1.5 },
+      control: { kind: "angle", label: "Sample the voltage at different heights" },
+      quiz: {
+        prompt: "Where is the applied voltage lowest at a fixed radius if V = 0 at z = 0?",
+        options: [
+          { text: "At the north pole", feedback: "Yes. North has the largest z, and the minus sign makes its voltage the lowest.", correct: true },
+          { text: "At the south pole", feedback: "At the south pole z is negative, so −E₀z is positive.", correct: false },
+          { text: "At the equator", feedback: "At the equator z = 0, so the voltage is halfway between the pole values.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "The material pushes back",
+      body: "The applied field shifts positive charge slightly up and negative charge slightly down within the material. At the surface, excess bound charge appears with opposite signs at the poles. The field made by these charges points down <em>inside</em>, weakening the original upward field there.",
+      takeaway: "Inside the ball, the applied and induced fields point in opposite directions.",
+      visual: "sim",
+      state: { scenario: "uniform", er: 4 },
+      view: { quantity: "E", bound: true, free: false, radius: 0.5, angle: 0 },
+      control: { kind: "permittivity", label: "Change how strongly the sphere polarizes" },
+      cue: "Compare εᵣ = 1 and εᵣ = 4. Look at the arrows on the inside and outside.",
+      quiz: {
+        prompt: "Before moving the slider, predict the direction of the total field inside at εᵣ = 4.",
+        options: [
+          { text: "Up, with shorter arrows than in vacuum", feedback: "Yes. The induced field points down and reduces the original upward field. Compare the inside arrows at εᵣ = 1 and εᵣ = 4.", correct: true },
+          { text: "Down, because the bound charges reverse it", feedback: "The downward field is the contribution from the bound charges. Add it to the original upward field to get the total.", correct: false },
+          { text: "Zero, because the charges have settled", feedback: "Zero field is the rule inside an ideal conductor at equilibrium. A dielectric can have a nonzero interior field.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "Keep the dipole pattern and choose the radial terms",
+      body: "There is no bulk charge in either region. Laplace’s equation gives two radial shapes for the dipole pattern. Use <em>r</em> cos θ inside to stay finite at the center. Outside, keep the applied field’s voltage and add a cos θ/<em>r</em><sup>2</sup> correction so the sphere’s contribution fades with distance.",
+      takeaway: "Vᵢₙ = Ar cos θ. Vₒᵤₜ = (−E₀r + B/r²) cos θ.",
+      visual: "sim",
+      state: { scenario: "uniform", er: 4 },
+      view: { quantity: "V", radius: 1, angle: 35 },
+      control: { kind: "radius", label: "Move from the center to the outside" },
+      cue: "The voltage joins at the surface while the outside correction dies away.",
+    },
+    {
+      title: "What must the two sides agree on?",
+      body: "At the surface, the potential has one value. The outward component of <em>D</em> also matches here because nobody placed free charge on the boundary. The outward component of <em>E</em> can change because <em>E</em> = <em>D</em>/ε uses a different permittivity on each side.",
+      takeaway: "Match V and the outward component of D when σf = 0.",
+      visual: "boundary",
+      state: { scenario: "uniform", er: 4 },
+      view: { quantity: "D", radius: 1, angle: 0 },
+      control: { kind: "angle", label: "Compare the two sides around the surface" },
+      quiz: {
+        prompt: "Which field component is allowed to jump at the north pole here?",
+        options: [
+          { text: "The outward component of E", feedback: "Yes. The same outward D divided by two different permittivities gives different outward E.", correct: true },
+          { text: "The outward component of D", feedback: "This jump needs free surface charge. The poles here carry bound charge.", correct: false },
+          { text: "The component of E along the surface", feedback: "In electrostatics the tangential component of E agrees on the two sides.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "Turn each match into one equation",
+      body: "Set <em>r</em> = <em>a</em> in both potentials and match the coefficients of cos θ. That gives <em>A</em> = −<em>E</em><sub>0</sub> + <em>B</em>/<em>a</em><sup>3</sup>. Next, take minus the radial slope of each potential to get outward <em>E</em>. Multiply by each region’s permittivity and match outward <em>D</em>.",
+      takeaway: "Voltage gives A = −E₀ + B/a³. Matching D gives −εᵣA = E₀ + 2B/a³.",
+      visual: "boundary",
+      state: { scenario: "uniform", er: 4 },
+      view: { quantity: "D", radius: 1, angle: 0 },
+      cue: "Take the slope first. Then evaluate it at r = a.",
+    },
+    {
+      title: "Solve for A, then read off the field",
+      body: "In the second equation replace <em>B</em>/<em>a</em><sup>3</sup> with <em>A</em> + <em>E</em><sub>0</sub>. This gives −ε<sub>r</sub><em>A</em> = 2<em>A</em> + 3<em>E</em><sub>0</sub>. Inside, <em>V</em> = <em>A</em><em>z</em>, so the upward field is −<em>A</em> everywhere. With ε<sub>r</sub> = 4, it is half the applied field.",
+      takeaway: "Eᵢₙ = 3E₀/(εᵣ + 2), pointing upward.",
+      visual: "sim",
+      state: { scenario: "uniform", er: 4 },
+      view: { quantity: "E", radius: 0.55, angle: 0 },
+      control: { kind: "permittivity", label: "Test the factor 3/(εᵣ + 2)" },
+      cue: "The inside field is uniform. Only the arrow lengths change when you vary εᵣ.",
+    },
+    {
+      title: "Check the answer at a pole and at the equator",
+      body: "At the north pole for ε<sub>r</sub> = 4, the inner outward field is 0.5<em>E</em><sub>0</sub> and the outer one is 2<em>E</em><sub>0</sub>. Multiply the inside value by 4 to compare <em>D</em>. At the equator the field is tangential, so the two <em>E</em> values agree right at the surface.",
+      takeaway: "A field jump depends on both the component and the location.",
+      visual: "boundary",
+      state: { scenario: "uniform", er: 4 },
+      view: { quantity: "E", radius: 1, angle: 0 },
+      control: { kind: "angle", label: "Compare θ = 0° and θ = 90°" },
+      cue: "At the pole read the normal component. At the equator read the tangential component.",
+    },
+  ],
+  volume: [
+    {
+      title: "Now put free charge inside the ball",
+      eyebrow: "Case 2 · Free volume charge",
+      body: "Switch off the applied field. Imagine the problem gives a positive free charge density that depends only on distance from the center. At the same radius, every direction has the same charge density. That symmetry makes the field radial and gives the same field strength everywhere on a sphere of that radius.",
+      takeaway: "Radius-only source → spherical symmetry → Gauss’s law.",
+      visual: "sim",
+      state: { scenario: "volume", er: 4, power: 0 },
+      view: { quantity: "D", bound: false, free: true, radius: 0.65, angle: 45 },
+      control: { kind: "angle", label: "Look at different directions at the same radius" },
+      quiz: {
+        prompt: "If you rotate a point around the center and keep its radius fixed, what happens to the field?",
+        options: [
+          { text: "Its strength stays the same and its direction turns with the radius", feedback: "Exactly. There is no preferred direction for this source, so every field arrow follows its own radius.", correct: true },
+          { text: "Its strength stays the same and it still points upward", feedback: "Upward came from the applied field in the previous case. This source points equally outward in every direction.", correct: false },
+          { text: "Its strength increases on the north side", feedback: "At the same radius the charge setup is identical in every direction.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "A density tells you how crowded charge is",
+      body: "Try the three free-charge profiles. With a constant density, the center and edge are equally crowded. With a density proportional to <em>r</em> or <em>r</em><sup>2</sup>, charge thins out toward the center. The three profiles share the same edge density, so they contain different total amounts of charge.",
+      takeaway: "ρf is charge per volume. Equal edge density can give different total charge.",
+      visual: "sim",
+      state: { scenario: "volume", er: 4, power: 0 },
+      view: { quantity: "D", free: true, bound: false, radius: 0.5, angle: 45 },
+      control: { kind: "power", label: "Compare constant, linear, and quadratic density" },
+      cue: "Look at the charge in the middle when you switch from constant density to r².",
+    },
+    {
+      title: "Count charge a thin shell at a time",
+      body: "Imagine building a sphere from thin onion layers. The layer at radius <em>s</em> has area 4π<em>s</em><sup>2</sup> and thickness <em>ds</em>. Multiply those to get its volume, then multiply by the local density. Add the layers from the center out to your chosen radius or the edge of the material.",
+      takeaway: "A layer contributes dQf = ρf(s) · 4πs² ds.",
+      visual: "shells",
+      state: { scenario: "volume", er: 4, power: 1 },
+      view: { quantity: "D", radius: 0.65, angle: 45 },
+      control: { kind: "radius", label: "Move the imaginary Gaussian surface" },
+      cue: "Only the material inside the imaginary sphere contributes to the enclosed free charge.",
+    },
+    {
+      title: "Enclosed charge sets the D field",
+      body: "Draw an imaginary sphere of radius <em>r</em>. Its outward direction agrees with <em>D</em> everywhere, and the strength of <em>D</em> is the same around it. Gauss’s law says the total outward flow is the free charge you counted. Divide that charge by the imaginary sphere’s area.",
+      takeaway: "Dᵣ = Qf,enclosed/(4πr²).",
+      visual: "shells",
+      state: { scenario: "volume", er: 4, power: 1 },
+      view: { quantity: "D", radius: 1.2, angle: 45 },
+      control: { kind: "radius", label: "Compare an inside and an outside Gaussian sphere" },
+      quiz: {
+        prompt: "Once your imaginary surface passes the edge, what happens to enclosed charge and surface area?",
+        options: [
+          { text: "Charge stays fixed and area keeps growing", feedback: "Yes. A larger sphere encloses the same free charge and spreads the flux over a larger area.", correct: true },
+          { text: "Charge and area both keep growing", feedback: "Area grows with the imaginary radius. Every bit of free charge is already inside.", correct: false },
+          { text: "They both stay fixed", feedback: "Enclosed charge stays fixed. The area is set by the radius of your imaginary surface.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "Work an example with density proportional to r",
+      body: "Let the free density be ρ<sub>0</sub>(<em>r</em>/<em>a</em>). In the shell calculation, one power of <em>s</em> comes from density and two come from area. Adding the shell contributions gives <em>Q</em><sub>f</sub> = πρ<sub>0</sub><em>r</em><sup>4</sup>/<em>a</em> inside. For every point outside, use that result at <em>r</em> = <em>a</em>.",
+      takeaway: "For this profile, Dᵣ = ρ₀r²/(4a) inside and ρ₀a³/(4r²) outside.",
+      visual: "sim",
+      state: { scenario: "volume", er: 4, power: 1 },
+      view: { quantity: "D", radius: 1, angle: 45, free: true },
+      control: { kind: "radius", label: "Follow D from center to edge and beyond" },
+      cue: "The two D formulas meet at the surface because there is no free surface sheet.",
+    },
+    {
+      title: "Convert D to the electric field E",
+      body: "Divide by ε<sub>0</sub>ε<sub>r</sub> inside and ε<sub>0</sub> outside. For ε<sub>r</sub> = 4, the inner edge value is one quarter of the outer edge value. Adjust the material to see the inside field change. The exterior is still set by the total free charge enclosed.",
+      takeaway: "Eᵢₙ = Dᵢₙ/(ε₀εᵣ). Eₒᵤₜ = Dₒᵤₜ/ε₀.",
+      visual: "sim",
+      state: { scenario: "volume", er: 4, power: 1 },
+      view: { quantity: "E", radius: 1, angle: 45, free: true },
+      control: { kind: "permittivity", label: "Change the inside permittivity" },
+      cue: "In units of ρ₀a/ε₀, the outer edge is 1/4 and the inner edge is 1/16 when εᵣ = 4.",
+    },
+    {
+      title: "Find voltage by walking inward",
+      body: "Start with zero voltage infinitely far away. Walk inward against the outward electric field and the voltage rises. To reach an inside point, first add the rise from infinity to the surface. Then add the rise from the surface to your point using the inside field.",
+      takeaway: "V(r) = ∫ᵣ∞ Eᵣ(s) ds. Split at a when r is inside.",
+      visual: "sim",
+      state: { scenario: "volume", er: 4, power: 1 },
+      view: { quantity: "V", radius: 0, angle: 45 },
+      control: { kind: "radius", label: "Trace the voltage back toward the center" },
+      cue: "At εᵣ = 4 and ρf ∝ r, the center voltage is 13/48 in units of ρ₀a²/ε₀.",
+    },
+    {
+      title: "Field zero can still mean voltage is high",
+      body: "At the center, the field is zero because the contributions point equally in every direction. Voltage can be largest there. Voltage describes the height of the curve, and field describes its slope. The flat top of a hill can still be the highest place.",
+      takeaway: "E = 0 at a point means zero local slope of V.",
+      visual: "sim",
+      state: { scenario: "volume", er: 4, power: 1 },
+      view: { quantity: "V", radius: 0, angle: 45 },
+      quiz: {
+        prompt: "Why can the voltage at the center be positive when E is zero there?",
+        options: [
+          { text: "Voltage has built up along the path to the center", feedback: "Right. The field elsewhere determines the total voltage rise, while the field at the center determines only the local slope.", correct: true },
+          { text: "A zero field forces zero voltage if we choose infinity as zero", feedback: "Only the slope has to be zero at the center. The chosen zero is far away.", correct: false },
+          { text: "A field at the center points in every direction", feedback: "The actual net field there is zero. Voltage is a scalar, so contributions to it need not cancel.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "The material adds bound charge in two places",
+      body: "The radial field polarizes the material outward. This leaves positive bound charge at the edge and negative bound charge through the volume. The shifts move charge around within the material, so the two totals cancel. Only the net free charge sets the external radial field.",
+      takeaway: "Use P = ε₀(εᵣ − 1)E, then ρb = −∇·P and σb = P·n̂.",
+      visual: "sim",
+      state: { scenario: "volume", er: 4, power: 1 },
+      view: { quantity: "P", bound: true, free: false, radius: 0.8, angle: 45 },
+      control: { kind: "permittivity", label: "Compare the two bound-charge regions" },
+      cue: "For εᵣ = 4, ρb = −¾ρf inside and σb = 3ρ₀a/16 for this density profile.",
+    },
+  ],
+  surface: [
+    {
+      title: "This time, read what is given at the surface",
+      eyebrow: "Case 3 · Boundary data",
+      body: "A problem can give free charge per area, σ<sub>f</sub>, on the surface. It can also specify the potential there, <em>V</em>(<em>a</em>, θ). Treat a prescribed voltage pattern as maintained by an external arrangement. A dielectric surface can have different voltages at different places.",
+      takeaway: "Given σf, use the jump in D. Given V, set the surface voltage.",
+      visual: "sim",
+      state: { scenario: "surface", er: 4, mode: 1, boundary: "charge" },
+      view: { quantity: "V", radius: 1, angle: 0, free: true, bound: true },
+      control: { kind: "boundary", label: "Switch which surface quantity is given" },
+      quiz: {
+        prompt: "If the problem gives V(a, θ), which value can you write down before solving inside or outside?",
+        options: [
+          { text: "The voltage at each surface angle", feedback: "Yes. The given voltage sets the surface value at every angle. The required charge can then be calculated.", correct: true },
+          { text: "The free charge at each surface angle", feedback: "The free charge is found from the difference between the two normal D values.", correct: false },
+          { text: "The field at every inside point", feedback: "The interior field comes from the slope of the solved potential. First use the surface values.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "Read the source from north to south",
+      body: "Measure θ from the north pole and write <em>u</em> = cos θ. As you travel to the equator and then the south pole, <em>u</em> goes from +1 to 0 to −1. A source proportional to <em>u</em> therefore has opposite signs at the poles.",
+      takeaway: "θ tells you where you are. cos θ tells you the normalized height on the sphere.",
+      visual: "angle",
+      state: { scenario: "surface", er: 4, mode: 1 },
+      view: { angle: 45, radius: 1 },
+      control: { kind: "angle", label: "Move along the surface" },
+      cue: "Check the three landmarks at θ = 0°, 90°, and 180°.",
+    },
+    {
+      title: "Meet three reusable angular patterns",
+      body: "The constant pattern <em>P</em><sub>0</sub> is the same all the way around. The dipole pattern <em>P</em><sub>1</sub> reverses sign at the equator. The quadrupole pattern <em>P</em><sub>2</sub> has the same sign at both poles and the opposite sign near the equator. These patterns are like pieces you can combine.",
+      takeaway: "P₀ = 1, P₁ = u, P₂ = (3u² − 1)/2.",
+      visual: "modes",
+      state: { scenario: "surface", er: 4, mode: 1, boundary: "charge" },
+      view: { free: true, bound: false, angle: 0, radius: 1 },
+      control: { kind: "mode", label: "Choose a surface pattern" },
+      cue: "P₀ is uniform, P₁ changes sign once, and P₂ changes sign twice from pole to pole.",
+    },
+    {
+      title: "A square is a mixture",
+      body: "For cos<sup>2</sup> θ, both poles give 1, and the equator gives 0. The <em>P</em><sub>2</sub> pattern has that same north–south symmetry and dips below zero near the equator. Shift it upward with a constant piece and scale it to get the exact pattern.",
+      takeaway: "cos² θ = (P₀ + 2P₂)/3.",
+      visual: "modes",
+      state: { scenario: "surface", er: 4, mode: "cos2", boundary: "voltage" },
+      view: { quantity: "V", angle: 90, radius: 1, free: false, bound: false },
+      control: { kind: "mode", label: "Compare the mixture with P₂ alone" },
+      quiz: {
+        prompt: "Which part gives cos² θ a nonzero average over the sphere?",
+        options: [
+          { text: "The constant P₀ part", feedback: "Yes. P₂ averages to zero, leaving the constant one-third contribution.", correct: true },
+          { text: "The dipole P₁ part", feedback: "P₁ changes sign across the equator and averages to zero. The mixture has no P₁ part.", correct: false },
+          { text: "The quadrupole P₂ part", feedback: "The positive and negative regions of P₂ balance when you average over the whole sphere.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "Give each pattern an inside and an outside shape",
+      body: "For angular degree ℓ, the regular inside potential grows as (<em>r</em>/<em>a</em>)<sup>ℓ</sup>. The isolated exterior potential decays as (<em>a</em>/<em>r</em>)<sup>ℓ+1</sup>. At <em>r</em> = <em>a</em>, both factors equal 1. Giving them the same amplitude <em>C</em><sub>ℓ</sub> makes their surface potentials match.",
+      takeaway: "The two radial factors both equal 1 at the surface.",
+      visual: "sim",
+      state: { scenario: "surface", er: 4, mode: 2, boundary: "voltage" },
+      view: { quantity: "V", angle: 0, radius: 1, free: false, bound: false },
+      control: { kind: "radius", label: "Follow one angular pattern through the surface" },
+      cue: "At the boundary the two branches meet. Farther away, the quadrupole voltage quickly fades.",
+    },
+    {
+      title: "Put the given number in the right place",
+      body: "If the problem gives voltage, its coefficient for each pattern is already <em>C</em><sub>ℓ</sub>. If it gives charge, compare outward <em>D</em> outside and inside. The required difference is the supplied σ<sub>f</sub>. Differentiate each potential in <em>r</em>, then multiply its outward field by the local permittivity.",
+      takeaway: "For free charge σℓPℓ, Cℓ = aσℓ/[ε₀(εᵣℓ + ℓ + 1)].",
+      visual: "boundary",
+      state: { scenario: "surface", er: 4, mode: 1, boundary: "charge" },
+      view: { quantity: "D", angle: 0, radius: 1, free: true, bound: true },
+      control: { kind: "boundary", label: "Watch what happens to the D jump" },
+      cue: "With charge given, the D jump equals the pattern you prescribed.",
+      voltageCue: "With voltage given, the D jump tells you the free surface charge needed to maintain that voltage.",
+    },
+    {
+      title: "Work a dipole-charge problem at εᵣ = 4",
+      body: "Give the dielectric sphere free surface charge σ<sub>0</sub> cos θ. Here ℓ = 1. Put 4 into the denominator and get a surface voltage amplitude <em>a</em>σ<sub>0</sub>/(6ε<sub>0</sub>). Inside, <em>r</em> cos θ is just <em>z</em>, so the voltage grows with height and the field points down.",
+      takeaway: "Vᵢₙ = σ₀z/(6ε₀). Eᵢₙ has strength σ₀/(6ε₀) and points down.",
+      visual: "sim",
+      state: { scenario: "surface", er: 4, mode: 1, boundary: "charge" },
+      view: { quantity: "E", angle: 0, radius: 0.5, free: true, bound: true },
+      control: { kind: "permittivity", label: "Change the response to the same prescribed charge" },
+      cue: "Positive free charge at the north pole points the interior field toward the negative south pole.",
+    },
+    {
+      title: "A voltage can hide a slow-decaying part",
+      body: "Hold the surface at <em>V</em><sub>0</sub> cos<sup>2</sup> θ. The amplitudes are <em>V</em><sub>0</sub>/3 for the constant piece and 2<em>V</em><sub>0</sub>/3 for the quadrupole piece. Solve them separately and add them. Outside, the constant piece decays as 1/<em>r</em>, while the quadrupole piece decays as 1/<em>r</em><sup>3</sup>.",
+      takeaway: "Far away, the slowest-decaying part dominates.",
+      visual: "sim",
+      state: { scenario: "surface", er: 4, mode: "cos2", boundary: "voltage" },
+      view: { quantity: "V", angle: 45, radius: 1, free: false, bound: false },
+      control: { kind: "radius", label: "Follow the voltage farther from the surface" },
+      cue: "As you move outward, the angular differences fade faster than the constant part.",
+    },
+    {
+      title: "Predict what a uniform surface does",
+      body: "A uniform charge on the boundary has only the <em>P</em><sub>0</sub> pattern. Its inside radial factor is (<em>r</em>/<em>a</em>)<sup>0</sup> = 1, so the potential is constant throughout the interior. Outside, the potential drops like 1/<em>r</em>.",
+      takeaway: "A uniformly charged spherical surface gives a constant inside voltage.",
+      visual: "sim",
+      state: { scenario: "surface", er: 4, mode: 0, boundary: "charge" },
+      view: { quantity: "V", angle: 45, radius: 0.5, free: true, bound: true },
+      control: { kind: "radius", label: "Compare voltage at an inside and outside point" },
+      cue: "Move the probe to compare the potential at different points inside and outside.",
+      quiz: {
+        prompt: "The voltage inside is constant. What do the inside electric-field arrows look like?",
+        options: [
+          { text: "They vanish", feedback: "Yes. There is no slope in any direction inside, so the interior field is zero.", correct: true },
+          { text: "They all point outward", feedback: "That is the direction outside. Inside, every direction has zero voltage slope.", correct: false },
+          { text: "They point from the north pole to the south pole", feedback: "That needs an angular voltage difference. A uniform surface has the same voltage everywhere.", correct: false },
+        ],
+      },
+    },
+  ],
+};
+</script>
+  <script>(() => {
+  "use strict";
+
+  const ink = "#202947", accent = "#4139b3", negative = "#2458a0";
+  const positive = "#a7412d", secondary = "#54617c", muted = "#8895b4";
+  const sphereFill = "#dce3ff", pale = "#f1f4ff", warmFill = "#fce9e1";
+  const pi = Math.PI;
+
+  function label(ctx, words, x, y, { size = 20, color = ink, align = "center", weight = 600 } = {}) {
+    ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = align;
+    ctx.fillStyle = color;
+    ctx.fillText(words, x, y);
+  }
+
+  function line(ctx, x1, y1, x2, y2, { color = muted, width = 2, dashed = false } = {}) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash(dashed ? [6, 7] : []);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = "round";
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function arrow(ctx, x1, y1, x2, y2, color = accent, width = 3) {
+    if (Math.hypot(x2 - x1, y2 - y1) < 2) return;
+    line(ctx, x1, y1, x2, y2, { color, width });
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    const tip = 4 + width * 2;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - tip * Math.cos(a - .55), y2 - tip * Math.sin(a - .55));
+    ctx.lineTo(x2 - tip * Math.cos(a + .55), y2 - tip * Math.sin(a + .55));
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function circle(ctx, x, y, r, fill, stroke = accent, width = 2) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * pi);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+  }
+
+  function roundedRect(ctx, x, y, w, h, fill, border = null, radius = 10) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (border) {
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = border;
+      ctx.stroke();
+    }
+  }
+
+  function charge(ctx, x, y, sign, r = 20) {
+    const positive = sign === "+";
+    const color = positive ? positive : negative;
+    circle(ctx, x, y, r, positive ? "#ffebe3" : "#e5f0ff", color, 2);
+    line(ctx, x - r * .4, y, x + r * .4, y, { color, width: Math.min(3, r * .3) });
+    if (positive) line(ctx, x, y - r * .4, x, y + r * .4, { color, width: Math.min(3, r * .3) });
+  }
+
+  function sphere(ctx, slide) {
+    if (/choose the tool/i.test(slide.title)) {
+      const boxes = [
+        [20, "Source", "What is given?"],
+        [193, "Symmetry", "Angle matters?"],
+        [366, "Tool", "Which law fits?"],
+      ];
+      for (const [x, title, body] of boxes) {
+        roundedRect(ctx, x, 117, 134, 126, "#fbfcff", accent, 13);
+        label(ctx, title, x + 67, 162, { size: 22, weight: 750 });
+        label(ctx, body, x + 67, 197, { size: 16, color: secondary });
+      }
+      arrow(ctx, 161, 180, 184, 180);
+      arrow(ctx, 334, 180, 357, 180);
+      return;
+    }
+    const cx = 243, cy = 178, r = 105;
+    circle(ctx, cx, cy, r, sphereFill);
+    line(ctx, 119, cy, 454, cy, { color: muted, dashed: true });
+    arrow(ctx, cx, cy, cx, cy - r, accent, 2.4);
+    label(ctx, "a", cx - 19, 121, { size: 23, color: accent });
+    circle(ctx, cx, cy, 4, ink, null);
+    circle(ctx, 292, cy, 6, negative, null);
+    circle(ctx, cx + r, cy, 7, "#fbfcff", accent, 3);
+    circle(ctx, 431, cy, 6, positive, null);
+    line(ctx, 243, 189, 220, 221);
+    label(ctx, "Center", 207, 236, { size: 19 });
+    line(ctx, 292, 189, 272, 210);
+    label(ctx, "Inside", 273, 231, { size: 19, color: negative });
+    line(ctx, 348, 168, 370, 130);
+    label(ctx, "Surface", 384, 115, { size: 19, color: accent });
+    line(ctx, 431, 189, 431, 215);
+    label(ctx, "Outside", 431, 233, { size: 19, color: positive });
+  }
+
+  function structure(ctx, options) {
+    const isShell = /shell|hollow/i.test(options.selected ?? "");
+    const x = 238, y = 164;
+    circle(ctx, x, y, 109, isShell ? "#cad4ff" : sphereFill);
+    if (isShell) circle(ctx, x, y, 82, pale, accent, 1.5);
+    line(ctx, x - 134, y, x + 142, y, { color: muted, dashed: true });
+    circle(ctx, x, y, 4, ink, null);
+    if (isShell) {
+      label(ctx, "Hollow", x, y - 24, { size: 23 });
+      line(ctx, x + 97, y + 44, x + 167, y + 74);
+      label(ctx, "Shell wall", x + 176, y + 92, { size: 19 });
+    } else {
+      label(ctx, "Material", x, y - 27, { size: 23 });
+      line(ctx, x + 95, y + 53, x + 171, y + 74);
+      label(ctx, "Surface", x + 179, y + 93, { size: 19 });
+    }
+    label(ctx, isShell ? "A shell has a hollow center" : "A solid sphere is filled to the center", 260, 313, { size: 21 });
+  }
+
+  function signs(ctx) {
+    const rows = [
+      { y: 104, signs: ["+", "+"], title: "Same signs push apart", inward: false },
+      { y: 257, signs: ["+", "−"], title: "Opposite signs pull together", inward: true },
+    ];
+    line(ctx, 81, 181, 439, 181, { color: "#cbd4ee", width: 1.5 });
+    for (const { y, signs, title, inward } of rows) {
+      label(ctx, title, 260, y - 55, { size: 21 });
+      charge(ctx, 182, y, signs[0], 23);
+      charge(ctx, 338, y, signs[1], 23);
+      if (inward) {
+        arrow(ctx, 213, y, 245, y);
+        arrow(ctx, 307, y, 275, y);
+      } else {
+        arrow(ctx, 151, y, 105, y);
+        arrow(ctx, 369, y, 415, y);
+      }
+    }
+  }
+
+  function field(ctx) {
+    const sx = 175, sy = 181;
+    for (let i = 0; i < 8; i += 1) {
+      const ang = i * pi / 4;
+      if (i === 0) continue;
+      const x = Math.cos(ang), y = Math.sin(ang);
+      arrow(ctx, sx + 57 * x, sy + 57 * y, sx + 90 * x, sy + 90 * y, "#5d54bd", 2.5);
+    }
+    charge(ctx, sx, sy, "+", 29);
+    label(ctx, "Source", 99, 309, { size: 19, color: secondary, align: "left" });
+    line(ctx, 153, 293, 164, 214, { color: muted });
+    charge(ctx, 310, sy, "+", 13);
+    arrow(ctx, 324, sy, 418, sy, accent, 4);
+    label(ctx, "Direction of E", 374, 137, { size: 19 });
+    label(ctx, "Tiny positive", 318, 238, { size: 19, color: positive });
+    label(ctx, "test charge", 318, 263, { size: 19, color: positive });
+    line(ctx, 311, 201, 311, 224);
+  }
+
+  function potential(ctx) {
+    line(ctx, 79, 42, 79, 282, { color: secondary });
+    arrow(ctx, 79, 264, 468, 264, secondary, 2);
+    label(ctx, "Voltage", 79, 24, { size: 18, color: secondary });
+    label(ctx, "Position", 444, 321, { size: 18, color: secondary });
+    line(ctx, 128, 97, 398, 205, { color: negative, width: 5 });
+    circle(ctx, 147, 105, 7, "#e5f0ff", negative, 2);
+    circle(ctx, 373, 195, 7, "#e5f0ff", negative, 2);
+    label(ctx, "Higher V", 158, 74, { color: negative });
+    label(ctx, "Lower V", 388, 166, { color: negative });
+    arrow(ctx, 145, 296, 373, 296, accent, 3);
+    label(ctx, "E points toward lower voltage", 260, 333, { size: 20, color: accent });
+  }
+
+  function materialKind(slide, selected) {
+    const value = selected?.toLowerCase() ?? "";
+    if (/^conductor$|metal/.test(value)) return "conductor";
+    if (/vacuum|empty/.test(value)) return "vacuum";
+    if (/dielectric|insulator/.test(value)) return "dielectric";
+    return slide.visual === "materials" ? "conductor" : "dielectric";
+  }
+
+  function material(ctx, slide, options) {
+    const kind = materialKind(slide, options.selected);
+    const c = 260, cy = 169, radius = 105;
+    label(ctx, "Applied field", c, 26, { size: 20 });
+    arrow(ctx, 192, 49, 328, 49, accent, 3);
+    const pattern = /extra signs/.test(slide.title);
+
+    if (kind === "vacuum") {
+      for (const y of [110, 145, 180, 215]) {
+        for (const x of [80, 199, 318]) arrow(ctx, x, y, x + 65, y, accent, 2.6);
+      }
+      label(ctx, "Vacuum can carry an electric field", c, 315, { size: 21 });
+      return;
+    }
+    circle(ctx, c, cy, radius, kind === "conductor" ? "#dae3f3" : sphereFill, kind === "conductor" ? negative : accent);
+    if (kind === "conductor") {
+      for (const dy of [-64, -32, 0, 32, 64]) {
+        const dx = Math.sqrt(radius ** 2 - dy ** 2) - 6;
+        charge(ctx, c - dx, cy + dy, "−", 10);
+        charge(ctx, c + dx, cy + dy, "+", 10);
+      }
+      label(ctx, "E = 0", c, cy - 6, { size: 34, color: negative, weight: 750 });
+      label(ctx, "after charges settle", c, cy + 31, { size: 18, color: negative });
+      label(ctx, "Charge moves through a conductor", c, 315, { size: 21 });
+      return;
+    }
+    const er = Number.isFinite(options.er) ? options.er : 4;
+    const responds = slide.control?.kind !== "permittivity" || er > 1.005;
+    const sep = slide.control?.kind === "permittivity" ? Math.min(16, 4 + 12 * (er - 1) / (er + 2)) : 11;
+    for (const iy of [-2, -1, 0, 1, 2]) {
+      for (const ix of [-2, -1, 0, 1, 2]) {
+        const x = ix * 38, y = iy * 29;
+        if (Math.abs(x) + Math.abs(y) > 119 || Math.hypot(x, y) > 84) continue;
+        if (responds) {
+          line(ctx, c + x - sep, cy + y, c + x + sep, cy + y, { color: "#9ba3c4", width: 2 });
+          charge(ctx, c + x - sep, cy + y, "−", 6.8);
+          charge(ctx, c + x + sep, cy + y, "+", 6.8);
+        } else {
+          circle(ctx, c + x, cy + y, 4.5, "#a1add3", null);
+        }
+      }
+    }
+    if (pattern) {
+      for (const y of [-45, -15, 15, 45]) {
+        const w = Math.sqrt(radius ** 2 - y ** 2);
+        charge(ctx, c - w, cy + y, "−", 10);
+        charge(ctx, c + w, cy + y, "+", 10);
+      }
+      label(ctx, "Bound −", 92, cy, { color: negative, size: 19 });
+      label(ctx, "Bound +", 430, cy, { color: positive, size: 19 });
+    }
+    const caption = pattern ? "Opposite shifts leave exposed ends" : responds ? "Tiny shifts of charge inside the material" : "Polarization vanishes at εᵣ = 1";
+    label(ctx, caption, c, 315, { size: 20 });
+  }
+
+  function angle(ctx, options) {
+    const cx = 250, cy = 180, r = 100;
+    const deg = Number.isFinite(options.angle) ? options.angle : 52;
+    const a = deg * pi / 180;
+    const px = cx + r * Math.sin(a), py = cy - r * Math.cos(a);
+    circle(ctx, cx, cy, r, sphereFill);
+    arrow(ctx, cx, 296, cx, 44, secondary, 2);
+    line(ctx, 112, cy, 426, cy, { dashed: true, color: muted });
+    arrow(ctx, cx, cy, px, py, accent, 4);
+    circle(ctx, px, py, 8, "#ffebe3", positive, 2);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 34, -pi / 2, a - pi / 2);
+    ctx.strokeStyle = positive;
+    ctx.lineWidth = 2.7;
+    ctx.stroke();
+    if (deg > 15) label(ctx, "θ", cx + 52 * Math.sin(a / 2), cy - 52 * Math.cos(a / 2), { color: positive });
+    label(ctx, "North pole", 233, 24, { size: 19 });
+    label(ctx, "+z", 274, 62, { size: 19, color: secondary });
+    label(ctx, "Equator", 416, 204, { size: 19 });
+    label(ctx, `θ = ${Math.round(deg)}°`, cx, 327, { size: 24, color: positive, weight: 730 });
+  }
+
+  function dots(ctx, cx, cy, scale) {
+    for (let j = -2; j <= 2; j += 1) {
+      for (let i = -2; i <= 2; i += 1) {
+        if (Math.hypot(i, j) <= 2.4) circle(ctx, cx + i * scale, cy + j * scale, 4.1, positive, null);
+      }
+    }
+  }
+
+  function sourceIcon(ctx, kind, cx, cy, r) {
+    circle(ctx, cx, cy, r, sphereFill, accent);
+    if (kind === "uniform") {
+      for (const dx of [-1.6, -.8, 0, .8, 1.6]) {
+        arrow(ctx, cx + dx * r, cy + 1.44 * r, cx + dx * r, cy - 1.44 * r, "#6e72c1", 2);
+      }
+    }
+    if (kind === "volume") dots(ctx, cx, cy, r * .3);
+    if (kind === "surface") {
+      for (let j = 0; j < 12; j += 1) {
+        const a = j * pi / 6;
+        charge(ctx, cx + r * Math.cos(a), cy + r * Math.sin(a), j > 5 ? "+" : "−", Math.min(9, r * .15));
+      }
+    }
+  }
+
+  function sources(ctx, slide, options) {
+    if (/free charge or bound/i.test(slide.title)) {
+      sourceIcon(ctx, "volume", 131, 160, 66);
+      materialMini(ctx, 389, 160);
+      label(ctx, "Free", 131, 267, { size: 23, color: positive });
+      label(ctx, "Supplied charge", 131, 296, { size: 18 });
+      label(ctx, "Bound", 389, 267, { size: 23, color: accent });
+      label(ctx, "Shifted material charge", 389, 296, { size: 18 });
+      return;
+    }
+    if (/direction matters/i.test(slide.title)) {
+      sourceIcon(ctx, "volume", 137, 155, 65);
+      sourceIcon(ctx, "uniform", 382, 155, 65);
+      for (const [x, y] of [[174, 122], [100, 188]]) {
+        line(ctx, 137, 155, x, y, { color: accent, dashed: true });
+        circle(ctx, x, y, 5, "#fbfcff", accent);
+      }
+      label(ctx, "Only distance matters", 137, 285, { size: 20 });
+      label(ctx, "Up and down differ", 382, 285, { size: 20 });
+      return;
+    }
+    const option = options.selected?.toLowerCase() ?? "";
+    const kind = /volum|bulk|density/.test(option) ? "volume" : /surfac|boundar|shell/.test(option) ? "surface" : "uniform";
+    const titles = { uniform: "External field", volume: "Charge in the volume", surface: "Charge or voltage on the surface" };
+    sourceIcon(ctx, kind, 260, 160, 79);
+    label(ctx, titles[kind], 260, 311, { size: 22 });
+  }
+
+  function materialMini(ctx, cx, cy) {
+    circle(ctx, cx, cy, 66, sphereFill);
+    for (let i = -1; i <= 1; i += 1) {
+      for (let j = -1; j <= 1; j += 1) {
+        charge(ctx, cx + 28 * i - 7, cy + 27 * j, "−", 5);
+        charge(ctx, cx + 28 * i + 7, cy + 27 * j, "+", 5);
+      }
+    }
+    for (const y of [-24, 0, 24]) {
+      const x = Math.sqrt(66 ** 2 - y ** 2);
+      charge(ctx, cx - x, cy + y, "−", 7);
+      charge(ctx, cx + x, cy + y, "+", 7);
+    }
+  }
+
+  function boundary(ctx) {
+    roundedRect(ctx, 36, 66, 448, 211, "#fbfcff", "#b9c4e4", 14);
+    ctx.fillStyle = "#dce3ff";
+    ctx.fillRect(51, 80, 209, 183);
+    line(ctx, 260, 81, 260, 263, { color: accent, width: 3 });
+    label(ctx, "Inside", 138, 113, { size: 23 });
+    label(ctx, "Outside", 385, 113, { size: 23 });
+    line(ctx, 136, 171, 381, 171, { color: muted, dashed: true });
+    circle(ctx, 235, 171, 8, negative, "#fbfcff", 2);
+    circle(ctx, 285, 171, 8, positive, "#fff6f1", 2);
+    line(ctx, 231, 181, 181, 213, { color: negative });
+    line(ctx, 289, 181, 339, 213, { color: positive });
+    label(ctx, "Just inside", 156, 231, { size: 19, color: negative });
+    label(ctx, "Just outside", 370, 231, { size: 19, color: positive });
+    line(ctx, 260, 281, 260, 301);
+    label(ctx, "Surface", 260, 320, { size: 22 });
+  }
+
+  const captions = {
+    sphere: "A centered slice through the sphere.",
+    structure: "The cutaway shows where the material is.",
+    charge: "The arrows show the force on each charge.",
+    field: "The arrow at the test charge points in the direction of its electric push.",
+    potential: "Voltage falls from left to right, so the field points right.",
+    materials: "An electric field pushes charge of opposite signs in opposite directions.",
+    dipoles: "The signs show shifts inside the material and on its surface.",
+    sources: "The diagram marks where the source enters the problem.",
+    angle: "The angle is measured from the upward axis.",
+    boundary: "The probe measures the same location from opposite sides of the surface.",
+  };
+
+  function draw(ctx, slide, options = {}) {
+    ctx.save();
+    switch (slide.visual) {
+      case "sphere": sphere(ctx, slide); break;
+      case "structure": structure(ctx, options); break;
+      case "charge": signs(ctx); break;
+      case "field": field(ctx); break;
+      case "potential": potential(ctx); break;
+      case "materials":
+      case "dipoles": material(ctx, slide, options); break;
+      case "sources": sources(ctx, slide, options); break;
+      case "angle": angle(ctx, options); break;
+      case "boundary": boundary(ctx); break;
+    }
+    ctx.restore();
+  }
+
+  globalThis.DielectricIntroVisuals = Object.freeze({ draw, captions });
+})();
+</script>
+  <script>(() => {
+  "use strict";
+  const ink = "#202947";
+  const fieldColor = "#4139b3";
+  const muted = "#54617c";
+  const positive = "#a7412d";
+  const violet = "#6f34ac";
+  const sphereFill = "#dce3ff";
+  const sphereEdge = "#808ed1";
+  const negative = "#2458a0";
+  const white = "#fbfcff";
+  const cx = 260;
+  const cy = 169;
+  const heroSphere = { x: 260, y: 177, radius: 104 };
+  const heroState = { scenario: "uniform", er: 4 };
+  let heroField;
+
+  function line(g, x, y, u, v, shade = fieldColor, width = 2) {
+    g.beginPath(); g.moveTo(x, y); g.lineTo(u, v);
+    g.strokeStyle = shade; g.lineWidth = width; g.stroke();
+  }
+
+  function arrow(g, x, y, u, v, shade = fieldColor, width = 2, head = 7) {
+    const length = Math.hypot(u - x, v - y);
+    if (length < 2) return;
+    const dx = (u - x) / length;
+    const dy = (v - y) / length;
+    const size = Math.min(head, length * .49);
+    line(g, x, y, u, v, shade, width);
+    g.beginPath();
+    g.moveTo(u - dx * size - dy * size * .53, v - dy * size + dx * size * .53);
+    g.lineTo(u, v);
+    g.lineTo(u - dx * size + dy * size * .53, v - dy * size - dx * size * .53);
+    g.stroke();
+  }
+
+  function circle(g, x, y, r, fill, border, width = 1.6) {
+    g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI);
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (border) { g.strokeStyle = border; g.lineWidth = width; g.stroke(); }
+  }
+
+  function label(g, text, x, y, { size = 17, color = ink, weight = 630, align = "center" } = {}) {
+    g.fillStyle = color; g.font = `${weight} ${size}px system-ui, sans-serif`;
+    g.textAlign = align; g.textBaseline = "middle"; g.fillText(text, x, y);
+  }
+
+  function disk(g, x, y, r, fill = sphereFill) {
+    circle(g, x, y, r, fill, sphereEdge, 1.7);
+  }
+
+  function marker(g, x, y, charge, free, radius = 10, showSign = true) {
+    const color = charge >= 0 ? positive : negative;
+    const fill = charge >= 0 ? "#ffebe3" : "#e5f0ff";
+    if (free) {
+      g.beginPath(); g.moveTo(x, y - radius); g.lineTo(x + radius, y);
+      g.lineTo(x, y + radius); g.lineTo(x - radius, y); g.closePath();
+      g.fillStyle = fill; g.fill(); g.lineWidth = 1.6; g.strokeStyle = color; g.stroke();
+    } else {
+      circle(g, x, y, radius, fill, color);
+    }
+    if (showSign) label(g, charge >= 0 ? "+" : "−", x, y + .4, { size: radius * 1.25, color, weight: 800 });
+  }
+
+  function setup(canvas) {
+    const bounds = canvas.getBoundingClientRect();
+    if (bounds.width < 1 || bounds.height < 1) return null;
+    const dp = Math.min(devicePixelRatio || 1, 2);
+    const wide = Math.round(bounds.width * dp);
+    const high = Math.round(bounds.height * dp);
+    if (canvas.width !== wide) canvas.width = wide;
+    if (canvas.height !== high) canvas.height = high;
+    const g = canvas.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, wide, high);
+    const scale = Math.min(wide / 520, high / 360);
+    g.setTransform(scale, 0, 0, scale, (wide - 520 * scale) / 2, (high - 360 * scale) / 2);
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    return g;
+  }
+
+  function heroSlope(x, y) {
+    const { x: centerX, y: centerY, radius } = heroSphere;
+    const { Ex, Ez } = SpherePhysics.field(heroState, (x - centerX) / radius, (centerY - y) / radius);
+    return Ex / Ez;
+  }
+
+  function traceHeroField() {
+    const path = new Path2D();
+    const tips = [];
+    for (const startX of [26, 60, 94, 127, 160, 193, 226, 260, 294, 327, 360, 393, 426, 460, 494]) {
+      let x = startX;
+      path.moveTo(x, 354);
+      // In this example Ez stays positive, so each trace can step upward in z.
+      for (let y = 354; y > 6; y--) {
+        const slope = heroSlope(x, y);
+        if (y === 317 || y === 177 || y === 38) tips.push({ x, y, slope });
+        x += heroSlope(x + slope / 2, y - .5);
+        path.lineTo(x, y - 1);
+      }
+    }
+    return { path, tips };
+  }
+
+  function drawHero(canvas, reveal = 1) {
+    const g = setup(canvas);
+    if (!g) return;
+    heroField ??= traceHeroField();
+    const { x, y, radius } = heroSphere;
+    const halo = g.createRadialGradient(x, y, radius * .85, x, y, radius * 1.55);
+    halo.addColorStop(0, "#7462fb60");
+    halo.addColorStop(1, "#7462fb00");
+    circle(g, x, y, radius * 1.55, halo);
+    const material = g.createRadialGradient(x - 32, y - 47, 7, x, y, radius + 16);
+    material.addColorStop(0, "#8e80e8");
+    material.addColorStop(.49, "#5447a2");
+    material.addColorStop(.83, "#2f2b6d");
+    material.addColorStop(1, "#181f47");
+    circle(g, x, y, radius, material, "#b3acff", 1.5);
+    circle(g, x, y, radius - 4, null, "#dfd9ff33", 1);
+
+    const field = g.createLinearGradient(0, 0, 0, 360);
+    field.addColorStop(0, "#869bff00");
+    field.addColorStop(.13, "#9bacffbd");
+    field.addColorStop(.55, "#d2d8feda");
+    field.addColorStop(.87, "#a0aeffe0");
+    field.addColorStop(1, "#869bff00");
+    g.strokeStyle = field;
+    g.lineWidth = 1.25;
+    g.stroke(heroField.path);
+    if (reveal < 1) {
+      const edge = (1 - reveal) * 390 - 15;
+      const highlight = g.createLinearGradient(0, edge - 17, 0, edge + 23);
+      highlight.addColorStop(0, "#cbd6ff00");
+      highlight.addColorStop(.48, "#e6ebffec");
+      highlight.addColorStop(1, "#cbd6ff00");
+      g.strokeStyle = highlight;
+      g.lineWidth = 2;
+      g.stroke(heroField.path);
+    }
+    for (const tip of heroField.tips) {
+      if (tip.y === 177 && Math.abs(tip.x - x) > radius) continue;
+      const length = 8 / Math.hypot(tip.slope, 1);
+      arrow(g, tip.x - length * tip.slope, tip.y + length, tip.x, tip.y, "#e0e5ff", 1.55, 5);
+    }
+    for (let i = 0; i < 16; i++) {
+      const angle = (i + .5) * Math.PI / 8;
+      const sigma = SpherePhysics.surface(heroState, Math.acos(Math.cos(angle)) * 180 / Math.PI).sigmaBound;
+      if (Math.abs(sigma) < .2) continue;
+      const px = x + radius * Math.sin(angle);
+      const py = y - radius * Math.cos(angle);
+      marker(g, px, py, sigma, false, 7.2 + 2.6 * Math.abs(sigma));
+    }
+  }
+
+  function labelAxis(g, x, y, rad) {
+    g.setLineDash([4, 6]);
+    line(g, x, y - rad - 22, x, y + rad + 24, "#8794b6", 1.1);
+    g.setLineDash([]);
+    label(g, "+z", x + 20, y - rad - 18, { size: 15, color: muted });
+  }
+
+  function angleDiagram(g, view) {
+    const r = 101, a = view.angle * Math.PI / 180;
+    disk(g, cx, cy, r);
+    labelAxis(g, cx, cy, r);
+    g.setLineDash([4, 5]);
+    line(g, cx - r - 25, cy, cx + r + 25, cy, "#8794b6", 1.1);
+    g.setLineDash([]);
+    const x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
+    arrow(g, cx, cy, x, y, violet, 2.5, 9);
+    circle(g, x, y, 4, violet, white);
+    g.beginPath(); g.arc(cx, cy, 37, -Math.PI / 2, a - Math.PI / 2);
+    g.strokeStyle = violet; g.lineWidth = 2; g.stroke();
+    label(g, "θ", cx + 54 * Math.sin(a / 2), cy - 54 * Math.cos(a / 2), { color: violet, size: 20 });
+    label(g, "Equator", cx - 137, cy, { size: 17, color: muted, align: "right" });
+    label(g, "θ measured from the upward axis", cx, 314, { size: 17, color: muted });
+  }
+
+  function shellsDiagram(g, state, view) {
+    const a = 111;
+    const used = Math.max(.12, Math.min(1.38, view.radius));
+    disk(g, cx, cy, a, "#e4e9ff");
+    g.save();
+    g.beginPath(); g.arc(cx, cy, a - 1, 0, Math.PI * 2); g.clip();
+    for (let x = -91; x <= 91; x += 19) {
+      for (let y = -91; y <= 91; y += 19) {
+        const radius = Math.hypot(x, y) / a;
+        if (radius >= 1) continue;
+        const strength = radius ** state.power;
+        if (strength > .025) circle(g, cx + x, cy + y, 1 + 2.5 * strength, "#5f5aba");
+      }
+    }
+    g.restore();
+    g.setLineDash([6, 6]);
+    circle(g, cx, cy, used * a, null, violet, 2.5);
+    g.setLineDash([]);
+    line(g, cx, cy, cx + a * .707, cy - a * .707, ink, 1.6);
+    circle(g, cx, cy, 3, ink);
+    label(g, "a", cx + 42, cy - 57, { size: 17 });
+    label(g, "Gaussian surface", cx, 27, { color: violet, size: 18 });
+    label(g, "Free charge within the dashed sphere counts.", cx, 333, { color: muted, size: 17 });
+  }
+
+  function boundaryDiagram(g, state, view) {
+    g.fillStyle = "#dce4ff"; g.fillRect(38, 48, 222, 238);
+    g.fillStyle = "#f8faff"; g.fillRect(260, 48, 222, 238);
+    line(g, 260, 40, 260, 294, "#7c87bc", 2.5);
+    label(g, "Inside the sphere", 151, 76, { size: 23 });
+    label(g, "Outside in vacuum", 366, 76, { size: 23 });
+    arrow(g, 260, 155, 380, 155, fieldColor, 2.8, 13);
+    label(g, "Outward", 373, 128, { size: 22, color: fieldColor });
+    arrow(g, 260, 155, 260, 250, violet, 2.8, 13);
+    label(g, "Along surface", 166, 219, { size: 22, color: violet });
+    circle(g, 260, 155, 5.2, "#f8faff", fieldColor, 2);
+    label(g, `At a point where θ = ${view.angle}°`, cx, 320, { size: 21, color: muted });
+  }
+
+  function modesDiagram(g, state) {
+    const r = 113, mode = state.mode ?? 1;
+    disk(g, cx, cy, r);
+    labelAxis(g, cx, cy, r);
+    for (let i = 0; i < 22; i++) {
+      const t = i * Math.PI / 11, u = Math.cos(t);
+      const value = mode === 0 ? 1 : mode === 1 ? u : mode === 2 ? (3 * u * u - 1) / 2 : u * u;
+      if (Math.abs(value) < .025) continue;
+      marker(g, cx + r * Math.sin(t), cy - r * u, value, true, 5.6 + 4.8 * Math.abs(value));
+    }
+    const pattern = { 0: "P₀ · same at every angle", 1: "P₁ · sign reverses at the equator", 2: "P₂ · poles oppose the equator", cos2: "cos² θ · two positive peaks" };
+    label(g, pattern[mode], cx, 321, { size: 18, color: muted });
+  }
+
+  function fieldDiagram(g, state, view) {
+    const a = 90, quantity = view.quantity;
+    disk(g, cx, cy, a);
+    if (quantity === "V") {
+      const tint = ["#a9c8f5", "#c7d9f6", "#e0eaf9", "#f5f5fb", "#fae7e1", "#f6cec1", "#efaf9b"];
+      for (let y = 24; y <= 308; y += 7) {
+        for (let x = 24; x <= 492; x += 7) {
+          const { V } = SpherePhysics.field(state, (x - cx) / a, (cy - y) / a);
+          const scale = state.scenario === "uniform" ? 2 : state.scenario === "volume" ? .4 : .6;
+          const i = Math.round(3 + 3 * Math.max(-1, Math.min(1, V / scale)));
+          g.fillStyle = tint[i]; g.fillRect(x, y, 7, 7);
+        }
+      }
+      circle(g, cx, cy, a, null, "#6673a7", 2);
+    } else {
+      for (let iy = -4; iy <= 4; iy++) {
+        for (let ix = -6; ix <= 6; ix++) {
+          const x = ix * 32, y = iy * 29;
+          const field = SpherePhysics.field(state, x / a, -y / a);
+          const dx = field[quantity + "x"], dy = -field[quantity + "z"];
+          const m = Math.hypot(dx, dy);
+          const len = Math.min(25 * m / (.26 + m), 150 * Math.abs(1 - field.r));
+          if (len < 2.2) continue;
+          const u = dx / m * len / 2, v = dy / m * len / 2;
+          arrow(g, cx + x - u, cy + y - v, cx + x + u, cy + y + v, quantity === "P" ? violet : fieldColor, 1.65, 5.4);
+        }
+      }
+    }
+    labelAxis(g, cx, cy, a);
+    if ((view.free || view.bound) && state.scenario === "volume") {
+      for (let x = -73; x <= 73; x += 22) for (let y = -68; y <= 68; y += 21) {
+        const field = SpherePhysics.field(state, x / a, -y / a);
+        if (field.r > .89) continue;
+        if (view.free && field.rhoFree > .03) marker(g, cx + x - (view.bound ? 2 : 0), cy + y, 1, true, 2 + field.rhoFree * 2.2, false);
+        if (view.bound && Math.abs(field.rhoBound) > .03) marker(g, cx + x + (view.free ? 5 : 0), cy + y, field.rhoBound, false, 2 + Math.abs(field.rhoBound) * 2, false);
+      }
+    }
+    for (let i = 0; i < 20; i++) {
+      for (const free of [false, true]) {
+        if (!(free ? view.free : view.bound)) continue;
+        const theta = (i + (free && view.bound ? .5 : 0)) * Math.PI / 10;
+        const b = SpherePhysics.surface(state, Math.acos(Math.cos(theta)) * 180 / Math.PI);
+        const q = free ? b.sigmaFree : b.sigmaBound;
+        if (Math.abs(q) > .025) marker(g, cx + a * Math.sin(theta), cy - a * Math.cos(theta), q, free, 5.4 + Math.min(3, 2 * Math.abs(q)));
+      }
+    }
+    if (view.showProbe) {
+      const t = view.angle * Math.PI / 180;
+      const px = cx + a * view.radius * Math.sin(t), py = cy - a * view.radius * Math.cos(t);
+      g.setLineDash([4, 4]); line(g, cx, cy, px, py, violet, 1.4); g.setLineDash([]);
+      circle(g, px, py, 6.5, white, violet, 2.3);
+    }
+    const name = { E: "Electric field", D: "Electric displacement", P: "Polarization", V: "Potential · blue low, coral high" }[quantity];
+    label(g, name, cx, 333, { size: 18, color: ink });
+  }
+
+  function flowDiagram(g) {
+    for (const [i, title] of ["Read the source", "Check symmetry", "Choose the method"].entries()) {
+      const y = 77 + i * 97;
+      circle(g, 113, y, 23, "#e2e3ff", "#808ed1");
+      label(g, String(i + 1), 113, y, { size: 19 });
+      label(g, title, 156, y, { size: 23, align: "left" });
+      if (i < 2) arrow(g, 113, y + 27, 113, y + 66, "#808ed1", 1.8, 6);
+    }
+  }
+
+  function draw(canvas, slide, state, view, options, intro) {
+    const g = setup(canvas);
+    if (!g) return;
+    if (intro && globalThis.DielectricIntroVisuals) {
+      DielectricIntroVisuals.draw(g, slide, options);
+      return;
+    }
+    if (slide.visual === "angle") angleDiagram(g, view);
+    else if (slide.visual === "shells") shellsDiagram(g, state, view);
+    else if (slide.visual === "boundary") boundaryDiagram(g, state, view);
+    else if (slide.visual === "modes") modesDiagram(g, state);
+    else if (slide.visual === "flow") flowDiagram(g);
+    else fieldDiagram(g, state, view);
+  }
+
+  globalThis.DielectricCourseVisuals = Object.freeze({ draw, drawHero });
+})();
+</script>
+  <script>(() => {
+  "use strict";
+
+  const read = (id) => document.getElementById(id);
+  const review = [
+    {
+      title: "Read the source before choosing a formula",
+      body: "The shape of the boundary is one clue. The source is the other. A round sphere in an upward field has an up direction, while a sphere with a radius-only charge density treats all directions the same.",
+      visual: "flow",
+      quiz: {
+        prompt: "A charge density doubles as you move from halfway out to the surface. It is the same at every point with the same radius. What is your first move?",
+        options: [
+          { text: "Draw a spherical counting surface", feedback: "Yes. The density varies with radius alone, so the symmetry makes Gauss’s law useful.", correct: true },
+          { text: "Use a dipole pattern because the boundary is a sphere", feedback: "The boundary is round, and the source has no north–south sign change. Ask what stays the same on a sphere of fixed radius.", correct: false },
+          { text: "Match a voltage pattern on the surface", feedback: "The information given is a volume density. Start by counting how much free charge lies within your chosen radius.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "Separate the field at the surface into directions",
+      body: "At any location on the sphere, the radial direction points outward and the tangential direction runs along the surface. A boundary rule refers to a specific direction. At the equator of the neutral sphere in the upward field, the arrows point along the surface.",
+      visual: "boundary",
+      state: { scenario: "uniform", er: 4 },
+      view: { quantity: "E", angle: 90, radius: 1 },
+      control: { kind: "angle", label: "Compare the equator and a pole" },
+      quiz: {
+        prompt: "What can you match across the surface at every angle in these electrostatic cases?",
+        options: [
+          { text: "Potential and the part of E along the surface", feedback: "Yes. V and tangential E match across the surface in these examples.", correct: true },
+          { text: "The outward electric field at every angle", feedback: "Look at the two outward E readings at the pole. The material or a surface charge can make those differ.", correct: false },
+        ],
+      },
+    },
+    {
+      title: "Your first move on a new problem",
+      body: "Underline what the problem supplies. Mark where it lives on a sketch. Ask whether changing angle changes the source. Then pick an equation that connects that source to the field or voltage you need.",
+      takeaway: "A good sketch gives you the first step before you start calculating.",
+      visual: "flow",
+    },
+  ];
+  const start = DIELECTRIC_INTRO.slice(0, -1).concat([
+    {
+      title: "Give each field a job",
+      body: "<em>E</em> tells you the push a positive test charge feels. <em>P</em> tracks the tiny charge shifts in the material. The two combine into an accounting field called <strong>electric displacement</strong>, <em>D</em>. Add up the outward flow of <em>D</em> through a closed surface to count the free charge inside.",
+      takeaway: "D = ε₀E + P. Use D to count free charge and E to describe the force.",
+      visual: "boundary",
+    },
+    DIELECTRIC_INTRO.at(-1),
+  ]);
+  const chapters = [
+    { key: "basics", name: "The basics", slides: start },
+    { key: "uniform", name: "Case 1 · External field", slides: DIELECTRIC_CASES.uniform },
+    { key: "volume", name: "Case 2 · Volume charge", slides: DIELECTRIC_CASES.volume },
+    { key: "surface", name: "Case 3 · Surface data", slides: DIELECTRIC_CASES.surface },
+    { key: "review", name: "Choose your first move", slides: review },
+  ];
+  const slides = chapters.flatMap((chapter) =>
+    chapter.slides.map((slide, offset) => ({ chapter, slide, offset, key: `${chapter.key}-${offset + 1}` })));
+  const indexByKey = new Map(slides.map((item, index) => [item.key, index]));
+  const answers = new Map();
+  const settings = new Map();
+  const diagram = read("diagram");
+  const hero = read("hero");
+  const buttons = read("options");
+  const controlArea = read("control-area");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let index = -2;
+  let heroFrame = 0;
+  let heroReveal = 1;
+  let slideAnimations = [];
+
+  const selectOptions = {
+    geometry: [["solid", "Solid sphere"], ["shell", "Hollow shell"]],
+    material: [["dielectric", "Dielectric"], ["conductor", "Conductor"], ["vacuum", "Vacuum"]],
+    source: [["uniform", "External field"], ["volume", "Charge throughout the volume"], ["surface", "Surface data"]],
+    power: [[0, "Constant density"], [1, "Density grows as r"], [2, "Density grows as r²"]],
+    mode: [[0, "Uniform · P₀"], [1, "Dipole · P₁"], [2, "Quadrupole · P₂"], ["cos2", "Mixed · cos² θ"]],
+    boundary: [["charge", "Given free surface charge"], ["voltage", "Given surface voltage"]],
+  };
+  const ranges = { permittivity: [1, 20, 1], angle: [0, 180, 1], radius: [0, 1.6, .05] };
+  const controlLabel = {
+    geometry: "Shape", material: "Material", source: "What the problem gives you",
+    permittivity: "Relative permittivity", angle: "Angle from the north pole",
+    radius: "Distance from the center", power: "Charge density profile",
+    mode: "Angular pattern", boundary: "What is prescribed at the surface",
+  };
+
+  function choose(index, focus = true) {
+    const hash = index < 0 ? "#welcome" : `#${slides[index].key}`;
+    if (location.hash !== hash) location.hash = hash;
+    openRoute(focus);
+  }
+
+  function getSettings(current) {
+    if (settings.has(current.key)) return settings.get(current.key);
+    const { slide, chapter } = current;
+    const interactive = slide.control?.kind;
+    const state = { scenario: chapter.key === "volume" ? "volume" : chapter.key === "surface" ? "surface" : "uniform", er: 4, power: 1, mode: 1, boundary: "charge", ...slide.state };
+    const view = { quantity: "E", angle: 45, radius: .65, bound: state.scenario === "uniform", free: false, ...slide.view };
+    view.showProbe = ["angle", "radius"].includes(interactive);
+    const introOptions = { selected: interactive === "material" ? (slide.visual === "materials" ? "conductor" : "dielectric") : interactive === "source" ? "uniform" : "solid", er: state.er, angle: view.angle };
+    const value = { state, view, introOptions };
+    settings.set(current.key, value);
+    return value;
+  }
+
+  function valueText(kind, value) {
+    if (kind === "permittivity") return `εᵣ = ${value}`;
+    if (kind === "angle") return `${value}°`;
+    if (kind === "radius") return `r/a = ${Number(value).toFixed(2)}`;
+    return "";
+  }
+
+  function controlValue(current, config, kind) {
+    if (["geometry", "material", "source"].includes(kind)) return config.introOptions.selected;
+    if (kind === "permittivity") return config.state.er;
+    if (kind === "radius" || kind === "angle") return config.view[kind];
+    return config.state[kind];
+  }
+
+  function changeValue(config, kind, rawValue) {
+    if (["geometry", "material", "source"].includes(kind)) config.introOptions.selected = rawValue;
+    else if (kind === "permittivity") config.introOptions.er = config.state.er = Number(rawValue);
+    else if (kind === "radius" || kind === "angle") config.introOptions[kind] = config.view[kind] = Number(rawValue);
+    else config.state[kind] = ["charge", "voltage", "cos2"].includes(rawValue) ? rawValue : Number(rawValue);
+  }
+
+  function buildControl(current, config) {
+    controlArea.replaceChildren();
+    const control = current.slide.control;
+    const kind = control?.kind;
+    const modelReadout = current.chapter.key !== "basics" && ["sim", "boundary", "shells"].includes(current.slide.visual);
+    read("interaction").hidden = !control && !modelReadout;
+    if (!control) return;
+    const label = document.createElement("label");
+    label.htmlFor = "slide-input";
+    label.textContent = control.label ?? controlLabel[kind];
+    const value = controlValue(current, config, kind);
+    let input;
+    if (ranges[kind]) {
+      input = document.createElement("input");
+      input.type = "range";
+      const [min, max, step] = ranges[kind];
+      Object.assign(input, { min, max, step });
+      const output = document.createElement("output");
+      output.htmlFor = "slide-input";
+      output.id = "control-output";
+      output.value = valueText(kind, value);
+      label.append(output);
+    } else {
+      input = document.createElement("select");
+      for (const [id, text] of selectOptions[kind]) {
+        const option = document.createElement("option");
+        option.value = id; option.textContent = text; input.append(option);
+      }
+    }
+    input.id = "slide-input";
+    input.value = value;
+    input.addEventListener("input", () => {
+      changeValue(config, kind, input.value);
+      const output = read("control-output");
+      if (output) {
+        output.value = valueText(kind, input.value);
+        input.setAttribute("aria-valuetext", output.value);
+      }
+      redraw();
+    });
+    if (ranges[kind]) input.setAttribute("aria-valuetext", valueText(kind, value));
+    controlArea.append(label, input);
+  }
+
+  function pretty(number) {
+    return String(Number((Math.abs(number) < .0005 ? 0 : number).toFixed(3))).replace("-", "−");
+  }
+
+  function describe(current, config) {
+    const { slide, chapter } = current;
+    const { state, view, introOptions } = config;
+    if (chapter.key === "basics") {
+      if (slide.control?.kind === "permittivity") return state.er === 1 ? "Vacuum has no material to polarize." : "At the same local field, higher εᵣ gives a larger polarization.";
+      if (slide.control?.kind === "angle") return view.angle === 0 ? "North pole" : view.angle === 90 ? "Equator" : view.angle === 180 ? "South pole" : "The radius stays fixed as the angle changes.";
+      if (slide.control?.kind === "material" && introOptions.selected === "vacuum") return "Vacuum has no material charges to rearrange.";
+      return "";
+    }
+    if (slide.visual === "boundary") {
+      const b = SpherePhysics.surface(state, view.angle);
+      const t = view.angle * Math.PI / 180;
+      const jump = (b.outside.Dx - b.inside.Dx) * Math.sin(t) + (b.outside.Dz - b.inside.Dz) * Math.cos(t);
+      for (const [suffix, values] of [["in", b.inside], ["out", b.outside]]) {
+        read("v-" + suffix).textContent = pretty(values.V);
+        read("en-" + suffix).textContent = pretty(values.Ex * Math.sin(t) + values.Ez * Math.cos(t));
+        read("et-" + suffix).textContent = pretty(values.Ex * Math.cos(t) - values.Ez * Math.sin(t));
+        read("dn-" + suffix).textContent = pretty(values.Dx * Math.sin(t) + values.Dz * Math.cos(t));
+      }
+      return `Outward D jump = ${pretty(jump)} · Free surface charge = ${pretty(b.sigmaFree)}`;
+    }
+    if (slide.visual === "shells") {
+      const fraction = Math.min(1, view.radius) ** (state.power + 3);
+      return `Free charge enclosed · ${Math.round(100 * fraction)}% of the sphere’s total`;
+    }
+    if (slide.visual !== "sim") return "";
+    const theta = view.angle * Math.PI / 180;
+    const x = view.radius * Math.sin(theta);
+    const z = view.radius * Math.cos(theta);
+    const value = SpherePhysics.field(state, x, z, view.radius <= 1 ? "inside" : "outside");
+    const q = view.quantity;
+    const level = q === "V" ? value.V : Math.hypot(value[q + "x"], value[q + "z"]);
+    const where = view.radius === 1 ? "Surface, inside limit" : value.inside ? "Inside" : "Outside";
+    const name = { E: "Field strength", D: "Displacement strength", P: "Polarization strength", V: "Potential" };
+    return `${where} · ${name[q]} ${pretty(level)} in model units`;
+  }
+
+  function redraw() {
+    if (index < 0) {
+      DielectricCourseVisuals.drawHero(hero, heroReveal);
+      return;
+    }
+    const current = slides[index];
+    const config = getSettings(current);
+    DielectricCourseVisuals.draw(diagram, current.slide, config.state, config.view, config.introOptions, current.chapter.key === "basics");
+    const value = describe(current, config);
+    read("value-note").textContent = value;
+    read("value-note").hidden = !value;
+    const cue = read("cue");
+    if (current.slide.voltageCue) {
+      const caption = config.state.boundary === "voltage" ? current.slide.voltageCue : current.slide.cue;
+      if (cue.textContent !== caption) cue.textContent = caption;
+    }
+    const currentCue = cue.textContent;
+    diagram.setAttribute("aria-label", value ? `${currentCue} ${value}` : currentCue);
+  }
+
+  function animateHero() {
+    if (reducedMotion.matches) return;
+    const start = performance.now();
+    heroReveal = 0;
+    function frame(now) {
+      const progress = Math.min(1, (now - start) / 950);
+      heroReveal = 1 - (1 - progress) ** 2;
+      redraw();
+      heroFrame = progress < 1 ? requestAnimationFrame(frame) : 0;
+    }
+    heroFrame = requestAnimationFrame(frame);
+  }
+
+  function animateSlide(direction) {
+    if (reducedMotion.matches) return;
+    for (const id of ["eyebrow", "slide-title", "body", "takeaway", "quiz", "figure"]) {
+      const item = read(id);
+      if (item.hidden) continue;
+      slideAnimations.push(item.animate(
+        [{ opacity: .74, transform: `translateY(${6 * direction}px)` }, { opacity: 1, transform: "none" }],
+        { duration: 200, easing: "cubic-bezier(.22,.78,.24,1)" },
+      ));
+    }
+  }
+
+  function stopMotion() {
+    cancelAnimationFrame(heroFrame);
+    heroFrame = 0;
+    heroReveal = 1;
+    for (const animation of slideAnimations) animation.cancel();
+    slideAnimations = [];
+  }
+
+  function setupQuiz(current) {
+    const { slide, key } = current;
+    const currentAnswer = answers.get(key);
+    const feedback = read("feedback");
+    read("quiz").hidden = !slide.quiz;
+    buttons.replaceChildren();
+    feedback.textContent = "";
+    delete feedback.dataset.result;
+    if (!slide.quiz) return;
+    read("quiz-prompt").textContent = slide.quiz.prompt;
+    const offset = (index * 7 + 1) % slide.quiz.options.length;
+    const choices = [...slide.quiz.options.slice(offset), ...slide.quiz.options.slice(0, offset)];
+    function showFeedback(selected) {
+      answers.set(key, selected);
+      const result = choices[selected];
+      for (const [optionIndex, button] of [...buttons.children].entries()) {
+        button.setAttribute("aria-pressed", optionIndex === selected ? "true" : "false");
+        if (optionIndex === selected) button.dataset.result = result.correct ? "correct" : "retry";
+        else delete button.dataset.result;
+      }
+      feedback.dataset.result = result.correct ? "correct" : "retry";
+      feedback.textContent = (result.correct ? "✓ " : "Try again. ") + result.feedback;
+    }
+    for (const [optionIndex, option] of choices.entries()) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "option";
+      button.setAttribute("aria-pressed", "false");
+      const letter = document.createElement("span");
+      letter.className = "letter"; letter.setAttribute("aria-hidden", "true");
+      letter.textContent = String.fromCharCode(65 + optionIndex);
+      button.append(letter, document.createTextNode(option.text));
+      button.addEventListener("click", () => showFeedback(optionIndex));
+      buttons.append(button);
+    }
+    if (currentAnswer !== undefined) showFeedback(currentAnswer);
+  }
+
+  function openRoute(focus) {
+    const target = indexByKey.get(location.hash.slice(1)) ?? -1;
+    if (target === index) return;
+    const direction = target < index ? -1 : 1;
+    stopMotion();
+    index = target;
+    const welcome = index < 0;
+    read("welcome").hidden = !welcome;
+    read("cases").hidden = !welcome;
+    read("lesson").hidden = welcome;
+    if (welcome) {
+      redraw();
+      animateHero();
+      if (focus) window.scrollTo(0, 0);
+      return;
+    }
+    const current = slides[index];
+    const { chapter, slide, offset } = current;
+    read("chapter-name").textContent = chapter.name;
+    read("eyebrow").textContent = slide.eyebrow ?? (slide.quiz ? "Stop and predict" : slide.control ? "Try it" : "");
+    read("eyebrow").hidden = !read("eyebrow").textContent;
+    read("slide-title").textContent = slide.title;
+    read("body").innerHTML = slide.body;
+    read("takeaway").hidden = !slide.takeaway;
+    read("takeaway").textContent = slide.takeaway ?? "";
+    read("progress").value = 1;
+    read("progress").max = chapter.slides.length;
+    read("progress").value = offset + 1;
+    read("progress-label").textContent = `${offset + 1} / ${chapter.slides.length} in this chapter`;
+    read("slide-count").textContent = `Slide ${index + 1} of ${slides.length}`;
+    const intro = chapter.key === "basics";
+    read("figure").dataset.visual = slide.visual;
+    read("figure").dataset.chapter = chapter.key;
+    read("boundary-readings").hidden = intro || slide.visual !== "boundary";
+    read("cue").textContent = (intro ? DielectricIntroVisuals.captions[slide.visual] : slide.cue) ??
+      ({ sim: "Arrows trace the field. Circles mark bound charge and diamonds mark free charge.", boundary: "Compare the readings just inside and just outside.", modes: "Signs show how the boundary pattern varies by angle.", flow: "Use this order on a new problem." }[slide.visual] ?? "Follow the labeled point in the diagram.");
+    read("next").replaceChildren(
+      document.createTextNode(index === slides.length - 1 ? "Finish " : offset === chapter.slides.length - 1 ? "Next chapter " : "Next "),
+      Object.assign(document.createElement("span"), { ariaHidden: "true", textContent: "→" }),
+    );
+    buildControl(current, getSettings(current));
+    setupQuiz(current);
+    redraw();
+    if (focus) {
+      window.scrollTo(0, 0);
+      read("slide-title").focus({ preventScroll: true });
+      animateSlide(direction);
+    }
+  }
+
+  function showMap() {
+    const list = read("map-list");
+    list.replaceChildren();
+    for (const chapter of chapters) {
+      const details = document.createElement("details");
+      details.open = index >= 0 && slides[index].chapter === chapter;
+      const summary = document.createElement("summary");
+      summary.textContent = `${chapter.name} · ${chapter.slides.length} slides`;
+      details.append(summary);
+      const container = document.createElement("div");
+      container.className = "map-slides";
+      for (const [offset, slide] of chapter.slides.entries()) {
+        const spot = indexByKey.get(`${chapter.key}-${offset + 1}`);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = `${offset + 1}. ${slide.title}`;
+        if (spot === index) button.setAttribute("aria-current", "step");
+        button.addEventListener("click", () => { read("map").close(); choose(spot); });
+        container.append(button);
+      }
+      details.append(container);
+      list.append(details);
+    }
+    read("map").showModal();
+  }
+
+  read("begin").addEventListener("click", () => choose(0));
+  read("choose").addEventListener("click", () => read("cases").scrollIntoView());
+  for (const button of document.querySelectorAll("[data-chapter]")) {
+    button.addEventListener("click", () => choose(indexByKey.get(`${button.dataset.chapter}-1`)));
+  }
+  read("open-map").addEventListener("click", showMap);
+  read("open-notes").addEventListener("click", () => read("notes").showModal());
+  read("previous").addEventListener("click", () => choose(index - 1));
+  read("next").addEventListener("click", () => choose(index === slides.length - 1 ? -1 : index + 1));
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) {
+      stopMotion();
+      redraw();
+    }
+  });
+  window.addEventListener("hashchange", () => openRoute(true));
+  window.addEventListener("keydown", (event) => {
+    if (index < 0 || document.querySelector("dialog[open]") || ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      if (event.key === "ArrowLeft") read("previous").click();
+      else read("next").click();
+    }
+  });
+  const watchSize = new ResizeObserver(redraw);
+  watchSize.observe(diagram);
+  watchSize.observe(hero);
+  openRoute(false);
+})();
+</script>
+</body>
+</html>

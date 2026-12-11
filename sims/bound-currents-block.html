@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bound Currents from Magnetization</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --panel:#ffffff; --ink:#22211f; --muted:#6b6a65; --line:#d9d7cf;
+    --slab:#7f77dd; --loop:#4a4946; --cur:#e0901f; --surf:#d85a30; --vol:#1d9e75; --accent:#534ab7; --m:#185fa5;
+    --good:#2e7d32;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#17171a; --panel:#212126; --ink:#ececea; --muted:#a3a29c; --line:#34343b;
+      --slab:#9b94ff; --loop:#d3d1c7; --cur:#f2b13c; --surf:#ff7a52; --vol:#3fcf9a; --accent:#a9a3ff; --m:#6fb4ff;
+      --good:#6fcf74;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1320px;margin:0 auto;padding:14px 16px 40px}
+  h1{font-size:21px;font-weight:600;margin:0 0 2px}
+  .lead{color:var(--muted);margin:0 0 10px;font-size:14px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px}
+  .left,.right{display:grid;gap:12px;align-content:start}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+  .card h2{font-size:15px;font-weight:600;margin:0 0 6px}
+  canvas{display:block;width:100%;border-radius:10px}
+  #scene{height:360px;touch-action:none}
+  #scene.rot{cursor:grab}
+  #plot{height:175px} #books{height:150px}
+  .read{font-size:13px;color:var(--muted);margin:6px 0 0;padding-left:18px;line-height:1.45}
+  .read li{margin:2px 0}
+  .now{font-size:13.5px;margin-top:8px;padding:7px 10px;border-left:3px solid var(--accent);background:var(--bg);border-radius:6px;line-height:1.45}
+  .now b{color:var(--accent)}
+  .pdesc{font-size:13.5px;line-height:1.45;margin:-2px 0 10px;padding:7px 10px;background:var(--bg);border-radius:8px}
+  .mismatch{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px;margin-top:6px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:900px){.row2{grid-template-columns:1fr}}
+  .hint{font-size:12px;color:var(--muted);margin:4px 2px 0}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:6px;align-items:center}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+  .seg{display:grid;gap:6px;margin:4px 0 10px}
+  .seg2{grid-template-columns:1fr 1fr} .seg3{grid-template-columns:repeat(3,1fr)}
+  .controls{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:14px}
+  .controls input[type=range]{width:100%;accent-color:var(--accent)}
+  .val{font-variant-numeric:tabular-nums;color:var(--muted);min-width:44px;text-align:right}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  button{font:inherit;font-size:14px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.4;cursor:default}
+  .small{font-size:13px;color:var(--muted);margin:0 0 2px}
+  .tour .stepno{font-size:12px;color:var(--accent);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+  .tour h3{font-size:17px;margin:2px 0 6px}
+  .tour .body{font-size:14.5px;line-height:1.55;min-height:178px}
+  .tour .body p{margin:0 0 7px}
+  .dots{display:flex;gap:6px;justify-content:center;margin:8px 0 2px}
+  .dots span{width:8px;height:8px;border-radius:50%;background:var(--line)}
+  .dots span.on{background:var(--accent)}
+  .check{font-size:13px;margin-top:4px}
+  .ok{color:var(--good);font-weight:600}
+  .glow{box-shadow:0 0 0 2px var(--accent)}
+  .eq{font-family:"Cambria Math","Times New Roman",serif;font-size:16px}
+  .theory p{margin:6px 0}
+  .theory table{border-collapse:collapse;font-size:14px;margin-top:6px}
+  .theory td{padding:3px 10px 3px 0;vertical-align:top}
+  footer{color:var(--muted);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Where bound currents come from</h1>
+  <p class="lead">A magnet is made of tiny current loops. Follow the tour to see how they add up to a current around the outside, and sometimes through the inside.</p>
+
+  <div class="grid">
+    <div class="left">
+      <div class="card">
+        <canvas id="scene"></canvas>
+        <div class="legend">
+          <span><span class="sw" style="background:var(--slab);opacity:.45"></span>magnetization M (darker = stronger)</span>
+          <span><span class="sw" style="background:var(--loop)"></span>tiny loop</span>
+          <span><span class="sw" style="background:var(--m)"></span>dipole m / M</span>
+          <span><span class="sw" style="background:var(--surf)"></span>surface current K<sub>b</sub></span>
+          <span><span class="sw" style="background:var(--vol)"></span>volume current J<sub>b</sub></span>
+          <span id="viewhint" style="margin-left:auto"></span>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="card" id="plotcard">
+          <h2>Graph 1: how M changes → where J<sub>b</sub> shows up</h2>
+          <canvas id="plot"></canvas>
+          <ul class="read">
+            <li><b>Top (purple):</b> how strong M is at each spot, from the left edge of the block to the right edge. Each bar is one column of loops.</li>
+            <li><b>Bottom (green bars):</b> the current left over inside the block, at each boundary between two neighboring loops. Above the line = flowing +y (front → back), below = −y.</li>
+            <li><b>Dashed line:</b> the formula J<sub>b</sub> = −dM/dx. The bars land on it, so the inside current really is the slope of M.</li>
+          </ul>
+          <div class="now" id="plotnow"></div>
+        </div>
+        <div class="card" id="bookcard">
+          <h2>Graph 2: adding up all the current</h2>
+          <canvas id="books"></canvas>
+          <ul class="read">
+            <li>Imagine cutting across the block and counting all the current that flows through the cut, part by part.</li>
+            <li>Bars to the <b>right</b> of the center line flow +y (front → back), bars to the <b>left</b> flow −y.</li>
+            <li>The total is always 0: every tiny loop sends current one way and brings it back.</li>
+          </ul>
+          <div class="now" id="bcheck"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="card tour">
+        <div class="stepno" id="stepno"></div>
+        <h3 id="steptitle"></h3>
+        <div class="body" id="stepbody"></div>
+        <div class="mismatch" id="mismatch" style="display:none"></div>
+        <div class="dots" id="dots"></div>
+        <div class="btns"><button id="bBack">◀ Back</button><button class="primary" id="bNext">Next ▶</button></div>
+      </div>
+      <div class="card">
+        <h2>Explore</h2>
+        <div class="seg seg2"><button id="v2" >2D (top view)</button><button id="v3" class="on">3D block</button></div>
+        <p class="small">How M varies from left to right</p>
+        <div class="seg seg3"><button id="pU" class="on">Uniform</button><button id="pR">Ramp →</button><button id="pB">Bump</button></div>
+        <div class="pdesc" id="pdesc"></div>
+        <div class="controls">
+          <label for="sN">Loops across</label><input id="sN" type="range" min="3" max="12" step="1" value="5"><span class="val" id="vN"></span>
+        </div>
+        <div class="btns">
+          <button id="bCombine">Combine loops ▶</button>
+          <button id="bFlip">Flip M</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card theory" style="margin-top:12px">
+    <h2>The physics</h2>
+    <p>Magnetization M is magnetic dipole moment per unit volume. A tiny cell of area a² and thickness t has dipole moment m = M a² t, which is the same as a loop of current I = M t around its edge (counterclockwise seen from above when M points up).</p>
+    <p>Neighboring loops share an edge, and their currents run opposite ways along it, leaving I<sub>left</sub> − I<sub>right</sub>. Shrinking the cells turns that leftover into a current density:</p>
+    <p class="eq">J<sub>b</sub> = ∇ × M &nbsp;&nbsp;(here M = M(x) ẑ, so J<sub>b</sub> = −(dM/dx) ŷ)</p>
+    <p>On the outer surface nothing cancels, so the loops leave a surface current:</p>
+    <p class="eq">K<sub>b</sub> = M × n̂ &nbsp;&nbsp;(n̂ points out of the material)</p>
+    <table>
+      <tr><td><b>Checks built in</b></td><td></td></tr>
+      <tr><td>Uniform M</td><td>Every inside edge cancels exactly, so J<sub>b</sub> = 0. Current flows only around the four side faces, like a solenoid. The top and bottom faces carry none, because there n̂ is parallel to M, so M × n̂ = 0.</td></tr>
+      <tr><td>Slope</td><td>The leftover current between loops matches −dM/dx, and the match improves as the loops get smaller.</td></tr>
+      <tr><td>Zero net current</td><td>Left side + inside + right side always adds to exactly 0. Loops only circulate.</td></tr>
+      <tr><td>Flip M</td><td>Every loop and every bound current reverses.</td></tr>
+      <tr><td>Electric twin</td><td>Polarization works the same way: σ<sub>b</sub> = P · n̂ and ρ<sub>b</sub> = −∇ · P.</td></tr>
+    </table>
+    <p class="small">Model: block 10 cm wide, M = M(x) ẑ with M₀ = 40 kA/m, layer thickness t = 1 cm, no variation in y or z.</p>
+  </div>
+
+  <footer>PY 405 extra credit · Evelyn DiNovi-McDonald · built with Claude (Anthropic) · physics checked against Griffiths §6.2 and Homework 9, Problem 4.</footer>
+</div>
+
+<script>
+(() => {
+  const COMBINE_SECONDS = 4;                      // how long the loops take to merge (step 3)
+  const W = 0.10, T = 0.01, M0 = 40;               // block width (m), layer thickness (m), kA/m
+  const S = { view:'3D', profile:'U', N:5, sign:1, c:0, cTarget:0, phase:0, single:false,
+              yaw:-0.55, pitch:0.5, step:1, autoRot:true };
+  const $ = id => document.getElementById(id);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  // ---------- physics ----------
+  function Mof(x){ const u=x/W;
+    if (S.profile==='U') return M0;
+    if (S.profile==='R') return M0*(0.2+0.8*u);
+    return M0*(0.25+0.75*Math.exp(-(((u-0.5)/0.18)**2))); }
+  function dMdx(x){ const u=x/W;
+    if (S.profile==='U') return 0;
+    if (S.profile==='R') return M0*0.8/W;
+    const g=Math.exp(-(((u-0.5)/0.18)**2)); return M0*0.75*g*(-2*(u-0.5)/(0.18*0.18))/W; }
+  function loopI(N){ const a=W/N, I=[]; for (let i=0;i<N;i++) I.push(S.sign*Mof((i+0.5)*a)*1000*T); return I; }
+  function edgeI(I){ const N=I.length, E=[-I[0]]; for (let k=1;k<N;k++) E.push(I[k-1]-I[k]); E.push(I[N-1]); return E; }
+
+  // ---------- tour ----------
+  const STEPS = [
+    {t:'One atom acts like a tiny current loop',
+     b:`<p>Electrons moving inside an atom act like a tiny loop of current.</p>
+        <p>A current loop is a magnetic dipole. Its moment <b>m</b> follows the right-hand rule: curl your fingers along the current, and your thumb points along m.</p>
+        <p>This loop runs counterclockwise seen from above, so m points <b>up</b>.</p>`,
+     set:{profile:'U', cTarget:0, single:true}},
+    {t:'A magnet = many loops lined up',
+     b:`<p>In a magnetized material, all the tiny loops line up the same way.</p>
+        <p><b>Magnetization M</b> is the total dipole moment per unit volume. Each cell here is one loop carrying current I = M t.</p>
+        <p>M is uniform for now, so every loop is identical. In 3D you can see them stacked in layers.</p>`,
+     set:{profile:'U', cTarget:0, single:false}},
+    {t:'Inside, neighbors cancel',
+     b:`<p>Look at an edge shared by two loops. Their currents run in <b>opposite directions</b> there, so with identical loops they cancel exactly: no current inside, <b>J<sub>b</sub> = 0</b>.</p>
+        <p>On the four side faces nothing cancels, so current flows around the outside: <b>K<sub>b</sub> = M × n̂</b>. The top and bottom carry none, because n̂ is parallel to M there.</p>
+        <p>The block acts just like a solenoid. Rotate it in 3D to see the windings.</p>`,
+     set:{profile:'U', cTarget:1, single:false}},
+    {t:'Uneven M leaves current inside',
+     b:`<p>Now M grows from left to right, so each loop is a little stronger than its left neighbor.</p>
+        <p>On every shared edge, the stronger loop wins a little. That leftover is the <b>volume current</b>, running straight <b>through the inside</b> of the block (green), in the −y direction:</p>
+        <p><b>J<sub>b</sub> = ∇ × M = −(dM/dx) ŷ</b></p>
+        <p>In Graph 1, the green bars are all the same size because a ramp has the same slope everywhere.</p>`,
+     set:{profile:'R', cTarget:1, single:false}},
+    {t:'Check: J_b is the slope, and it all adds to zero',
+     b:`<p>With a bump in M, the inside current points one way where M rises and the other way where it falls. It's zero at the peak, where M is momentarily flat (Graph 1).</p>
+        <p>The loops only circulate, so the <b>net</b> bound current is zero: left side + inside + right side = 0 (Graph 2).</p>
+        <p>Now explore: try the three M patterns, Flip M, more loops, and 2D vs 3D. The notes under Explore and under each graph update as you go.</p>`,
+     set:{profile:'B', cTarget:1, single:false}},
+  ];
+  const PNAME={U:'Uniform',R:'Ramp',B:'Bump'};
+  const PDESC={
+    U:'<b>Uniform:</b> every part of the block is magnetized the same amount, like an ordinary bar magnet. Neighboring loops are identical and cancel, so current only flows around the outside.',
+    R:'<b>Ramp:</b> M gets steadily stronger from left to right. Each loop is a little stronger than the one to its left, so the same small leftover current shows up at every boundary inside.',
+    B:'<b>Bump:</b> M is strongest in the middle and weak at both edges. It rises on the left half and falls on the right half, so the inside current flows one way on the left and the opposite way on the right.'};
+  const _html={}; function setHTML(id,h){ if (_html[id]!==h){ _html[id]=h; $(id).innerHTML=h; } }
+  function updateTexts(){
+    const up='+y (above the line)', dn='−y (below the line)', pos=S.sign>0;
+    setHTML('pdesc', PDESC[S.profile] + (pos?'':' <i>M is flipped (points down), so every current reverses.</i>'));
+    const flipNote = pos ? '' : ' (M is flipped, so the directions are reversed.)';
+    setHTML('plotnow', '<b>Right now:</b> ' + ({
+      U:'M is flat, so its slope is zero. No green bars: J<sub>b</sub> = 0 everywhere inside.',
+      R:`M rises in a straight line, so the slope is the same everywhere. Every green bar is the same size, all pointing ${pos?dn:up}.`,
+      B:`M rises, peaks, then falls. Where it rises (left half) the bars point ${pos?dn:up}; where it falls (right half) they point ${pos?up:dn}. At the peak the slope is zero, so there is almost no current there.`
+    })[S.profile] + flipNote);
+    const I=loopI(S.N), E=edgeI(I), tot=E.reduce((a,b)=>a+b,0);
+    setHTML('bcheck', '<b>Right now:</b> ' + ({
+      U:'the left and right faces carry equal and opposite current, and nothing flows inside.',
+      R:'M is stronger at the right edge, so the right face carries more current than the left. The inside current makes up the difference.',
+      B:'M is the same at both edges, so the two faces carry equal and opposite current. The inside current flows one way on the left half and the other way on the right half, so it adds to zero by itself.'
+    })[S.profile] + ` Total = <span class="ok">${(Math.abs(tot)<1e-9?0:tot).toFixed(1)} A ✓</span>`);
+    const st=STEPS[S.step-1], want=st.set.profile;
+    $('mismatch').style.display = (S.step>=4 && want!==S.profile) ? '' : 'none';
+    setHTML('mismatch', `You switched to <b>${PNAME[S.profile]}</b>, so the picture won't match this step exactly. The notes under Explore and the graphs describe what you're seeing now.`);
+  }
+  function setProfileButtons(){ ['U','R','B'].forEach(k => $('p'+k).classList.toggle('on', S.profile===k)); }
+  function setCombineBtn(){ $('bCombine').textContent = S.cTarget ? '◀ Separate loops' : 'Combine loops ▶'; $('bCombine').classList.toggle('on', !!S.cTarget); }
+  function showStep(n){
+    S.step = n; const st = STEPS[n-1];
+    Object.assign(S, st.set); if (st.set.cTarget===0) S.c = Math.min(S.c, 1);
+    setProfileButtons(); setCombineBtn();
+    $('stepno').textContent = `Step ${n} of ${STEPS.length}`;
+    $('steptitle').innerHTML = st.t.replace('J_b','J<sub>b</sub>');
+    $('stepbody').innerHTML = st.b;
+    $('dots').innerHTML = STEPS.map((_,i)=>`<span class="${i===n-1?'on':''}"></span>`).join('');
+    $('bBack').disabled = n===1; $('bNext').disabled = n===STEPS.length;
+    $('bookcard').classList.toggle('glow', n===5); $('plotcard').classList.toggle('glow', n>=4);
+  }
+  $('bBack').onclick = () => showStep(Math.max(1, S.step-1));
+  $('bNext').onclick = () => showStep(Math.min(STEPS.length, S.step+1));
+
+  // ---------- explore controls ----------
+  $('v2').onclick = () => { S.view='2D'; $('v2').classList.add('on'); $('v3').classList.remove('on'); };
+  $('v3').onclick = () => { S.view='3D'; $('v3').classList.add('on'); $('v2').classList.remove('on'); };
+  ['U','R','B'].forEach(k => $('p'+k).onclick = () => { S.profile=k; S.single=false; setProfileButtons(); });
+  const sN=$('sN'); const upd=()=>{ S.N=+sN.value; $('vN').textContent=S.N; }; sN.oninput=upd; upd();
+  $('bCombine').onclick = () => { S.cTarget = S.cTarget?0:1; S.single=false; setCombineBtn(); };
+  $('bFlip').onclick = () => { S.sign *= -1; $('bFlip').classList.toggle('on', S.sign<0); };
+
+  // ---------- canvas helpers ----------
+  const scene=$('scene'), plot=$('plot'), books=$('books');
+  function fit(c){ const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1;
+    c.width=Math.round(r.width*d); c.height=Math.round(r.height*d);
+    const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); return g; }
+  let g, gp, gb; function resize(){ g=fit(scene); gp=fit(plot); gb=fit(books); }
+  window.addEventListener('resize', resize); resize();
+
+  function arrow(c,x1,y1,x2,y2,col,w=2.5,head=9){
+    const a=Math.atan2(y2-y1,x2-x1), L=Math.hypot(x2-x1,y2-y1); if (L<2) return;
+    c.strokeStyle=col; c.fillStyle=col; c.lineWidth=w; c.lineCap='round';
+    c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2-Math.cos(a)*head*0.6, y2-Math.sin(a)*head*0.6); c.stroke();
+    c.beginPath(); c.moveTo(x2,y2); c.lineTo(x2-head*Math.cos(a-0.45),y2-head*Math.sin(a-0.45));
+    c.lineTo(x2-head*Math.cos(a+0.45),y2-head*Math.sin(a+0.45)); c.closePath(); c.fill(); }
+  function label(c,t,x,y,col,font,align){ c.font=font||'600 12px system-ui'; const w=c.measureText(t).width;
+    const x0 = align==='center'?x-w/2:align==='right'?x-w:x;
+    c.fillStyle=css('--panel'); c.globalAlpha=.9; c.beginPath();
+    (c.roundRect?c.roundRect(x0-4,y-12,w+8,17,5):c.rect(x0-4,y-12,w+8,17)); c.fill(); c.globalAlpha=1;
+    c.fillStyle=col; c.fillText(t,x0,y); }
+  function dotsAlong(c, pts, I, Imax, col, r=2.3){   // pts: screen polyline, moves forward if I>0
+    if (Math.abs(I)<1e-9) return;
+    const segL=[]; let P=0; for (let k=0;k<pts.length-1;k++){ const L=Math.hypot(pts[k+1][0]-pts[k][0],pts[k+1][1]-pts[k][1]); segL.push(L); P+=L; }
+    if (P<4) return; const sp=14, n=Math.max(1,Math.floor(P/sp));
+    const off=((S.phase*Math.sign(I)*(0.3+0.7*Math.min(1,Math.abs(I)/Imax)))%sp+sp)%sp;
+    c.fillStyle=col;
+    for (let q=0;q<n;q++){ let s=(q*sp+off)%P, k=0; while (k<segL.length-1 && s>segL[k]){ s-=segL[k]; k++; }
+      const f=segL[k]?s/segL[k]:0, x=pts[k][0]+(pts[k+1][0]-pts[k][0])*f, y=pts[k][1]+(pts[k+1][1]-pts[k][1])*f;
+      c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }
+  }
+
+  // ======================= 2D TOP VIEW =======================
+  function draw2D(){
+    const c=g, Wc=scene.clientWidth, Hc=scene.clientHeight, N=S.N, Ny=Math.max(1,Math.round(N/2));
+    const a=Math.min((Wc-170)/N,(Hc-80)/Ny), w=a*N, h=a*Ny, x0=(Wc-w)/2, y0=(Hc-h)/2+6;
+    const I=loopI(N), E=edgeI(I), Imax=Math.max(...I.map(Math.abs),1e-9);
+    const col={ink:css('--ink'),muted:css('--muted'),slab:css('--slab'),loop:css('--loop'),cur:css('--cur'),surf:css('--surf'),vol:css('--vol'),m:css('--m'),panel:css('--panel')};
+    for (let i=0;i<N;i++){ c.fillStyle=col.slab; c.globalAlpha=(S.single?0.04:0.08)+0.3*Math.abs(I[i])/Imax; c.fillRect(x0+i*a,y0,a+0.5,h); }
+    c.globalAlpha=1; c.strokeStyle=col.muted; c.lineWidth=1; c.strokeRect(x0,y0,w,h);
+    const cc=S.c, inset=Math.max(0,0.2*(1-2*cc)), loopA=cc<0.5?1:Math.max(0,2-2*cc), netA=cc<0.5?0:(2*cc-1), ccw=S.sign>0;
+    if (loopA>0){
+      for (let i=0;i<N;i++) for (let j=0;j<Ny;j++){
+        if (S.single && !(i===Math.floor(N/2) && j===Math.floor(Ny/2))) continue;
+        const x=x0+i*a, y=y0+j*a, p=inset*a, s=a-2*p;
+        c.globalAlpha=loopA*(0.4+0.6*Math.abs(I[i])/Imax); c.strokeStyle=col.loop; c.lineWidth=Math.max(1.2,a/26);
+        c.beginPath(); (c.roundRect?c.roundRect(x+p,y+p,s,s,Math.min(8,s/5)):c.rect(x+p,y+p,s,s)); c.stroke();
+        // CCW on screen (screen y down): bottom-right → top-right → top-left → bottom-left
+        let pts=[[x+p+s,y+p+s],[x+p+s,y+p],[x+p,y+p],[x+p,y+p+s],[x+p+s,y+p+s]];
+        if (!ccw) pts=pts.slice().reverse();
+        dotsAlong(c, pts, 1, 1, col.cur);
+        // m symbol
+        if (a>34){ const cx=x+a/2, cy=y+a/2, r=Math.min(9,a/7); c.strokeStyle=col.m; c.fillStyle=col.m; c.lineWidth=1.6;
+          c.beginPath(); c.arc(cx,cy,r,0,7); c.stroke();
+          if (ccw){ c.beginPath(); c.arc(cx,cy,r*0.3,0,7); c.fill(); }
+          else { const k=r*0.6; c.beginPath(); c.moveTo(cx-k,cy-k); c.lineTo(cx+k,cy+k); c.moveTo(cx+k,cy-k); c.lineTo(cx-k,cy+k); c.stroke(); } }
+        c.globalAlpha=1;
+      }
+      if (S.single){ const i=Math.floor(N/2), j=Math.floor(Ny/2);
+        label(c,'m points '+(ccw?'out of the screen ⊙':'into the screen ⊗'), x0+i*a+a/2, y0+j*a+a+20, col.m, '600 12px system-ui','center'); }
+    }
+    if (netA>0){
+      const Emax=Math.max(...E.map(Math.abs),1e-9); c.globalAlpha=netA; c.lineCap='butt';
+      for (let k=0;k<=N;k++){ const x=x0+k*a, val=E[k], surf=(k===0||k===N);
+        if (Math.abs(val)<1e-6*Imax){ c.strokeStyle=col.muted; c.setLineDash([3,4]); c.lineWidth=1; c.beginPath(); c.moveTo(x,y0); c.lineTo(x,y0+h); c.stroke(); c.setLineDash([]); continue; }
+        const cl=surf?col.surf:col.vol; c.strokeStyle=cl; c.lineWidth=(surf?1.5:3)+5*Math.abs(val)/Emax;
+        c.lineCap='butt'; c.beginPath(); c.moveTo(x,y0); c.lineTo(x,y0+h); c.stroke();
+        dotsAlong(c,[[x,y0+h],[x,y0]],val,Emax,col.panel);
+        const ym=y0+h/2, up=val>0, xo=surf?(k===0?x-16:x+16):x;
+        if (surf) arrow(c,xo,ym+(up?14:-14),xo,ym+(up?-14:14),cl,3,12);
+        else { const L=26; arrow(c,xo,ym+(up?L:-L),xo,ym+(up?-L-3:L+3),col.panel,11,28); arrow(c,xo,ym+(up?L:-L),xo,ym+(up?-L:L),cl,6,22); } }
+      for (let i=0;i<N;i++){ const x1=x0+i*a, x2=x1+a; c.lineCap='butt'; c.strokeStyle=col.surf; c.lineWidth=1.5+5*Math.abs(I[i])/Emax;
+        c.beginPath(); c.moveTo(x1,y0); c.lineTo(x2,y0); c.moveTo(x1,y0+h); c.lineTo(x2,y0+h); c.stroke();
+        dotsAlong(c,[[x2,y0],[x1,y0]],I[i],Emax,col.panel); dotsAlong(c,[[x1,y0+h],[x2,y0+h]],I[i],Emax,col.panel); }
+      c.strokeStyle=col.muted; c.setLineDash([3,4]); c.lineWidth=1;
+      for (let j=1;j<Ny;j++){ const y=y0+j*a; c.beginPath(); c.moveTo(x0,y); c.lineTo(x0+w,y); c.stroke(); }
+      c.setLineDash([]); c.globalAlpha=1;
+      label(c,'K_b',x0-28,y0+h/2+4,col.surf,'600 12px system-ui','right'); label(c,'K_b',x0+w+28,y0+h/2+4,col.surf);
+      label(c, S.profile==='U'?'inside: all cancelled (J_b = 0)':'J_b: leftover current inside', x0+w/2, y0+h+24, S.profile==='U'?col.muted:col.vol, '600 12px system-ui','center');
+    }
+    label(c,'Top view: looking straight down at the block. M points '+(ccw?'out of the screen ⊙':'into the screen ⊗'),12,18,col.ink,'13px system-ui');
+    // axes
+    const ax=Wc-70, ay=Hc-16; arrow(c,ax,ay,ax+28,ay,col.muted,1.5,7); arrow(c,ax,ay,ax,ay-28,col.muted,1.5,7);
+    c.fillStyle=col.muted; c.font='12px system-ui'; c.fillText('x',ax+32,ay+4); c.fillText('y',ax-4,ay-32);
+  }
+
+  // ======================= 3D BLOCK =======================
+  const W3=1.6, D3=0.8, H3=0.55;
+  function rawProj(x,y,z){ const cy=Math.cos(S.yaw), sy=Math.sin(S.yaw), cp=Math.cos(S.pitch), sp=Math.sin(S.pitch);
+    const px=x-W3/2, py=y-D3/2, pz=z-H3/2, x1=px*cy-py*sy, y1=px*sy+py*cy, up=y1*sp+pz*cp, depth=y1*cp-pz*sp, s=5/(5+depth);
+    return [s*x1, -s*up, depth]; }
+  function makeProj(update){
+    const Wc=scene.clientWidth, Hc=scene.clientHeight;
+    if (update){   // auto-fit: keep the whole block (and the M arrow) on screen at any angle
+      const pts=[]; for (const x of [-0.12,W3]) for (const y of [0,D3]) for (const z of [0,H3+0.12]) pts.push(rawProj(x,y,z));
+      const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]), bw=Math.max(...xs)-Math.min(...xs), bh=Math.max(...ys)-Math.min(...ys);
+      const K=Math.min((Wc-170)/bw,(Hc-96)/bh), cx=(Math.max(...xs)+Math.min(...xs))/2, cy=(Math.max(...ys)+Math.min(...ys))/2;
+      if (!S.fit) S.fit={K,cx,cy}; else { const a=0.25; S.fit.K+=(K-S.fit.K)*a; S.fit.cx+=(cx-S.fit.cx)*a; S.fit.cy+=(cy-S.fit.cy)*a; }
+    }
+    const F=S.fit, CX=Wc/2, CY=Hc/2+8;
+    return (x,y,z) => { const r=rawProj(x,y,z); return [CX+F.K*(r[0]-F.cx), CY+F.K*(r[1]-F.cy), r[2]]; };
+  }
+  function draw3D(){
+    g.lineCap='butt';
+    const c=g, Wc=scene.clientWidth, Hc=scene.clientHeight, P=makeProj(true);
+    const N=Math.min(S.N,8), Ny=Math.max(1,Math.round(N*D3/W3)), NL=2;
+    const I=loopI(N), E=edgeI(I), Imax=Math.max(...I.map(Math.abs),1e-9), Emax=Math.max(...E.map(Math.abs),1e-9);
+    const col={ink:css('--ink'),muted:css('--muted'),slab:css('--slab'),loop:css('--loop'),cur:css('--cur'),surf:css('--surf'),vol:css('--vol'),m:css('--m'),panel:css('--panel')};
+    const ax=W3/N, ay=D3/Ny, ccw=S.sign>0;
+    const cc=S.c, inset=Math.max(0,0.18*(1-2*cc)), loopA=cc<0.5?1:Math.max(0,2-2*cc), netA=cc<0.5?0:(2*cc-1);
+    const proj=pts=>pts.map(p=>P(...p));
+    const poly=(pts,fill,alpha,stroke,lw,dash)=>{ const q=proj(pts); c.beginPath(); q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.closePath();
+      if (fill){ c.globalAlpha=alpha; c.fillStyle=fill; c.fill(); c.globalAlpha=1; }
+      if (stroke){ c.strokeStyle=stroke; c.lineWidth=lw||1; if (dash) c.setLineDash(dash); c.stroke(); c.setLineDash([]); } };
+    // faces with outward normals
+    const faces=[
+      {pts:[[0,0,0],[W3,0,0],[W3,0,H3],[0,0,H3]], n:[0,-1,0]}, {pts:[[0,D3,0],[W3,D3,0],[W3,D3,H3],[0,D3,H3]], n:[0,1,0]},
+      {pts:[[0,0,0],[0,D3,0],[0,D3,H3],[0,0,H3]], n:[-1,0,0]}, {pts:[[W3,0,0],[W3,D3,0],[W3,D3,H3],[W3,0,H3]], n:[1,0,0]},
+      {pts:[[0,0,0],[W3,0,0],[W3,D3,0],[0,D3,0]], n:[0,0,-1]}, {pts:[[0,0,H3],[W3,0,H3],[W3,D3,H3],[0,D3,H3]], n:[0,0,1],top:true}];
+    faces.forEach(f=>{ const cen=f.pts.reduce((s,p)=>[s[0]+p[0]/4,s[1]+p[1]/4,s[2]+p[2]/4],[0,0,0]);
+      f.front = P(cen[0]+f.n[0]*0.3,cen[1]+f.n[1]*0.3,cen[2]+f.n[2]*0.3)[2] < P(...cen)[2]; });
+    // back faces
+    faces.filter(f=>!f.front).forEach(f=>poly(f.pts,col.slab,0.06,col.muted,1,[4,4]));
+    if (netA>0) for (let k=1;k<N;k++){ const val=E[k]; if (Math.abs(val)<1e-6*Imax) continue;
+      c.globalAlpha=1; poly([[k*ax,0,0],[k*ax,D3,0],[k*ax,D3,H3],[k*ax,0,H3]], col.vol, netA*(0.08+0.22*Math.abs(val)/Emax));
+      c.globalAlpha=netA*0.7; poly([[k*ax,0,0],[k*ax,D3,0],[k*ax,D3,H3],[k*ax,0,H3]], null, 0, col.vol, 1.2); c.globalAlpha=1; }
+    // collect items with depth
+    const items=[];
+    const add=(d,fn)=>items.push({d,fn});
+    if (loopA>0){
+      const cells=[];
+      if (S.single) cells.push({i:0, x1:W3/2-0.3, x2:W3/2+0.3, y1:D3/2-0.22, y2:D3/2+0.22, z:H3*0.45});
+      else for (let i=0;i<N;i++) for (let j=0;j<Ny;j++) for (let l=0;l<NL;l++)
+        cells.push({i, x1:i*ax+inset*ax, x2:(i+1)*ax-inset*ax, y1:j*ay+inset*ay, y2:(j+1)*ay-inset*ay, z:(l+0.5)*H3/NL});
+      for (const cl of cells){
+        const {i,x1,x2,y1,y2,z}=cl;
+        let pts=[[x1,y1,z],[x2,y1,z],[x2,y2,z],[x1,y2,z],[x1,y1,z]]; if (!ccw) pts=pts.slice().reverse();
+        const cen=[(x1+x2)/2,(y1+y2)/2,z], d=P(...cen)[2];
+        add(d, ()=>{ const q=proj(pts); c.globalAlpha=loopA*(0.45+0.55*Math.abs(I[i])/Imax);
+          c.strokeStyle=col.loop; c.lineWidth=S.single?3:1.8; c.beginPath(); q.forEach((p,k)=>k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.stroke();
+          dotsAlong(c, q.map(p=>[p[0],p[1]]), 1, 1, col.cur, S.single?3.2:2.2);
+          // m arrow (up if ccw)
+          const mlen = (S.single?0.42:0.16)*Math.sign(S.sign)*(0.5+0.5*Math.abs(I[i])/Imax);
+          const a0=P(cen[0],cen[1],z), a1=P(cen[0],cen[1],z+mlen);
+          arrow(c,a0[0],a0[1],a1[0],a1[1],col.m,S.single?3:2,S.single?11:7);
+          if (S.single){ label(c,'m',a1[0]+8,a1[1]+4,col.m,'700 14px system-ui');
+            const lp=P(x2,(y1+y2)/2,z); label(c,'current I (orange dots)',lp[0]+12,lp[1]+4,col.cur,'600 12px system-ui'); }
+          c.globalAlpha=1; });
+      }
+    }
+    if (netA>0){
+      const heights=[0.25,0.5,0.75].map(f=>f*H3);
+      heights.forEach((z,hi)=>{
+        // front face y=0: +x (for ccw), per cell with I[i]
+        for (let i=0;i<N;i++){ const pf=[[i*ax,0,z],[(i+1)*ax,0,z]], pb=[[(i+1)*ax,D3,z],[i*ax,D3,z]];
+          [[pf,I[i],faces[0].front],[pb,I[i],faces[1].front]].forEach(([pp,val,fr])=>{ const d=P((pp[0][0]+pp[1][0])/2,pp[0][1],z)[2];
+            add(d-0.001, ()=>{ const q=proj(pp); c.globalAlpha=netA*(fr?1:0.3); c.strokeStyle=col.surf; c.lineWidth=(fr?1.5:1)+(fr?4:2)*Math.abs(val)/Emax;
+              c.beginPath(); c.moveTo(q[0][0],q[0][1]); c.lineTo(q[1][0],q[1][1]); c.stroke();
+              if (fr) dotsAlong(c,q.map(p=>[p[0],p[1]]),val,Emax,col.panel,2); c.globalAlpha=1; }); }); }
+        // right face x=W: +y with I[N-1]; left face x=0: -y with I[0]
+        [[[W3,0,z],[W3,D3,z],I[N-1],faces[3].front],[[0,D3,z],[0,0,z],I[0],faces[2].front]].forEach(([p1,p2,val,fr])=>{
+          const d=P(p1[0],D3/2,z)[2];
+          add(d-0.001, ()=>{ const q=proj([p1,p2]); c.globalAlpha=netA*(fr?1:0.3); c.strokeStyle=col.surf; c.lineWidth=(fr?1.5:1)+(fr?4:2)*Math.abs(val)/Emax;
+            c.beginPath(); c.moveTo(q[0][0],q[0][1]); c.lineTo(q[1][0],q[1][1]); c.stroke();
+            if (fr) dotsAlong(c,q.map(p=>[p[0],p[1]]),val,Emax,col.panel,2);
+            if (hi===1 && fr){ const mx=(q[0][0]+q[1][0])/2, my=(q[0][1]+q[1][1])/2, dx=(q[1][0]-q[0][0]), dy=(q[1][1]-q[0][1]), L=Math.hypot(dx,dy)||1, sg=Math.sign(val);
+              arrow(c, mx-sg*dx/L*12, my-sg*dy/L*12, mx+sg*dx/L*12, my+sg*dy/L*12, col.surf, 2.5, 10); }
+            c.globalAlpha=1; }); });
+      });
+    }
+    items.sort((A,B)=>B.d-A.d).forEach(it=>it.fn());
+    // front faces, top face shaded by M
+    faces.filter(f=>f.front).forEach(f=>{
+      if (f.top){ for (let i=0;i<N;i++) poly([[i*ax,0,H3],[(i+1)*ax,0,H3],[(i+1)*ax,D3,H3],[i*ax,D3,H3]],col.slab,(S.single?0.03:0.05)+0.22*Math.abs(I[i])/Imax);
+        poly(f.pts,null,0,col.muted,1.2); }
+      else poly(f.pts,col.slab,0.05,col.muted,1.2); });
+    // J_b: one bold arrow in the middle of each green sheet
+    if (netA>0) for (let k=1;k<N;k++){ const val=E[k]; if (Math.abs(val)<1e-6*Imax) continue;
+      const f=Math.abs(val)/Emax, sg=Math.sign(val), Ly=D3*(0.3+0.25*f), zm=H3/2;
+      const yc=D3/2, a0=P(k*ax,yc-sg*Ly/2,zm), a1=P(k*ax,yc+sg*Ly/2,zm);
+      if (Math.hypot(a1[0]-a0[0],a1[1]-a0[1])<14) continue;
+      c.globalAlpha=netA; const w=3+4*f, hd=13+6*f;
+      arrow(c,a0[0],a0[1],a1[0],a1[1],col.panel,w+5,hd+6);
+      arrow(c,a0[0],a0[1],a1[0],a1[1],col.vol,w,hd);
+      c.globalAlpha=1; }
+    // big M arrow beside the block
+    if (!S.single){ const zA=S.sign>0?0.05:0.5, zB=S.sign>0?0.45:0.1, mb0=P(-0.18,0,zA), mb1=P(-0.18,0,zB);
+      arrow(c, mb0[0],mb0[1],mb1[0],mb1[1], col.m, 4, 13); label(c,'M',mb1[0]-6,S.sign>0?mb1[1]-8:mb1[1]+20,col.m,'700 14px system-ui'); }
+    // labels
+    if (netA>0.5){ const tps=[[0,0,H3],[W3,0,H3],[W3,D3,H3],[0,D3,H3]].map(q=>P(...q)), tx=tps.reduce((a,q)=>a+q[0],0)/4, ty=Math.min(...tps.map(q=>q[1]));
+      label(c,'top & bottom faces: no current (n̂ ∥ M)',tx,ty-12,col.muted,'12px system-ui','center');
+      const bp=P(W3/2,0,0);
+      if (S.profile!=='U') label(c,'green: J_b flowing through the inside',bp[0],bp[1]+30,col.vol,'600 12px system-ui','center');
+      else label(c,'inside: everything cancels (J_b = 0)',bp[0],bp[1]+30,col.muted,'600 12px system-ui','center'); }
+    label(c, cc<0.5 ? (S.single?'One tiny current loop and its dipole moment m':'Tiny loops stacked in layers inside the block') : 'After combining: only the uncancelled current is left', 12, 18, col.ink, '13px system-ui');
+    // axis triad
+    const o=[Wc-60,Hc-34], base=rawProj(0,0,0);
+    [['x',[0.3,0,0]],['y',[0,0.3,0]],['z',[0,0,0.3]]].forEach(([n,v])=>{ const t=rawProj(...v);
+      const dx=(t[0]-base[0])*90, dy=(t[1]-base[1])*90; arrow(c,o[0],o[1],o[0]+dx,o[1]+dy,col.muted,1.5,7);
+      c.fillStyle=col.muted; c.font='12px system-ui'; c.fillText(n,o[0]+dx*1.15-3,o[1]+dy*1.15+4); });
+  }
+
+  // 3D rotation by dragging
+  let drag=null;
+  scene.addEventListener('pointerdown',e=>{ if (S.view!=='3D') return; drag={x:e.clientX,y:e.clientY}; S.autoRot=false; scene.setPointerCapture(e.pointerId); });
+  scene.addEventListener('pointermove',e=>{ if(!drag) return; S.yaw+= (e.clientX-drag.x)*0.008; S.pitch=Math.max(0.05,Math.min(1.45,S.pitch+(e.clientY-drag.y)*0.006)); drag={x:e.clientX,y:e.clientY}; });
+  const end=()=>{drag=null;}; scene.addEventListener('pointerup',end); scene.addEventListener('pointercancel',end);
+
+  // ======================= charts =======================
+  function drawPlot(){
+    const c=gp, Wc=plot.clientWidth, Hc=plot.clientHeight; c.clearRect(0,0,Wc,Hc);
+    const L=40, R=Wc-8, X=u=>L+u*(R-L), N=S.N, a=W/N, I=loopI(N), E=edgeI(I);
+    const muted=css('--muted'), line=css('--line');
+    // ---- top panel: strength of M ----
+    const t0=18, t1=76, Mmax=M0*1.05, Ym=m=>t1-(Math.abs(m)/Mmax)*(t1-t0);
+    c.font='600 11.5px system-ui'; c.fillStyle=css('--slab'); c.fillText('How strong M is across the block', L, 11);
+    c.strokeStyle=line; c.lineWidth=1; c.beginPath(); c.moveTo(L,t0); c.lineTo(L,t1); c.lineTo(R,t1); c.stroke();
+    c.font='11px system-ui'; c.fillStyle=muted; c.fillText('strong',2,t0+8); c.fillText('0',L-12,t1+3);
+    c.fillStyle=css('--slab'); c.globalAlpha=.35;
+    for (let i=0;i<N;i++){ const m=Mof((i+0.5)*a); c.fillRect(X(i/N)+1,Ym(m),(R-L)/N-2,t1-Ym(m)); }
+    c.globalAlpha=1; c.strokeStyle=css('--slab'); c.lineWidth=2; c.beginPath();
+    for (let k=0;k<=100;k++){ const u=k/100, y=Ym(Mof(u*W)); k?c.lineTo(X(u),y):c.moveTo(X(u),y);} c.stroke();
+    // ---- bottom panel: inside current ----
+    const b0=t1+26, b1=Hc-18, mid=(b0+b1)/2; let Jmax=1e-9;
+    for (let k=0;k<=100;k++) Jmax=Math.max(Jmax,Math.abs(dMdx(k/100*W)));
+    for (let k=1;k<N;k++) Jmax=Math.max(Jmax,Math.abs(E[k]/(a*T))/1000);
+    Jmax*=1.15; if (S.profile==='U') Jmax=M0*10; const Yj=j=>mid-(j/Jmax)*(b1-b0)/2;
+    c.font='600 11.5px system-ui'; c.fillStyle=css('--vol'); c.fillText('Current left over inside (J_b)', L, b0-7);
+    // legend
+    c.font='11px system-ui'; const lgx=R-150;
+    c.fillStyle=css('--vol'); c.fillRect(lgx,b0-15,6,10); c.fillStyle=muted; c.fillText('from loops',lgx+10,b0-6);
+    c.strokeStyle=css('--accent'); c.setLineDash([5,4]); c.lineWidth=1.6; c.beginPath(); c.moveTo(lgx+78,b0-10); c.lineTo(lgx+98,b0-10); c.stroke(); c.setLineDash([]);
+    c.fillStyle=muted; c.fillText('−dM/dx',lgx+102,b0-6);
+    c.strokeStyle=line; c.lineWidth=1; c.beginPath(); c.moveTo(L,b0); c.lineTo(L,b1); c.moveTo(L,mid); c.lineTo(R,mid); c.stroke();
+    c.fillStyle=muted; c.fillText('+y ↑',4,b0+10); c.fillText('0',L-12,mid+4); c.fillText('−y ↓',4,b1);
+    c.fillStyle=css('--vol'); for (let k=1;k<N;k++){ const j=E[k]/(a*T)/1000, x=X(k/N); c.fillRect(x-3,Math.min(mid,Yj(j)),6,Math.max(1,Math.abs(Yj(j)-mid))); }
+    c.strokeStyle=css('--accent'); c.setLineDash([5,4]); c.lineWidth=1.6; c.beginPath();
+    for (let k=0;k<=100;k++){ const u=k/100, y=Yj(-S.sign*dMdx(u*W)); k?c.lineTo(X(u),y):c.moveTo(X(u),y);} c.stroke(); c.setLineDash([]);
+    if (S.profile==='U'){ c.fillStyle=muted; c.fillText('flat M → zero slope → no inside current', X(0.2), mid-6); }
+    c.fillStyle=muted; c.font='11px system-ui'; c.fillText('← left edge',L,Hc-3); const re='right edge →'; c.fillText(re,R-c.measureText(re).width,Hc-3);
+  }
+  function drawBooks(){
+    const c=gb, Wc=books.clientWidth, Hc=books.clientHeight; c.clearRect(0,0,Wc,Hc);
+    const I=loopI(S.N), E=edgeI(I), left=E[0], inside=E.slice(1,S.N).reduce((p,q)=>p+q,0), right=E[S.N], tot=left+inside+right;
+    const rows=[['Left face (K_b)',left,css('--surf')],['Inside (J_b)',inside,css('--vol')],['Right face (K_b)',right,css('--surf')],['Total',tot,css('--accent')]];
+    const big=Math.max(...rows.map(r=>Math.abs(r[1])),1e-9), L=112, R=Wc-70, mid=(L+R)/2, top=20, rh=(Hc-top-4)/rows.length;
+    c.font='11px system-ui'; c.fillStyle=css('--muted');
+    const lt='← −y (back → front)', rt='+y (front → back) →';
+    c.fillText(lt,mid-8-c.measureText(lt).width,11); c.fillText(rt,mid+8,11);
+    c.strokeStyle=css('--line'); c.lineWidth=1; c.beginPath(); c.moveTo(mid,top-4); c.lineTo(mid,Hc-2); c.stroke(); c.font='13px system-ui';
+    rows.forEach(([n,v,cl],i)=>{ const y=top+i*rh, h=Math.min(20,rh-9), w=(v/big)*(R-L)/2;
+      if (i===3){ c.strokeStyle=css('--line'); c.beginPath(); c.moveTo(4,y-4); c.lineTo(Wc-4,y-4); c.stroke(); }
+      c.fillStyle=i===3?css('--ink'):css('--muted'); c.font=i===3?'600 13px system-ui':'13px system-ui'; c.fillText(n,6,y+h/2+5);
+      c.fillStyle=cl; c.globalAlpha=.85; c.beginPath(); const xs=Math.min(mid,mid+w), ww=Math.max(1.5,Math.abs(w));
+      (c.roundRect?c.roundRect(xs,y,ww,h,4):c.rect(xs,y,ww,h)); c.fill(); c.globalAlpha=1;
+      const txt=(Math.abs(v)<1e-9?0:v).toFixed(1)+' A'; c.font='13px system-ui'; c.fillStyle=css('--ink'); c.fillText(txt,Wc-6-c.measureText(txt).width,y+h/2+5); });
+  }
+
+  // ======================= loop =======================
+  let prev=performance.now();
+  function frame(now){
+    const dt=Math.min(0.05,(now-prev)/1000); prev=now;
+    S.c += Math.sign(S.cTarget-S.c)*Math.min(Math.abs(S.cTarget-S.c), dt/COMBINE_SECONDS);
+    S.phase += dt*26; if (S.autoRot && S.view==='3D') S.yaw += dt*0.12;
+    g.clearRect(0,0,scene.clientWidth,scene.clientHeight);
+    scene.classList.toggle('rot', S.view==='3D');
+    $('viewhint').textContent = S.view==='3D' ? 'Drag to rotate the block' : 'Top view of the same block';
+    S.view==='3D' ? draw3D() : draw2D();
+    drawPlot(); drawBooks(); updateTexts();
+    requestAnimationFrame(frame);
+  }
+  showStep(1);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

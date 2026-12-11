@@ -1,0 +1,1901 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laplace simulation</title>
+<style>
+  :root { color-scheme: light; --paper:#ffffff; --page:#f4f5f7; --ink:#202933; --muted:#657080; --line:#dce1e7; --accent:#2c657b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font:14px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  button,select,input { font:inherit; color:inherit; }
+  button,select,input[type=number] { background:var(--paper); border:1px solid #cbd2da; border-radius:5px; }
+  button { padding:8px 12px; cursor:pointer; }
+  button:hover { background:#edf2f5; }
+  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:3px solid #85b9cf; outline-offset:2px; }
+  input[type=range],input[type=checkbox] { accent-color:var(--accent); }
+  input[type=range] { width:100%; margin:8px 0 0; }
+  input[type=number] { width:70px; padding:2px 6px; text-align:right; font-variant-numeric:tabular-nums; }
+  input:disabled { opacity:.42; }
+  [hidden] { display:none !important; }
+  .preset-controls { margin-top:13px; }
+  .preset-controls .row { font-size:12px; }
+  .preset-description { margin:9px 0 0; color:var(--muted); font-size:12px; }
+  .formula { margin:9px 0; font:14px Georgia,"Times New Roman",serif; }
+  .profile-label { font-size:11px; color:var(--accent); }
+  .app { display:grid; grid-template-columns:294px minmax(0,1fr); min-height:100vh; }
+  aside { background:var(--paper); border-right:1px solid var(--line); padding:20px 22px; }
+  h1 { margin:0; font-size:20px; font-weight:600; letter-spacing:-.4px; }
+  .subtitle { color:var(--muted); font-size:12px; margin:5px 0 19px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; margin:0 0 11px; font-weight:650; color:var(--muted); }
+  section + section { border-top:1px solid var(--line); padding-top:17px; margin-top:18px; }
+  .wall { margin-bottom:10px; }
+  .wall:last-child { margin-bottom:0; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .wall-name { font-weight:600; font-size:13px; }
+  .coord { color:var(--muted); font-size:11px; margin-left:5px; font-weight:400; }
+  .voltage { display:flex; align-items:center; gap:5px; }
+  .voltage span { color:var(--muted); font-size:12px; }
+  select { width:100%; padding:4px 6px; margin-top:5px; font-size:12px; }
+  .wall input[type=range] { height:14px; margin-top:5px; }
+  .setting { margin-top:13px; }
+  output { font-variant-numeric:tabular-nums; color:var(--muted); font-size:12px; }
+  .check-row { display:flex; flex-wrap:wrap; gap:9px 14px; }
+  .check-row label { display:flex; gap:5px; align-items:center; font-size:12px; cursor:pointer; }
+  .check-row input { margin:0; width:14px; height:14px; }
+  .hint { color:var(--muted); font-size:11px; margin:10px 0 0; }
+  .actions { margin-top:18px; }
+  .actions button { width:100%; font-size:12px; }
+  main { min-width:0; display:flex; flex-direction:column; height:100vh; min-height:840px; position:sticky; top:0; }
+  .toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:22px 28px 0; }
+  .equation { font:20px Georgia,"Times New Roman",serif; letter-spacing:.04em; white-space:nowrap; }
+  .status { color:var(--muted); font-size:12px; text-align:right; font-variant-numeric:tabular-nums; }
+  .status[data-state=solving] { color:var(--accent); }
+  .viewbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:13px 28px 0; }
+  .view-buttons { display:flex; gap:6px; flex-wrap:wrap; }
+  .viewbar button { padding:6px 10px; font-size:12px; }
+  .viewbar button[aria-pressed=true] { background:#2c657b; color:white; border-color:#2c657b; }
+  .view-help { margin:8px 28px 0; font-size:11px; color:var(--muted); min-height:16px; }
+  .figure { position:relative; min-height:300px; flex:1; margin:4px 12px 0; }
+  canvas { display:block; width:100%; height:100%; touch-action:pan-y; }
+  .map-tooltip { position:absolute; pointer-events:none; z-index:2; width:185px; max-width:calc(100% - 16px); padding:8px 10px; background:rgba(255,255,255,.97); border:1px solid #bdc9d1; border-radius:5px; box-shadow:0 2px 9px #23354415; font-size:11px; line-height:1.6; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .map-tooltip strong { font-weight:600; }
+  .legend { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 24px; margin:0 36px 16px; font-size:12px; }
+  .color-key { display:flex; align-items:center; gap:10px; }
+  .color-scale { display:flex; align-items:center; gap:7px; font-variant-numeric:tabular-nums; }
+  .gradient { width:150px; height:9px; border-radius:2px; background:linear-gradient(to right,#28428f,#4a7bb6,#92bed6,#f2f4f3,#e8a487,#c7594e,#97253d); }
+  .field-key { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .color-clipping { font-size:11px; color:#865a23; }
+  .profile-panel { margin:0 28px 11px; padding-top:10px; border-top:1px solid var(--line); flex-shrink:0; }
+  .profile-header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; }
+  .profile-header select { width:auto; max-width:100%; margin:0; font-size:11px; }
+  .profile-area { height:148px; margin-top:4px; }
+  .probe { margin:0 28px; padding:12px 0; border-top:1px solid var(--line); min-height:43px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .probe strong { color:var(--ink); font-weight:500; }
+  .note { margin:0 28px 15px; min-height:18px; color:var(--muted); font-size:11px; }
+  details { margin-top:17px; font-size:11px; color:var(--muted); }
+  summary { cursor:pointer; }
+  details p { margin:8px 0; }
+  .reference { color:#865a23; }
+  @media (max-width:850px) {
+    .app { grid-template-columns:265px minmax(0,1fr); }
+    aside { padding:22px 17px; }
+    .toolbar { margin-left:20px; margin-right:20px; }
+    .viewbar { margin-left:20px; margin-right:20px; }
+    .legend { margin-left:22px; margin-right:22px; }
+    .gradient { width:100px; }
+  }
+  @media (max-width:650px) {
+    .app { display:flex; flex-direction:column; }
+    aside { border-right:0; border-bottom:1px solid var(--line); padding:20px; }
+    .subtitle { margin-bottom:18px; }
+    .walls { display:grid; grid-template-columns:1fr 1fr; gap:16px 20px; }
+    .wall { margin:0; min-width:0; }
+    .coord { display:none; }
+    .voltage input { width:62px; }
+    section + section { margin-top:18px; padding-top:17px; }
+    .settings { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    .setting { margin-top:0; min-width:0; }
+    main { height:auto; min-height:0; position:static; }
+    .figure { height:440px; flex:none; margin:3px 0 0; }
+    .toolbar { margin-top:18px; }
+    .status { font-size:11px; }
+    .legend { gap:8px; margin-bottom:12px; }
+    .probe,.note { margin-left:22px; margin-right:22px; }
+    .profile-panel { margin-left:22px; margin-right:22px; }
+    .viewbar,.view-help { margin-left:22px; margin-right:22px; }
+    .profile-area { height:170px; }
+    .probe { min-height:60px; }
+  }
+  @media (max-width:370px) {
+    aside { padding:17px; }
+    .walls { gap:16px 12px; }
+    .voltage input { width:54px; }
+    .voltage { gap:3px; }
+    .gradient { width:90px; }
+    .figure { height:365px; }
+  }
+  .dimension-nav { position:sticky; top:0; z-index:8; display:flex; align-items:center; flex-wrap:wrap; gap:7px; padding:7px 20px; background:var(--paper); border-bottom:1px solid var(--line); min-height:46px; font-size:12px; }
+  .dimension-nav span { color:var(--muted); margin-right:4px; }
+  .dimension-nav button { padding:5px 11px; }
+  .dimension-nav button[aria-pressed=true] { color:#fff; background:var(--accent); border-color:var(--accent); }
+  main { top:46px; height:calc(100vh - 46px); }
+  #volume-app .equation { font-size:16px; letter-spacing:0; }
+  #volume-app .toolbar { flex-wrap:wrap; }
+  #volume-app .map-tooltip { width:205px; }
+  #volume-app .probe { min-height:54px; }
+  @media(max-width:650px) { main { height:auto; top:auto; } .dimension-nav { padding-left:17px; } #v-faces { display:block; } #v-faces .wall { margin-bottom:12px; } }
+  aside { padding:16px 18px; }
+  h2 { text-transform:none; letter-spacing:0; font-weight:600; color:var(--ink); margin-bottom:8px; }
+  section + section { margin-top:13px; padding-top:13px; }
+  .toolbar { margin:8px 20px 0; justify-content:flex-end; min-height:16px; }
+  .viewbar { margin:5px 20px 0; }
+  .view-help { margin-top:5px; }
+  main { min-height:720px; }
+  .profile-area { height:132px; }
+  .note[hidden] { display:none; }
+  @media(max-width:650px) { main { min-height:0; } .profile-area { height:148px; } }
+  #export-csv { margin-left:auto; }
+  button:disabled { opacity:.5; cursor:default; }
+  .verification-row { margin:0 28px; padding:8px 0; border-top:1px solid var(--line); color:#526170; font-size:11px; line-height:1.6; font-variant-numeric:tabular-nums; }
+  .verification-row > div { white-space:pre-line; }
+  .verification-row [data-converged=false] { color:#865a23; }
+  .verification-info { font-size:11px; line-height:1.5; }
+  .verification-info p { margin:9px 0; }
+  main { min-height:800px; }
+  @media(max-width:650px) { main { min-height:0; } .verification-row { margin-left:22px; margin-right:22px; } }
+  .small-label { display:block; margin-top:9px; color:var(--muted); font-size:11px; }
+  .legendre-row { margin-top:10px; }
+  #spherical-app .map-tooltip { width:205px; }
+  @media(max-width:650px) { .dimension-nav { gap:4px; padding:7px 8px; } .dimension-nav button { padding:5px 7px; font-size:11px; } }
+</style>
+</head>
+<body>
+<nav class="dimension-nav" aria-label="Physical domain"><button type="button" id="dimension-volume" aria-pressed="true">3D cube</button><button type="button" id="dimension-planar" aria-pressed="false">2D square</button><button type="button" id="dimension-spherical" aria-pressed="false">Sphere</button><button type="button" id="export-csv">Export CSV</button></nav>
+<div class="app" id="planar-app" hidden>
+  <aside aria-label="Simulation controls">
+    <section aria-labelledby="preset-title">
+      <h2 id="preset-title">Preset</h2>
+      <label for="preset" hidden>Physical example</label>
+      <select id="preset" aria-label="Physical example preset">
+        <option value="biased">Biased box</option>
+        <option value="plates">Parallel plates (opposite voltages)</option>
+        <option value="sine">Sinusoidal top boundary</option>
+        <option value="cylinder">Conducting cylinder in grounded box</option>
+        <option value="insulated">All walls: zero normal field</option>
+      </select>
+      <span id="preset-description" hidden></span>
+      <div class="preset-controls" id="sine-controls" hidden>
+        <p class="formula">V(x,L) = A sin(nπx/L)</p>
+        <div class="setting"><div class="row"><label for="amplitude">Amplitude A</label><output id="amplitude-value" for="amplitude">10 V</output></div><input type="range" id="amplitude" min="-20" max="20" step="0.5" value="10"></div>
+        <div class="setting"><div class="row"><label for="mode">Mode n</label><output id="mode-value" for="mode">1</output></div><input type="range" id="mode" min="1" max="8" step="1" value="1"></div>
+      </div>
+      <div class="preset-controls" id="cylinder-controls" hidden>
+        <div class="setting"><div class="row"><label for="cylinder-voltage">Conductor potential</label><output id="cylinder-voltage-value" for="cylinder-voltage">10 V</output></div><input type="range" id="cylinder-voltage" min="-20" max="20" step="0.5" value="10"></div>
+        <div class="setting"><div class="row"><label for="radius">Radius r</label><output id="radius-value" for="radius">0.16 L</output></div><input type="range" id="radius" min="0.08" max="0.32" step="0.01" value="0.16"></div>
+        <div class="setting"><div class="row"><label for="cylinder-x">Horizontal center x₀</label><output id="cylinder-x-value" for="cylinder-x">0.50 L</output></div><input type="range" id="cylinder-x" min="0.24" max="0.76" step="0.005" value="0.5"></div>
+        <span id="cylinder-dimensions" hidden></span>
+      </div>
+    </section>
+    <section aria-labelledby="boundary-title">
+      <h2 id="boundary-title">Boundary conditions</h2>
+      <div class="walls" id="walls"></div>
+    </section>
+    <section aria-labelledby="domain-title">
+      <h2 id="domain-title">Domain &amp; grid</h2>
+      <div class="settings">
+        <div class="setting">
+          <div class="row"><label for="size">Side length</label><output id="size-value" for="size">1.0 m</output></div>
+          <input type="range" id="size" min="0.2" max="5" step="0.1" value="1" aria-label="Square side length in meters">
+        </div>
+        <div class="setting">
+          <div class="row"><label for="resolution">Resolution</label><output id="resolution-value" for="resolution">80 × 80</output></div>
+          <input type="range" id="resolution" min="20" max="160" step="4" value="80" aria-label="Number of cells per side">
+        </div>
+      </div>
+      <span id="spacing" hidden></span>
+    </section>
+    <section aria-labelledby="display-title">
+      <h2 id="display-title">Display</h2>
+      <div class="check-row">
+        <label><input type="checkbox" id="heatmap" checked>Heatmap</label>
+        <label><input type="checkbox" id="contours" checked>Contours</label>
+        <label><input type="checkbox" id="arrows" checked>Field arrows</label>
+      </div>
+      <span id="display-help" hidden></span>
+      <div class="actions"><button type="button" id="reset">Reset</button></div>
+<details class="verification-info"><summary>Verification &amp; limits</summary><p id="verify-reference"></p><p><strong>Residual ≠ spatial error.</strong> The free-cell residual is max |Σ aᵢⱼVⱼ + bᵢ − aᵢᵢVᵢ| / aᵢᵢ, in volts; fixed conductor cells use |V−Vc|. A value below tolerance means the discrete equations have converged. Analytical error compares cell-center samples with the continuum solution; it includes iteration error until convergence. Center values are interpolated when needed. A symmetry check at the center alone does not establish full-field accuracy.</p><p><strong>Limits.</strong> Incompatible face voltages meet at sharp edges: the ideal field is singular there, and the reported peak depends on grid spacing. Cell-center masks and cut links resolve curved conductors only to finite accuracy; refine the grid to assess near-surface fields. Equipotential interiors and zero interior fields are imposed constraints. Field interpolation and differentiation can converge differently from potential.</p><p>CSV exports the complete converged grid, including conductor cells, all computed field components, residuals, boundary settings, and matched reference values. For center-only references, per-cell analytical-error columns are blank. In 2D, z and E_z columns are blank.</p></details>
+      </section>
+  </aside>
+  <main>
+    <div class="toolbar"><div id="status" class="status" role="status" aria-live="polite">Solving…</div></div>
+    <div class="viewbar">
+      <div class="view-buttons" role="group" aria-label="Potential visualization">
+        <button type="button" id="map-view" aria-pressed="true">2D field map</button>
+        <button type="button" id="surface-view" aria-pressed="false">3D potential surface</button>
+      </div>
+      <button type="button" id="reset-camera" hidden>Reset view</button>
+    </div>
+    <p class="view-help" id="view-help">Hover or tap to measure. The dashed line marks the centerline plotted below.</p>
+    <div class="figure" id="figure">
+      <canvas id="plot" role="img" tabindex="0" aria-label="Potential heatmap, equipotential contours, and electric-field arrows in a square. Hover, tap, or use the arrow keys to probe position, voltage, and field strength.">Your browser needs Canvas support to display this simulation.</canvas>
+      <div class="map-tooltip" id="hover-probe" role="tooltip" hidden></div>
+    </div>
+    <div class="legend">
+      <div class="color-key"><span>V (V)</span><div class="color-scale"><span id="vmin">−20</span><span class="gradient" aria-hidden="true"></span><span id="vmax">+20</span></div></div>
+      <div class="field-key" id="field-key" hidden>Peak |E|: — V/m</div>
+      <div class="color-clipping" id="color-clipping" hidden>Colors saturate outside ±20 V; measurements show the actual values.</div>
+    </div>
+    <div class="verification-row"><div id="verify-residual"></div><div id="verify-analytical"></div></div>
+    <div class="probe" id="probe">Hover to probe.</div>
+    <div class="profile-panel">
+      <div class="profile-header"><span>Centerline potential</span><select id="centerline" aria-label="Centerline direction"><option value="vertical">Vertical: x = L/2</option><option value="horizontal">Horizontal: y = L/2</option></select></div>
+      <div class="profile-area" id="profile-area"><canvas id="profile-plot" role="img" aria-label="Potential in volts along the selected centerline. Hover to measure a point on the line.">Centerline potential graph.</canvas></div>
+    </div>
+    <div class="note" id="note">Solid walls: fixed potential. Dashed walls: Eₙ = 0. Coordinates are in meters.</div>
+  </main>
+</div>
+<div class="app" id="volume-app">
+  <aside aria-label="3D cube controls">
+    <section>
+      <h2><label for="v-preset">Preset</label></h2>
+      <select id="v-preset"><option value="biased">One biased face, five grounded faces</option><option value="plates">Parallel plates</option><option value="sphere">Conducting sphere in grounded cube</option></select>
+      <span id="v-description" hidden></span>
+      <div class="preset-controls" id="v-sphere-controls" hidden>
+        <div class="setting"><div class="row"><label for="v-sphere-voltage">Sphere potential</label><output id="v-sphere-voltage-value">10 V</output></div><input type="range" id="v-sphere-voltage" min="-20" max="20" step="0.5" value="10"></div>
+        <div class="setting"><div class="row"><label for="v-radius">Sphere radius</label><output id="v-radius-value">0.18 L</output></div><input type="range" id="v-radius" min="0.08" max="0.30" step="0.01" value="0.18"></div>
+        <div id="v-sphere-position"></div>
+      </div>
+    </section>
+    <section><h2>Six boundary faces</h2><div id="v-faces" class="walls"></div></section>
+    <section>
+      <h2>Domain &amp; volume grid</h2>
+      <div class="setting"><div class="row"><label for="v-size">Cube side length</label><output id="v-size-value">1.0 m</output></div><input type="range" id="v-size" min="0.2" max="5" step="0.1" value="1"></div>
+      <div class="setting"><div class="row"><label for="v-resolution">Cells per axis</label><output id="v-resolution-value">32 × 32 × 32</output></div><input type="range" id="v-resolution" min="16" max="48" step="4" value="32"></div>
+      <span id="v-spacing" hidden></span>
+    </section>
+    <section>
+      <h2>Cross-section &amp; slices</h2>
+      
+      <select id="v-plane" aria-label="Slice orientation"><option value="xy">XY slice · fixed z</option><option value="xz">XZ slice · fixed y</option><option value="yz">YZ slice · fixed x</option></select>
+      <div id="v-slice-controls"></div>
+      
+    </section>
+    <section>
+      <h2>Map display</h2>
+      <div class="check-row"><label><input type="checkbox" id="v-heatmap" checked>Heatmap</label><label><input type="checkbox" id="v-contours" checked>Contours</label><label><input type="checkbox" id="v-arrows" checked>Field arrows</label></div>
+      
+      <div class="actions"><button type="button" id="v-reset">Reset</button></div>
+<details class="verification-info"><summary>Verification &amp; limits</summary><p id="v-verify-reference"></p><p><strong>Residual ≠ spatial error.</strong> The free-cell residual is max |Σ aᵢⱼVⱼ + bᵢ − aᵢᵢVᵢ| / aᵢᵢ, in volts; fixed conductor cells use |V−Vc|. A value below tolerance means the discrete equations have converged. Analytical error compares cell-center samples with the continuum solution; it includes iteration error until convergence. Center values are interpolated when needed. A symmetry check at the center alone does not establish full-field accuracy.</p><p><strong>Limits.</strong> Incompatible face voltages meet at sharp edges: the ideal field is singular there, and the reported peak depends on grid spacing. Cell-center masks and cut links resolve curved conductors only to finite accuracy; refine the grid to assess near-surface fields. Equipotential interiors and zero interior fields are imposed constraints. Field interpolation and differentiation can converge differently from potential.</p><p>CSV exports the complete converged grid, including conductor cells, all computed field components, residuals, boundary settings, and matched reference values. For center-only references, per-cell analytical-error columns are blank. In 2D, z and E_z columns are blank.</p></details>
+      </section>
+  </aside>
+  <main>
+    <div class="toolbar"><div id="v-status" class="status" role="status" aria-live="polite">Solving volume…</div></div>
+    <div class="viewbar"><div class="view-buttons" role="group" aria-label="3D solution view"><button type="button" id="v-map-view" aria-pressed="true">2D cross-section</button><button type="button" id="v-volume-view" aria-pressed="false">3D orthogonal slices</button></div><button type="button" id="v-reset-camera" hidden>Reset view</button></div>
+    <p id="v-view-help" class="view-help">Hover or tap the cross-section to probe the full three-dimensional field.</p>
+    <div class="figure" id="v-figure"><canvas id="v-plot" role="img" tabindex="0" aria-label="Cross-section of a three-dimensional Laplace solution. Hover or use the arrow keys to probe potential and all three electric-field components.">3D Laplace visualization.</canvas><div id="v-tooltip" class="map-tooltip" role="tooltip" hidden></div></div>
+    <div class="legend"><div class="color-key"><span>V (V)</span><div class="color-scale"><span>−20</span><span class="gradient" aria-hidden="true"></span><span>+20</span></div></div><div id="v-field-key" class="field-key" hidden></div><div id="v-clipping" class="color-clipping" hidden>Colors saturate outside ±20 V; measurements retain the actual values.</div></div>
+    <div class="verification-row"><div id="v-verify-residual"></div><div id="v-verify-analytical"></div></div>
+    <div class="probe" id="v-probe">Hover to probe.</div>
+    <div class="profile-panel"><div class="profile-header"><span>Slice centerline potential</span><select id="v-centerline" aria-label="Centerline within active slice"><option value="vertical">Vertical cut in slice</option><option value="horizontal">Horizontal cut in slice</option></select></div><div class="profile-area" id="v-profile-area"><canvas id="v-profile" role="img" aria-label="Potential along the selected centerline of the active slice.">Potential profile.</canvas></div></div>
+    <div class="note" id="v-note"></div>
+  </main>
+</div>
+
+<div class="app" id="spherical-app" hidden>
+  <aside aria-label="Spherical boundary controls">
+    <section><h2><label for="s-preset">Preset</label></h2><select id="s-preset"><option value="uniform">Conductor + uniform field</option><option value="charged">Charged conductor</option><option value="interior">Interior Legendre boundary</option><option value="exterior">Exterior Legendre boundary</option></select></section>
+    <section>
+      <h2>Spherical problem</h2>
+      <label class="small-label" for="s-region">Region</label><select id="s-region"><option value="interior">Interior · r ≤ a</option><option value="exterior" selected>Exterior · r ≥ a</option></select>
+      <label class="small-label" for="s-boundary">Surface</label><select id="s-boundary"><option value="conductor">Conductor · equipotential</option><option value="surface">Imposed potential · Legendre modes</option></select>
+      <div class="setting"><div class="row"><label for="s-radius">Radius a</label><output id="s-radius-value">1 m</output></div><input type="range" id="s-radius" min="0.2" max="2" step="0.05" value="1"></div>
+      <div id="s-mode-limit"><label class="small-label" for="s-lmax">Highest mode ℓ</label><select id="s-lmax"><option>0</option><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+      <div id="s-coefficients"></div>
+    </section>
+    <section id="s-background-controls">
+      <h2>Uniform field at infinity</h2>
+      <div class="row"><label for="s-field-value">Magnitude</label><label class="voltage"><input type="number" id="s-field-value" min="0" max="100" step="0.5" value="10" aria-label="Background field magnitude in volts per meter"><span>V/m</span></label></div><input type="range" id="s-field" min="0" max="30" step="0.5" value="10" aria-label="Background field magnitude slider">
+      <div class="setting"><div class="row"><label for="s-field-polar">Polar angle θE</label><output id="s-field-polar-value">0°</output></div><input type="range" id="s-field-polar" min="0" max="180" step="1" value="0"></div>
+      <div class="setting"><div class="row"><label for="s-field-azimuth">Azimuth φE</label><output id="s-field-azimuth-value">0°</output></div><input type="range" id="s-field-azimuth" min="-180" max="180" step="1" value="0"></div>
+      <div class="setting"><div class="row"><label for="s-extent">View radius R/a</label><output id="s-extent-value">3</output></div><input type="range" id="s-extent" min="1.25" max="8" step="0.25" value="3"></div>
+    </section>
+    <section>
+      <h2>Slices &amp; sampling</h2>
+      <select id="s-plane" aria-label="Spherical slice orientation"><option value="xy">XY slice · fixed z</option><option value="xz" selected>XZ slice · fixed y</option><option value="yz">YZ slice · fixed x</option></select><div id="s-slice-controls"></div>
+      <label class="small-label" for="s-resolution">Sampling grid</label><select id="s-resolution"><option>24</option><option selected>32</option><option>40</option><option>48</option></select>
+    </section>
+    <section>
+      <div class="check-row"><label><input type="checkbox" id="s-contours" checked>Contours</label><label><input type="checkbox" id="s-arrows" checked>Field arrows</label></div>
+      <div class="actions"><button type="button" id="s-reset">Reset</button></div>
+      <details class="verification-info"><summary>Solution &amp; limits</summary><p>The boundary is f(θ) = Σ Aℓ Pℓ(cos θ), with θ measured from +z. Interior modes are Aℓ(r/a)ℓPℓ, regular at r = 0. Exterior modes are Aℓ(a/r)ℓ⁺¹Pℓ.</p><p>The exterior background contribution is −(E∞·r)(1 − a³/r³). It vanishes at r = a and approaches −E∞·r at infinity, so an arbitrary background direction does not change the prescribed surface potential. Polar field angle is measured from +z; azimuth runs from +x toward +y.</p><p>Conductors use A₀ only: the interior is equipotential and E = 0. A nonuniform imposed boundary is not a conductor; tangential fields are allowed. An excluded interior is not assigned zero potential or zero field. At r = a the selected interior or exterior one-sided field is shown.</p><p>These are analytical solutions, not a finite-radius approximation to infinity. R only crops the displayed region. Sampling affects display and CSV density, not the analytical solution; there is no iterative convergence residual. CSV marks excluded samples explicitly.</p><p>Camera motion is a centered orbit at fixed distance for the current domain. Horizontal rotation is unrestricted; elevation stops before inversion. Wheel zoom, panning, and multi-touch zoom are disabled.</p></details>
+    </section>
+  </aside>
+  <main>
+    <div class="toolbar"><div class="status" id="s-status">Analytical solution</div></div>
+    <div class="viewbar"><div class="view-buttons" role="group" aria-label="Spherical solution view"><button type="button" id="s-map-view" aria-pressed="true">2D cross-section</button><button type="button" id="s-volume-view" aria-pressed="false">3D orthogonal slices</button></div><button type="button" id="s-reset-camera" hidden>Reset view</button></div>
+    <p class="view-help" id="s-view-help">Analytical exterior · asymptotic field at infinity</p>
+    <div class="figure" id="s-figure"><canvas id="s-plot" role="img" tabindex="0" aria-label="Spherical Laplace solution. Hover the cross-section to probe potential and all three electric-field components; drag in the 3D view to orbit.">Spherical potential.</canvas><div class="map-tooltip" id="s-tooltip" role="tooltip" hidden></div></div>
+    <div class="legend"><div class="color-key"><span>V (V)</span><div class="color-scale"><span>−20</span><span class="gradient" aria-hidden="true"></span><span>+20</span></div></div><div class="color-clipping" id="s-clipping" hidden>Colors saturate outside ±20 V; measurements retain actual values.</div></div>
+    <div class="verification-row"><div id="s-verification"></div><div id="s-condition"></div></div>
+    <div class="probe" id="s-probe">Hover to probe.</div>
+    <div class="profile-panel"><div class="profile-header"><span>Slice centerline potential</span><select id="s-centerline" aria-label="Spherical centerline direction"><option value="vertical">Vertical cut in slice</option><option value="horizontal">Horizontal cut in slice</option></select></div><div class="profile-area" id="s-profile-area"><canvas id="s-profile" role="img" aria-label="Potential along the selected spherical slice centerline. Excluded regions are left blank.">Potential profile.</canvas></div></div>
+  </main>
+</div>
+
+<script id="solver-core">
+'use strict';
+/** Cell centers are (i+1/2, j+1/2) h, with j increasing upward. */
+class LaplaceSolver {
+  constructor(n, walls, previous=null, options={}) {
+    this.n=n;
+    this.walls=Object.fromEntries(Object.entries(walls).map(([k,v])=>[k,{...v}]));
+    this.cylinder=options.cylinder?.enabled?{...options.cylinder}:null;
+    const size=n*n;
+    this.v=new Float64Array(size);this.mask=new Uint8Array(size);
+    this.diag=new Float64Array(size);this.source=new Float64Array(size);
+    this.weights=Array.from({length:4},()=>new Float64Array(size));
+    this.links=Array.from({length:4},()=>new Int32Array(size).fill(-1));
+    this.distance=Array.from({length:4},()=>new Float64Array(size).fill(1));
+    this.cut=Array.from({length:4},()=>new Uint8Array(size));
+    this.sweeps=0;this.residual=Infinity;
+    this.insulatedWalls=Object.values(walls).every(w=>w.type==='N');
+    this.allNeumann=this.insulatedWalls&&!this.cylinder;
+    const fixed=[];
+    for(const [name,wall] of Object.entries(walls)) if(wall.type==='D') {
+      for(let q=0;q<n;q++)fixed.push(this.wallPotential(name,(q+.5)/n));
+      fixed.push(this.wallPotential(name,0),this.wallPotential(name,1));
+    }
+    if(this.cylinder)fixed.push(this.cylinder.value);
+    this.tolerance=1e-7*Math.max(1,...fixed.map(Math.abs));
+    this.omega=this.cylinder?1.75:Math.min(1.92,2/(1+Math.sin(Math.PI/n)));
+    const mean=fixed.length?fixed.reduce((a,b)=>a+b,0)/fixed.length:0;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++) {
+      const k=j*n+i,x=(i+.5)/n,y=(j+.5)/n;
+      this.mask[k]=this.inside(x,y)?1:0;
+      this.v[k]=this.mask[k]?this.cylinder.value:(previous?previous.sample(x,y):mean);
+    }
+    const dx=[-1,1,0,0],dy=[0,0,-1,1],names=['left','right','bottom','top'];
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++) {
+      const k=j*n+i;if(this.mask[k])continue;
+      const x=(i+.5)/n,y=(j+.5)/n,values=[0,0,0,0],cut=[false,false,false,false];
+      for(let d=0;d<4;d++) {
+        const ni=i+dx[d],nj=j+dy[d];
+        if(ni<0||ni>=n||nj<0||nj>=n) {
+          const wall=walls[names[d]];
+          if(wall.type==='D') { this.weights[d][k]=2;values[d]=this.wallPotential(names[d],d<2?y:x); }
+        } else {
+          // Intersect the center-to-center segment with the true circular surface.
+          let t=Infinity;
+          if(this.cylinder) {
+            const c=this.cylinder,ox=x-c.x,oy=y-.5;
+            const projection=ox*dx[d]+oy*dy[d],disc=projection*projection-(ox*ox+oy*oy-c.radius*c.radius);
+            if(disc>0) {
+              const hit=-projection-Math.sqrt(disc);
+              if(hit>=0&&hit<=1/n+1e-13)t=Math.max(1e-6,Math.min(1,hit*n));
+            }
+          }
+          this.weights[d][k]=1;
+          if(t<=1) {this.distance[d][k]=t;values[d]=this.cylinder.value;cut[d]=true;this.cut[d][k]=1;}
+          else this.links[d][k]=nj*n+ni;
+        }
+      }
+      // Shortley–Weller coefficients account for shortened links at the conductor.
+      // Uncut cells retain the original cell-centered finite-volume stencil.
+      for(const [lo,hi] of [[0,1],[2,3]]) if(cut[lo]||cut[hi]) {
+        const dl=this.distance[lo][k],dr=this.distance[hi][k];
+        this.weights[lo][k]=2/(dl*(dl+dr));this.weights[hi][k]=2/(dr*(dl+dr));
+      }
+      for(let d=0;d<4;d++) {
+        this.diag[k]+=this.weights[d][k];
+        if(this.links[d][k]<0)this.source[k]+=this.weights[d][k]*values[d];
+      }
+    }
+    if(this.allNeumann || fixed.every(x=>Math.abs(x-fixed[0])<1e-12)) {
+      this.v.fill(this.allNeumann?0:fixed[0]);this.residual=0;
+    }
+  }
+  wallPotential(name,t) {
+    const w=this.walls[name];
+    if(w.profile==='sine') {
+      if(t<=0||t>=1)return 0;
+      return w.value*Math.sin(w.mode*Math.PI*t);
+    }
+    return w.value;
+  }
+  inside(x,y) {
+    const c=this.cylinder;
+    return !!c&&(x-c.x)**2+(y-.5)**2<=c.radius*c.radius;
+  }
+  sweep() {
+    const n=this.n,a=this.v,d=this.diag,b=this.source,w=this.omega;
+    const [wl,wr,wb,wt]=this.weights,[il,ir,ib,it]=this.links;
+    for(let parity=0;parity<2;parity++)for(let j=0;j<n;j++)for(let i=(parity+j)%2;i<n;i+=2) {
+      const k=j*n+i;if(this.mask[k])continue;
+      let sum=b[k];
+      if(il[k]>=0)sum+=wl[k]*a[il[k]];if(ir[k]>=0)sum+=wr[k]*a[ir[k]];
+      if(ib[k]>=0)sum+=wb[k]*a[ib[k]];if(it[k]>=0)sum+=wt[k]*a[it[k]];
+      a[k]+=w*(sum/d[k]-a[k]);
+    }
+    this.sweeps++;
+  }
+  checkResidual() {
+    const n=this.n,a=this.v,[wl,wr,wb,wt]=this.weights,[il,ir,ib,it]=this.links;
+    let r=0;
+    for(let k=0;k<n*n;k++) {
+      if(this.mask[k])continue;
+      let sum=this.source[k];
+      if(il[k]>=0)sum+=wl[k]*a[il[k]];if(ir[k]>=0)sum+=wr[k]*a[ir[k]];
+      if(ib[k]>=0)sum+=wb[k]*a[ib[k]];if(it[k]>=0)sum+=wt[k]*a[it[k]];
+      r=Math.max(r,Math.abs(sum/this.diag[k]-a[k]));
+    }
+    return this.residual=r;
+  }
+  sample(x,y) {
+    if(this.inside(x,y))return this.cylinder.value;
+    const n=this.n,u=Math.max(0,Math.min(n-1,x*n-.5)),v=Math.max(0,Math.min(n-1,y*n-.5));
+    const i=Math.floor(u),j=Math.floor(v),r=Math.min(i+1,n-1),t=Math.min(j+1,n-1),fx=u-i,fy=v-j,a=this.v;
+    return (a[j*n+i]*(1-fx)+a[j*n+r]*fx)*(1-fy)+(a[t*n+i]*(1-fx)+a[t*n+r]*fx)*fy;
+  }
+  field(length) {
+    const n=this.n,a=this.v,b=this.walls,h=length/n;
+    const ex=new Float64Array(n*n),ey=new Float64Array(n*n),names=['left','right','bottom','top'];
+    let max=0;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++) {
+      const k=j*n+i;if(this.mask[k])continue;
+      const val=a[k],x=(i+.5)/n,y=(j+.5)/n,neighbor=[];
+      for(let d=0;d<4;d++) {
+        const link=this.links[d][k];
+        if(link>=0)neighbor[d]=a[link];
+        else if(this.cut[d][k])neighbor[d]=this.cylinder.value;
+        else {
+          const w=b[names[d]];
+          neighbor[d]=w.type==='D'?2*this.wallPotential(names[d],d<2?y:x)-val:val;
+        }
+      }
+      const derivative=(lo,hi)=>{
+        const dl=this.distance[lo][k],dr=this.distance[hi][k];
+        return (dl*dl*(neighbor[hi]-val)+dr*dr*(val-neighbor[lo]))/(h*dl*dr*(dl+dr));
+      };
+      ex[k]=-derivative(0,1);ey[k]=-derivative(2,3);
+      max=Math.max(max,Math.hypot(ex[k],ey[k]));
+    }
+    return {ex,ey,max};
+  }
+  mesh() {
+    const n=this.n,m=n+2,data=new Float64Array(m*m),coords=new Float64Array(m),a=this.v,b=this.walls;
+    coords[0]=0;coords[m-1]=1;
+    for(let i=1;i<=n;i++)coords[i]=(i-.5)/n;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++)data[(j+1)*m+i+1]=a[j*n+i];
+    for(let q=0;q<n;q++) {
+      const t=(q+.5)/n;
+      data[(n+1)*m+q+1]=b.top.type==='D'?this.wallPotential('top',t):a[(n-1)*n+q];
+      data[q+1]=b.bottom.type==='D'?this.wallPotential('bottom',t):a[q];
+      data[(q+1)*m]=b.left.type==='D'?this.wallPotential('left',t):a[q*n];
+      data[(q+1)*m+n+1]=b.right.type==='D'?this.wallPotential('right',t):a[q*n+n-1];
+    }
+    const corner=(x,y,name1,name2,k)=>{
+      const t1=name1==='left'||name1==='right'?(y===0?0:1):(x===0?0:1);
+      const t2=name2==='left'||name2==='right'?(y===0?0:1):(x===0?0:1);
+      const fixed=[[name1,t1],[name2,t2]].filter(([name])=>b[name].type==='D');
+      data[y*m+x]=fixed.length?fixed.reduce((s,[name,t])=>s+this.wallPotential(name,t),0)/fixed.length:a[k];
+    };
+    corner(0,0,'left','bottom',0);corner(n+1,0,'right','bottom',n-1);
+    corner(0,n+1,'left','top',(n-1)*n);corner(n+1,n+1,'right','top',n*n-1);
+    return {n,m,data,coords};
+  }
+}
+</script>
+<script id="planar-cache">
+'use strict';
+/** Unit Dirichlet responses share one immutable geometry/operator. */
+class PlanarResponseCache {
+  static key(n,walls,cylinder) {
+    return JSON.stringify([n,['left','right','bottom','top'].map(name=>{const w=walls[name];return [w.type,w.type==='D'?(w.profile||'constant'):'',w.type==='D'&&w.profile==='sine'?w.mode:0];}),cylinder.enabled?[cylinder.radius,cylinder.x]:null]);
+  }
+  constructor(n,walls,cylinder,previous=null) {
+    this.key=PlanarResponseCache.key(n,walls,cylinder);this.n=n;this.units=[];this.cursor=0;this.revision=0;this.compositions=0;
+    const zero=Object.fromEntries(Object.entries(walls).map(([name,w])=>[name,{...w,value:0}]));
+    const shape=cylinder.enabled?{...cylinder,value:0}:{enabled:false};
+    const operator=new LaplaceSolver(n,zero,null,{cylinder:shape});this.operator=operator;
+    this.main=Object.assign(Object.create(LaplaceSolver.prototype),operator,{v:new Float64Array(n*n),source:new Float64Array(n*n)});
+    this.ex=new Float64Array(n*n);this.ey=new Float64Array(n*n);
+    const drivers=['left','right','bottom','top'].filter(name=>walls[name].type==='D');if(cylinder.enabled)drivers.push('cylinder');
+    const directions=['left','right','bottom','top'];
+    for(const name of drivers) {
+      const unit=Object.assign(Object.create(LaplaceSolver.prototype),operator,{v:new Float64Array(n*n),source:new Float64Array(n*n),sweeps:0,residual:Infinity,tolerance:5e-10});
+      unit.walls=Object.fromEntries(Object.entries(zero).map(([key,w])=>[key,{...w,value:key===name?1:0}]));
+      unit.cylinder=cylinder.enabled?{...cylinder,value:name==='cylinder'?1:0}:null;
+      const old=previous?.units.find(u=>u.name===name)?.solver;
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++) {
+        const id=j*n+i;
+        if(operator.mask[id]){unit.v[id]=name==='cylinder'?1:0;continue;}
+        unit.v[id]=old?old.sample((i+.5)/n,(j+.5)/n):0;
+        for(let d=0;d<4;d++)if(operator.links[d][id]<0&&operator.weights[d][id]>0) {
+          const value=operator.cut[d][id]?(name==='cylinder'?1:0):(directions[d]===name?unit.wallPotential(name,d<2?(j+.5)/n:(i+.5)/n):0);
+          unit.source[id]+=operator.weights[d][id]*value;
+        }
+      }
+      let done=false;
+      if(drivers.length===1&&(name==='cylinder'||walls[name].profile!=='sine')){unit.v.fill(1);unit.residual=0;done=true;}
+      this.units.push({name,solver:unit,done,gradient:done?unit.field(1):null});
+    }
+    this.ready=this.units.every(u=>u.done);this.field={ex:this.ex,ey:this.ey,max:0};
+  }
+  advance(milliseconds=5) {
+    const deadline=performance.now()+milliseconds;let changed=false;
+    while(!this.ready&&performance.now()<deadline) {
+      let pending=this.units.filter(unit=>!unit.done&&this.activeDrivers?.has(unit.name));if(!pending.length)pending=this.units.filter(unit=>!unit.done);
+      const unit=pending[this.cursor++%pending.length];
+      unit.solver.sweep();changed=true;
+      if(unit.solver.sweeps%4===0) {
+        unit.solver.checkResidual();
+        if(unit.solver.residual<=unit.solver.tolerance){unit.done=true;unit.gradient=unit.solver.field(1);}
+        if(unit.solver.sweeps>=20000)throw new Error('Unit response did not converge');
+      }
+      this.ready=this.units.every(u=>u.done);
+    }
+    if(changed)this.revision++;return changed;
+  }
+  compose(walls,cylinder,length=1) {
+    this.compositions++;const main=this.main,size=main.v.length;
+    main.walls=Object.fromEntries(Object.entries(walls).map(([name,w])=>[name,{...w}]));main.cylinder=cylinder.enabled?{...cylinder}:null;
+    const coefficients=this.units.map(unit=>unit.name==='cylinder'?cylinder.value:walls[unit.name].value);
+    this.activeDrivers=new Set(this.units.filter((unit,i)=>coefficients[i]!==0).map(unit=>unit.name));
+    const constant=this.units.every((unit,i)=>coefficients[i]===0)||(!this.units.some(unit=>unit.name!=='cylinder'&&walls[unit.name].profile==='sine')&&coefficients.every(v=>v===coefficients[0]));
+    main.v.fill(0);main.source.fill(0);main.sweeps=0;main.residual=0;
+    for(let j=0;j<this.units.length;j++) {
+      const unit=this.units[j].solver,c=coefficients[j];main.sweeps+=unit.sweeps;if(c===0)continue;
+      main.residual+=Math.abs(c)*unit.residual;
+      for(let k=0;k<size;k++){main.v[k]+=c*unit.v[k];main.source[k]+=c*unit.source[k];}
+    }
+    main.tolerance=1e-7*Math.max(1,...coefficients.map(Math.abs));
+    if(constant){main.v.fill(coefficients[0]||0);main.residual=0;this.ex.fill(0);this.ey.fill(0);this.field.max=0;}
+    else if(this.units.every((unit,i)=>coefficients[i]===0||unit.done)) {
+      this.ex.fill(0);this.ey.fill(0);
+      for(let j=0;j<this.units.length;j++){const c=coefficients[j]/length;if(c===0)continue;const f=this.units[j].gradient;for(let k=0;k<size;k++){this.ex[k]+=c*f.ex[k];this.ey[k]+=c*f.ey[k];}}
+      let max=0;for(let k=0;k<size;k++)max=Math.max(max,Math.hypot(this.ex[k],this.ey[k]));this.field.max=max;
+    } else {
+      const f=main.field(length);this.ex.set(f.ex);this.ey.set(f.ey);this.field.max=f.max;
+    }
+    return main;
+  }
+}
+</script>
+<script id="spherical-core">
+'use strict';
+/** Exact regular/decaying solid harmonics. The polar axis for P_l is +z. */
+class SphericalSolution {
+  constructor(parameters={}) {
+    this.a=parameters.radius??1;this.region=parameters.region||'exterior';this.conductor=(parameters.boundary||'conductor')==='conductor';
+    if(!Number.isFinite(this.a)||this.a<=0)throw new RangeError('Sphere radius must be positive.');if(!['interior','exterior'].includes(this.region))throw new RangeError('Unknown spherical region.');
+    this.maxMode=Math.max(0,Math.min(8,Math.trunc(parameters.maxMode??4)));this.coefficients=Array.from({length:9},(_,l)=>l>this.maxMode||this.conductor&&l>0?0:Number(parameters.coefficients?.[l]||0));
+    this.degree=0;for(let l=0;l<9;l++)if(this.coefficients[l]!==0)this.degree=l;
+    const magnitude=this.region==='exterior'?(parameters.fieldMagnitude??0):0,polar=(parameters.fieldPolar??0)*Math.PI/180,azimuth=(parameters.fieldAzimuth??0)*Math.PI/180;
+    this.background=[magnitude*Math.sin(polar)*Math.cos(azimuth),magnitude*Math.sin(polar)*Math.sin(azimuth),magnitude*Math.cos(polar)].map(v=>Math.abs(v)<1e-13?0:v);
+  }
+  static legendre(l,mu) {
+    if(l===0)return 1;let previous=1,current=mu;for(let n=2;n<=l;n++){const next=((2*n-1)*mu*current-(n-1)*previous)/n;previous=current;current=next;}return current;
+  }
+  boundaryPotential(mu){let value=0;for(let l=0;l<=this.degree;l++)value+=this.coefficients[l]*SphericalSolution.legendre(l,mu);return value;}
+  evaluate(x,y,z,withField=true) {
+    let qx=x/this.a,qy=y/this.a,qz=z/this.a,rho=Math.hypot(qx,qy,qz);
+    if(Math.abs(rho-1)<1e-12){qx/=rho;qy/=rho;qz/=rho;rho=1;}
+    if(this.region==='interior'&&rho>1)return {valid:false,region:'outside interior'};
+    if(this.region==='exterior'&&rho<1) {
+      if(this.conductor)return {valid:true,region:'conductor',v:this.coefficients[0],ex:0,ey:0,ez:0,mag:0};
+      return {valid:false,region:'excluded interior'};
+    }
+    if(this.region==='interior'&&this.conductor)return {valid:true,region:'conductor',v:this.coefficients[0],ex:0,ey:0,ez:0,mag:0};
+    const r2=qx*qx+qy*qy+qz*qz,outside=this.region==='exterior',inverse=outside?1/rho:1,inverse2=outside?1/r2:0;
+    let factor=outside?inverse:1,V=0,gx=0,gy=0,gz=0;
+    let hm2=1,hm1=qz,gxm2=0,gym2=0,gzm2=0,gxm1=0,gym1=0,gzm1=1;
+    for(let l=0;l<=this.degree;l++) {
+      let h,hx=0,hy=0,hz=0;
+      if(l===0)h=1;else if(l===1){h=qz;hz=1;}
+      else {
+        h=((2*l-1)*qz*hm1-(l-1)*r2*hm2)/l;
+        if(withField){hx=((2*l-1)*qz*gxm1-(l-1)*(2*qx*hm2+r2*gxm2))/l;hy=((2*l-1)*qz*gym1-(l-1)*(2*qy*hm2+r2*gym2))/l;hz=((2*l-1)*(hm1+qz*gzm1)-(l-1)*(2*qz*hm2+r2*gzm2))/l;}
+        hm2=hm1;hm1=h;gxm2=gxm1;gym2=gym1;gzm2=gzm1;gxm1=hx;gym1=hy;gzm1=hz;
+      }
+      const amplitude=this.coefficients[l];
+      if(amplitude!==0){V+=amplitude*h*factor;if(withField){const radial=outside?(2*l+1)*h*inverse2:0;gx+=amplitude*factor*(hx-radial*qx);gy+=amplitude*factor*(hy-radial*qy);gz+=amplitude*factor*(hz-radial*qz);}}
+      if(outside)factor*=inverse2;
+    }
+    let ex=-gx/this.a,ey=-gy/this.a,ez=-gz/this.a;
+    if(outside) {
+      const [bx,by,bz]=this.background,dot=bx*x+by*y+bz*z,decay=inverse*inverse2;
+      V-=dot*(1-decay);
+      if(withField){const radial=3*decay*(bx*qx+by*qy+bz*qz)*inverse2;ex+=bx*(1-decay)+radial*qx;ey+=by*(1-decay)+radial*qy;ez+=bz*(1-decay)+radial*qz;}
+    }
+    return {valid:true,region:outside?'exterior':'interior',v:V,ex,ey,ez,mag:withField?Math.hypot(ex,ey,ez):null};
+  }
+}
+/** Perspective orbit with a constant distance in domain-radius units; no pan/zoom. */
+class CenteredOrbit {
+  constructor(yaw=-.65,pitch=.72){Object.defineProperty(this,'distance',{value:3.2,enumerable:true});this.reset(yaw,pitch);}
+  static limit=Math.PI/2-.06;
+  reset(yaw=-.65,pitch=.72){this.yaw=this.targetYaw=yaw;this.pitch=this.targetPitch=Math.max(-CenteredOrbit.limit,Math.min(CenteredOrbit.limit,pitch));this.lastTime=0;this.moving=false;}
+  drag(dx,dy){this.nudge(-dx*.008,dy*.007);}
+  nudge(yaw,pitch){if(!this.moving)this.lastTime=0;this.targetYaw+=yaw;this.targetPitch=Math.max(-CenteredOrbit.limit,Math.min(CenteredOrbit.limit,this.targetPitch+pitch));this.moving=true;}
+  step() {
+    const now=performance.now(),dt=this.lastTime?Math.max(8,Math.min(40,now-this.lastTime)):16;this.lastTime=now;
+    const dy=this.targetYaw-this.yaw,dp=this.targetPitch-this.pitch;if(Math.abs(dy)+Math.abs(dp)<1e-4){const changed=this.moving;this.yaw=this.targetYaw;this.pitch=this.targetPitch;this.moving=false;return changed;}
+    const t=1-Math.exp(-dt/35);this.yaw+=dy*t;this.pitch+=dp*t;this.moving=true;return true;
+  }
+  projector(w,h,center=[.5,.5,.5],radius=Math.sqrt(3)/2) {
+    const c=Math.cos(this.yaw),s=Math.sin(this.yaw),sp=Math.sin(this.pitch),cp=Math.cos(this.pitch),distance=this.distance;
+    const focal=Math.max(60,Math.min(w-132,h-94))/(2*Math.tan(Math.PI/8));
+    return point=>{const x=(point[0]-center[0])/radius,y=(point[1]-center[1])/radius,z=(point[2]-center[2])/radius,d=s*x+c*y,u=c*x-s*y,v=sp*d-cp*z,depth=cp*d+sp*z,denominator=distance-depth;return {x:w/2+12+focal*u/denominator,y:h/2-12+focal*v/denominator,depth,eyeDistance:denominator};};
+  }
+}
+</script>
+<script id="physics-verification">
+'use strict';
+const PhysicsVerification=(()=>{
+  const patterns=new Map(),reports={},providers={};let exporting=false;
+  const number=v=>!Number.isFinite(v)?'—':v===0?'0':Math.abs(v)<.001||Math.abs(v)>=1e5?v.toExponential(3):Number(v.toPrecision(8)).toString();
+  const ratio=(a,t,cosh=false)=>Math.exp(a*(t-1))*(cosh?1+Math.exp(-2*a*t):-Math.expm1(-2*a*t))/(-Math.expm1(-2*a));
+  function reference(s,dimension,L) {
+    const names=dimension===2?['left','right','bottom','top']:['x0','x1','y0','y1','z0','z1'],faces=dimension===2?s.walls:s.faces,body=dimension===2?s.cylinder:s.sphere;
+    const pairs=dimension===2?[['left','right'],['bottom','top']]:[['x0','x1'],['y0','y1'],['z0','z1']];
+    if(dimension===2&&!body&&faces.top.type==='D'&&faces.top.profile==='sine'&&['left','right','bottom'].every(k=>faces[k].type==='D'&&!faces[k].profile&&faces[k].value===0)) {
+      const A=faces.top.value,mode=faces.top.mode,a=mode*Math.PI;
+      return {kind:'sine',full:true,A,mode,label:`Sine mode ${mode}`,description:'V = A sin(nπx/L) sinh(nπy/L) / sinh(nπ). Valid here because the other three walls are grounded.',at:(x,y)=>({v:A*Math.sin(a*x)*ratio(a,y),e:[-A*a/L*Math.cos(a*x)*ratio(a,y),-A*a/L*Math.sin(a*x)*ratio(a,y,true)]})};
+    }
+    const fixed=names.filter(k=>faces[k].type==='D').map(k=>faces[k]);
+    if(!fixed.some(f=>f.profile)) {
+      const values=fixed.map(f=>f.value);if(body)values.push(body.value);
+      if(values.length===0||values.every(v=>v===values[0])) {
+        const value=values[0]||0;
+        return {kind:'constant',full:true,value,label:values.length?'Uniform potential':'Chosen zero reference',description:values.length?'All imposed potentials agree, so V is constant and E = 0.':'All normal fields are zero. V is arbitrary up to a constant; the selected gauge is V = 0.',at:()=>({v:value,e:new Array(dimension).fill(0)})};
+      }
+      if(!body)for(let axis=0;axis<dimension;axis++) {
+        const pair=pairs[axis];if(pair.every(k=>faces[k].type==='D')&&names.filter(k=>!pair.includes(k)).every(k=>faces[k].type==='N')) {
+          const lower=faces[pair[0]].value,delta=faces[pair[1]].value-lower;
+          return {kind:'plates',full:true,axis,lower,delta,label:'Parallel plates',description:`V = ${number(lower)} + (${number(delta)}) ${['x','y','z'][axis]}/L; E_${['x','y','z'][axis]} = ${number(-delta/L)} V/m, with the other components zero.`,at:(...p)=>{const e=new Array(dimension).fill(0);e[axis]=-delta/L;return {v:lower+delta*p[axis],e};}};
+        }
+      }
+      if(!body&&names.every(k=>faces[k].type==='D')) {
+        const center=values.reduce((sum,v)=>sum+v,0)/values.length;
+        return {kind:dimension===2?'square-center':'cube-center',full:false,center,label:dimension===2?'Square symmetry':'Cube symmetry',description:`At the center, symmetry gives the mean of the ${values.length} face voltages: ${number(center)} V. This checks the center only, not the whole field.`,at:()=>null};
+      }
+    }
+    return {kind:'none',full:false,label:body?'Conductor constraints':'No matched analytical reference',description:body?'A conducting cylinder or sphere inside a grounded square or cube does not have the free-space radial solution. Interior constraints are checked; surrounding-field accuracy requires grid refinement.':'These boundary settings do not match the included closed-form references. A small residual still verifies the discrete equations, not continuum accuracy.',at:()=>null};
+  }
+  function pattern(s,ref,dimension) {
+    if(ref.kind!=='plates'&&ref.kind!=='sine')return null;
+    const key=[ref.kind,dimension,s.n,ref.axis??ref.mode].join(':');if(patterns.has(key))return patterns.get(key);
+    const n=s.n,data={v:new Float64Array(s.v.length),e:ref.kind==='sine'?[new Float64Array(s.v.length),new Float64Array(s.v.length)]:null};
+    if(ref.kind==='sine') {
+      const a=ref.mode*Math.PI,sin=[],cos=[],rs=[],rc=[];
+      for(let q=0;q<n;q++){const t=(q+.5)/n;sin.push(Math.sin(a*t));cos.push(Math.cos(a*t));rs.push(ratio(a,t));rc.push(ratio(a,t,true));}
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++){const id=j*n+i;data.v[id]=sin[i]*rs[j];data.e[0][id]=-a*cos[i]*rs[j];data.e[1][id]=-a*sin[i]*rc[j];}
+    } else for(let id=0;id<s.v.length;id++){const q=ref.axis===0?id%n:ref.axis===1?Math.floor(id/n)%n:Math.floor(id/(n*n));data.v[id]=(q+.5)/n;}
+    patterns.set(key,data);while(patterns.size>6)patterns.delete(patterns.keys().next().value);return data;
+  }
+  function analyze(s,dimension,L,fields) {
+    const weights=dimension===2?s.weights:s.weight,links=dimension===2?s.links:s.link,body=dimension===2?s.cylinder:s.sphere,size=s.v.length;
+    const ref=reference(s,dimension,L),shape=pattern(s,ref,dimension),local=new Float64Array(size);
+    let residual=0,maxV=0,sumV2=0,maxE2=0,pinError=0,insideE=0,insideCount=0;
+    for(let id=0;id<size;id++) {
+      if(s.mask[id]){local[id]=Math.abs(s.v[id]-body.value);pinError=Math.max(pinError,local[id]);insideCount++;let e2=0;for(const field of fields)e2+=field[id]*field[id];insideE=Math.max(insideE,Math.sqrt(e2));}
+      else {let sum=s.source[id];for(let d=0;d<2*dimension;d++)if(links[d][id]>=0)sum+=weights[d][id]*s.v[links[d][id]];local[id]=Math.abs(sum/s.diag[id]-s.v[id]);}
+      residual=Math.max(residual,local[id]);
+      if(ref.full) {
+        const expected=ref.kind==='sine'?ref.A*shape.v[id]:ref.kind==='plates'?ref.lower+ref.delta*shape.v[id]:ref.value;
+        const dv=Math.abs(s.v[id]-expected);maxV=Math.max(maxV,dv);sumV2+=dv*dv;
+        let error2=0;for(let axis=0;axis<dimension;axis++) {
+          const exact=ref.kind==='sine'?ref.A/L*shape.e[axis][id]:ref.kind==='plates'&&axis===ref.axis?-ref.delta/L:0;
+          error2+=(fields[axis][id]-exact)**2;
+        }maxE2=Math.max(maxE2,error2);
+      }
+    }
+    const center=dimension===2?s.sample(.5,.5):s.potential(.5,.5,.5),centerRef=ref.full?ref.at(...new Array(dimension).fill(.5)).v:ref.center;
+    return {dimension,n:s.n,L,reference:ref,residual,tolerance:s.tolerance,converged:residual<=s.tolerance,local,maxPotentialError:ref.full?maxV:null,rmsPotentialError:ref.full?Math.sqrt(sumV2/size):null,maxFieldError:ref.full?Math.sqrt(maxE2):null,center,centerReference:centerRef??null,centerError:centerRef===undefined?null:Math.abs(center-centerRef),pinError,insideField:insideE,insideCount};
+  }
+  function activeDimension(){const spherical=document.getElementById('spherical-app');if(spherical&&!spherical.hidden)return 'sphere';return document.getElementById('volume-app').hidden?2:3;}
+  function refreshExport() {
+    if(typeof document==='undefined')return;const button=document.getElementById('export-csv');if(!button)return;
+    const state=reports[activeDimension()];button.disabled=exporting||!state||state.busy||!state.report.converged;
+    button.title=activeDimension()==='sphere'?'Export analytical values on the selected 3D sampling grid':button.disabled&&!exporting?'Available when the displayed solution has converged':'Export every cell of the active numerical grid';
+  }
+  function show(mode,report,busy=false) {
+    reports[mode]={report,busy};const prefix=mode===2?'verify':'v-verify';
+    const r=document.getElementById(prefix+'-residual');r.textContent=`Discrete residual: ${number(report.residual)} V · tolerance: ${number(report.tolerance)} V · ${report.converged?'converged':'refining'}`;r.dataset.converged=String(report.converged);
+    const ref=report.reference,parts=[];
+    if(ref.full){parts.push(`${ref.label} · grid max |ΔV|: ${number(report.maxPotentialError)} V · RMS: ${number(report.rmsPotentialError)} V · grid max |ΔE|: ${number(report.maxFieldError)} V/m`);if(ref.kind==='plates')parts.push(`Center V: ${number(report.center)} V (reference ${number(report.centerReference)} V) · reference |E|: ${number(Math.abs(ref.delta)/report.L)} V/m`);}
+    else if(report.centerReference!==null)parts.push(`${ref.label} · center V: ${number(report.center)} V · exact: ${number(report.centerReference)} V · error: ${number(report.centerError)} V (center only)`);
+    else if(report.insideCount)parts.push(`Interior constraints · max |V−Vc|: ${number(report.pinError)} V · max |E|: ${number(report.insideField)} V/m`);
+    else parts.push('Analytical error: unavailable for these boundary settings.');
+    document.getElementById(prefix+'-analytical').textContent=parts.join('\n');
+    document.getElementById(prefix+'-reference').textContent=ref.description;refreshExport();
+  }
+  function capture(s,dimension,L) {
+    const copy=Object.assign(Object.create(Object.getPrototypeOf(s)),s,{v:s.v.slice(),source:s.source.slice()});
+    let fields;
+    if(dimension===2){copy.walls=Object.fromEntries(Object.entries(s.walls).map(([k,v])=>[k,{...v}]));copy.cylinder=s.cylinder?{...s.cylinder}:null;const f=copy.field(L);fields=[f.ex,f.ey];}
+    else{copy.faces=Object.fromEntries(Object.entries(s.faces).map(([k,v])=>[k,{...v}]));copy.sphere=s.sphere?{...s.sphere}:null;copy.padded=new Float64Array(s.padded.length);copy.fields=Array.from({length:3},()=>new Float64Array(s.v.length));copy.updateFields(L);fields=copy.fields;}
+    return {solver:copy,fields,report:analyze(copy,dimension,L,fields),dimension,L};
+  }
+  const csvCell=value=>{const text=value===null||value===undefined?'':String(value);return /[",\r\n]/.test(text)?'"'+text.replaceAll('"','""')+'"':text;};
+  async function csv(snapshot,onProgress=()=>{},yieldWork=()=>new Promise(resolve=>setTimeout(resolve,0))) {
+    const {solver:s,fields,report:r,dimension,L}=snapshot,n=s.n,faces=dimension===2?s.walls:s.faces,body=dimension===2?s.cylinder:s.sphere;
+    const boundary=Object.entries(faces).map(([name,f])=>`${name}:${f.type}:${f.value}${f.profile==='sine'?`:sin(${f.mode})`:''}`).join(';');
+    const conductor=body?`${dimension===2?'cylinder':'sphere'};V=${body.value};r/L=${body.radius};x/L=${body.x};y/L=${body.y??.5}${dimension===3?`;z/L=${body.z}`:''}`:'';
+    const header=['dimension','grid_n','L_m','i','j','k','x_m','y_m','z_m','V_V','Ex_V_per_m','Ey_V_per_m','Ez_V_per_m','E_magnitude_V_per_m','is_conductor','V_analytic_V','abs_V_error_V','E_vector_error_V_per_m','local_residual_V','global_residual_V','residual_tolerance_V','converged','reference','center_V','center_reference_V','center_abs_error_V','boundary_config','conductor_config'];
+    const chunks=[header.join(',')+'\r\n'];let rows=[];
+    for(let id=0;id<s.v.length;id++) {
+      const i=id%n,j=Math.floor(id/n)%n,k=dimension===3?Math.floor(id/(n*n)):null,point=[(i+.5)/n,(j+.5)/n];if(dimension===3)point.push((k+.5)/n);
+      const exact=r.reference.full?r.reference.at(...point):null,e=fields.map(a=>a[id]),errorE=exact?Math.hypot(...e.map((v,d)=>v-exact.e[d])):null;
+      const row=[dimension,n,L,i,j,k,point[0]*L,point[1]*L,dimension===3?point[2]*L:null,s.v[id],e[0],e[1],dimension===3?e[2]:null,Math.hypot(...e),s.mask[id]?1:0,exact?.v,exact?Math.abs(s.v[id]-exact.v):null,errorE,r.local[id],r.residual,r.tolerance,r.converged?1:0,r.reference.kind,r.center,r.centerReference,r.centerError,boundary,conductor];
+      rows.push(row.map(csvCell).join(','));
+      if(rows.length===1024||id===s.v.length-1){chunks.push(rows.join('\r\n')+'\r\n');rows=[];onProgress((id+1)/s.v.length);if(id<s.v.length-1)await yieldWork();}
+    }
+    return chunks;
+  }
+  function register(mode,provider){providers[mode]=provider;}
+  function invalidate(mode){if(reports[mode])reports[mode].busy=true;refreshExport();}
+  function install() {
+    const button=document.getElementById('export-csv');button.disabled=true;
+    button.addEventListener('click',async()=>{
+      if(exporting||button.disabled)return;const mode=activeDimension(),snapshot=providers[mode]?.();if(!snapshot||!snapshot.report.converged){refreshExport();return;}
+      exporting=true;refreshExport();
+      try{const progress=f=>{button.textContent=`CSV ${Math.round(100*f)}%`;};const chunks=await(snapshot.createCSV?snapshot.createCSV(progress):csv(snapshot,progress));const blob=new Blob(chunks,{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=snapshot.filename||`solution_${mode}d.csv`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+      finally{exporting=false;button.textContent='Export CSV';refreshExport();}
+    });
+  }
+  return {reference,analyze,capture,csv,show,register,invalidate,refreshExport,install,number,reports};
+})();
+if(typeof document!=='undefined')PhysicsVerification.install();
+</script>
+<script>
+'use strict';
+function startPlanarApp() {
+  const $=id=>document.getElementById(id);
+  const wallNames=['top','bottom','left','right'];
+  const wallCoords={top:'y = L',bottom:'y = 0',left:'x = 0',right:'x = L'};
+  let walls={top:{type:'D',value:10},bottom:{type:'D',value:0},left:{type:'D',value:0},right:{type:'D',value:0}};
+  let activePreset='biased';
+  const cylinder={enabled:false,value:10,radius:.16,x:.5};
+  const canvas=$('plot'),ctx=canvas.getContext('2d'),raster=document.createElement('canvas'),rctx=raster.getContext('2d');
+  const profileCanvas=$('profile-plot'),pctx=profileCanvas.getContext('2d');
+  let solver=null,mesh=null,field=null,length=1,plot=null,frame=0,dirty=true,solving=false,lastStatus=0,probe=null;
+  let view='map',redraw=false,drag=null,hover=null,surfaceModel=null,profileSeries=[],profilePlot=null;
+  let responses=null,pendingRestart=false,surfaceDirty=true,contourMesh=null,lastPlanarPaint=0;const responseCaches=new Map();
+  const camera=new CenteredOrbit(-.65,.75);
+  const COLOR_MIN=-20,COLOR_MAX=20,PROFILE_COLOR='#514187';
+  let low=0,high=10,contourLevels=[];
+  const palette=[[40,66,143],[74,123,182],[146,190,214],[242,244,243],[232,164,135],[199,89,78],[151,37,61]];
+  const lut=Array.from({length:512},(_,k)=>{
+    const p=k/511*(palette.length-1),i=Math.min(palette.length-2,Math.floor(p)),t=p-i;
+    return palette[i].map((c,q)=>Math.round(c*(1-t)+palette[i+1][q]*t));
+  });
+  const colorFor=value=>lut[Math.round(511*Math.max(0,Math.min(1,(value-COLOR_MIN)/(COLOR_MAX-COLOR_MIN))))];
+  const fmt=(x,digits=3)=>{
+    if(Math.abs(x)<1e-10)return '0';
+    return Math.abs(x)>=1e4 || Math.abs(x)<.001?x.toExponential(2):Number(x.toPrecision(digits)).toString();
+  };
+  const wallText=name=>{
+    const label=name[0].toUpperCase()+name.slice(1),w=walls[name];
+    if(w.type==='N')return `${label} · Eₙ = 0`;
+    if(w.profile==='sine')return `${label} · ${fmt(w.value)} sin(${w.mode===1?'':w.mode}πx/L) V`;
+    return `${label} · ${fmt(w.value)} V`;
+  };
+  for(const name of wallNames) {
+    const element=document.createElement('div');element.className='wall';
+    element.innerHTML=`<div class="row"><label class="wall-name" for="${name}-bc">${name[0].toUpperCase()+name.slice(1)}<span class="coord">${wallCoords[name]}</span></label><label class="voltage" id="${name}-voltage-group"><input type="number" id="${name}-voltage" aria-label="${name} wall potential in volts" min="-100" max="100" step="0.5" value="${walls[name].value}"><span>V</span></label><span class="profile-label" id="${name}-profile-label" hidden>A sin(nπx/L)</span></div><select id="${name}-bc" aria-label="${name} boundary condition"><option value="D">Fixed potential (V specified)</option><option value="N">Zero normal field (Eₙ = 0)</option></select><input type="range" id="${name}-slider" min="-20" max="20" step="0.5" value="${walls[name].value}" aria-label="${name} wall voltage slider">`;
+    $('walls').appendChild(element);
+    const setVoltage=(value,updateNumber=true)=>{
+      if(!Number.isFinite(value))return;
+      value=Math.max(-100,Math.min(100,value));walls[name].value=value;
+      const limit=Math.max(20,Math.ceil(Math.abs(value)/10)*10);
+      $(`${name}-slider`).min=-limit;$(`${name}-slider`).max=limit;
+      $(`${name}-slider`).value=value;if(updateNumber)$(`${name}-voltage`).value=value;
+      restart();
+    };
+    $(`${name}-slider`).addEventListener('input',event=>setVoltage(Number(event.target.value)));
+    $(`${name}-voltage`).addEventListener('input',event=>{if(event.target.value.trim()!=='')setVoltage(Number(event.target.value),false);});
+    $(`${name}-voltage`).addEventListener('change',()=>{$(`${name}-voltage`).value=walls[name].value;});
+    $(`${name}-bc`).addEventListener('change',event=>{
+      walls[name].type=event.target.value;syncWall(name);restart();
+    });
+  }
+  function syncWall(name) {
+    const isN=walls[name].type==='N',isSine=walls[name].profile==='sine';
+    $(`${name}-voltage`).disabled=isN;$(`${name}-slider`).disabled=isN;
+    $(`${name}-voltage-group`).hidden=isSine;$(`${name}-slider`).hidden=isSine;
+    $(`${name}-profile-label`).hidden=!isSine;
+    $(`${name}-bc`).value=walls[name].type;
+    $(`${name}-voltage`).value=walls[name].value;$(`${name}-slider`).value=walls[name].value;
+    if(name==='top'){$('amplitude').disabled=isN;$('mode').disabled=isN;}
+  }
+  function updateCylinderControls() {
+    cylinder.radius=Number($('radius').value);
+    const min=cylinder.radius+.08,max=1-min;
+    $('cylinder-x').min=min.toFixed(3);$('cylinder-x').max=max.toFixed(3);
+    cylinder.x=Math.max(min,Math.min(max,Number($('cylinder-x').value)));
+    $('cylinder-x').value=cylinder.x;
+    cylinder.value=Number($('cylinder-voltage').value);
+    $('cylinder-voltage-value').textContent=fmt(cylinder.value)+' V';
+    $('radius-value').textContent=cylinder.radius.toFixed(2)+' L';
+    $('cylinder-x-value').textContent=cylinder.x.toFixed(3)+' L';
+    $('cylinder-dimensions').textContent=`r = ${fmt(cylinder.radius*length)} m · center = (${fmt(cylinder.x*length)}, ${fmt(.5*length)}) m`;
+  }
+  function applyPreset(name) {
+    activePreset=name;$('preset').value=name;
+    walls={top:{type:'D',value:10},bottom:{type:'D',value:0},left:{type:'D',value:0},right:{type:'D',value:0}};
+    cylinder.enabled=name==='cylinder';
+    if(name==='plates') { walls.bottom.value=-10;walls.left.type=walls.right.type='N'; }
+    if(name==='sine')walls.top={type:'D',profile:'sine',value:Number($('amplitude').value),mode:Number($('mode').value)};
+    if(name==='cylinder') {for(const wall of Object.values(walls))wall.value=0;updateCylinderControls();}
+    if(name==='insulated')for(const wall of Object.values(walls))wall.type='N';
+    $('sine-controls').hidden=name!=='sine';$('cylinder-controls').hidden=name!=='cylinder';
+    const descriptions={
+      biased:'A biased top wall and three grounded walls. The boundary values determine the potential throughout the box.',
+      plates:'Opposite plate voltages and zero normal field on the side walls give a linear potential and a uniform field.',
+      sine:'Higher spatial modes decay faster away from the driven top wall. Increase the grid resolution to resolve finer variations.',
+      cylinder:'The disk is a cross-section of a long conductor: V is constant and E = 0 inside. Move or resize it to change the surrounding field.',
+      insulated:'With no imposed potential, the solution is constant and unique only up to an additive voltage. We choose V = 0 as the reference.'
+    };
+    $('preset-description').textContent=descriptions[name];
+    for(const wallName of wallNames){$(`${wallName}-slider`).min=-20;$(`${wallName}-slider`).max=20;syncWall(wallName);}
+    restart();
+  }
+  function restart() {
+    const n=Number($('resolution').value);length=Number($('size').value);
+    pendingRestart=true;PhysicsVerification.invalidate(2);
+    solving=true;
+    $('size-value').textContent=length.toFixed(1)+' m';
+    $('resolution-value').textContent=`${n} × ${n}`;
+    $('spacing').textContent=`Cell-centered grid · Δx = Δy = ${fmt(length/n,4)} m`;
+    const allNeumann=Object.values(walls).every(w=>w.type==='N')&&!cylinder.enabled;
+    $('note').hidden=!allNeumann;$('note').textContent='All Eₙ = 0: any constant may be added to V. Reference: 0 V.';
+    requestFrame();
+  }
+  function updateStatus(force=false) {
+    const now=performance.now();if(!force && now-lastStatus<250)return;lastStatus=now;
+    $('status').dataset.state=solving?'solving':'done';
+    if(solving&&solver.residual>solver.tolerance) $('status').textContent='Refining…';
+    else if(solver.allNeumann) $('status').textContent='Constant solution · 0 V reference';
+    else $('status').textContent='Ready';
+  }
+  function requestFrame() { if(!frame)frame=requestAnimationFrame(tick); }
+  function tick() {
+    frame=0;
+    if($('planar-app').hidden)return;
+    if(camera.step()&&view==='surface')redraw=true;
+    if(pendingRestart) {
+      const n=Number($('resolution').value),key=PlanarResponseCache.key(n,walls,cylinder);
+      let next=responseCaches.get(key);
+      if(!next){next=new PlanarResponseCache(n,walls,cylinder,responses);responseCaches.set(key,next);}
+      else {responseCaches.delete(key);responseCaches.set(key,next);}
+      responses=next;while(responseCaches.size>3)responseCaches.delete(responseCaches.keys().next().value);
+      solver=responses.compose(walls,cylinder,length);pendingRestart=false;dirty=true;
+    }
+    const changed=responses.advance(5);solving=!responses.ready;
+    if(changed&&(!solving||performance.now()-lastPlanarPaint>35)){solver=responses.compose(walls,cylinder,length);dirty=true;}
+    updateStatus(!solving);
+
+    if(dirty) {prepare();dirty=false;redraw=true;lastPlanarPaint=performance.now();}
+    if(redraw) {render();redraw=false;}
+    if(solving||(view==='surface'&&camera.moving))requestFrame();
+  }
+  function sampleMesh(x,y) {
+    if(solver.inside(x,y))return solver.cylinder.value;
+    if((x<=1e-14||x>=1-1e-14)&&(y<=1e-14||y>=1-1e-14))return mesh.data[(y<.5?0:mesh.m-1)*mesh.m+(x<.5?0:mesh.m-1)];
+    if(y>=1-1e-14&&walls.top.type==='D')return solver.wallPotential('top',x);
+    if(y<=1e-14&&walls.bottom.type==='D')return solver.wallPotential('bottom',x);
+    if(x<=1e-14&&walls.left.type==='D')return solver.wallPotential('left',y);
+    if(x>=1-1e-14&&walls.right.type==='D')return solver.wallPotential('right',y);
+    const {n,m,data}=mesh;
+    function bracket(z) {
+      const u=z*n;
+      if(u<=.5)return [0,Math.max(0,u*2)];
+      if(u>=n-.5)return [n,Math.min(1,(u-n+.5)*2)];
+      const a=Math.floor(u-.5);return [a+1,u-.5-a];
+    }
+    const [i,tx]=bracket(x),[j,ty]=bracket(y),k=j*m+i;
+    return (data[k]*(1-tx)+data[k+1]*tx)*(1-ty)+(data[k+m]*(1-tx)+data[k+m+1]*tx)*ty;
+  }
+  function sampleField(x,y) {
+    if(solver.inside(x,y))return {v:solver.cylinder.value,ex:0,ey:0,mag:0,conductor:true};
+    const n=solver.n,u=Math.max(0,Math.min(n-1,x*n-.5)),v=Math.max(0,Math.min(n-1,y*n-.5));
+    const i=Math.floor(u),j=Math.floor(v),r=Math.min(i+1,n-1),t=Math.min(j+1,n-1),fx=u-i,fy=v-j;
+    const points=[[j*n+i,(1-fx)*(1-fy)],[j*n+r,fx*(1-fy)],[t*n+i,(1-fx)*fy],[t*n+r,fx*fy]].filter(([k])=>!solver.mask[k]);
+    const total=points.reduce((sum,[,weight])=>sum+weight,0);
+    const interp=a=>total?points.reduce((sum,[k,weight])=>sum+a[k]*weight,0)/total:0;
+    let ex=interp(field.ex),ey=interp(field.ey);
+    // Use face-normal fluxes in the half-cells next to walls; Neumann is exactly zero at a face.
+    const val=sampleMesh(x,y),h=length/n,eps=1e-14;
+    if(x<.5/n) { const face=walls.left.type==='N'?0:-2*(solver.sample(.5/n,y)-solver.wallPotential('left',y))/h;ex=face+(ex-face)*2*n*x; }
+    if(x>1-.5/n) { const face=walls.right.type==='N'?0:-2*(solver.wallPotential('right',y)-solver.sample(1-.5/n,y))/h;ex=face+(ex-face)*2*n*(1-x); }
+    if(y<.5/n) { const face=walls.bottom.type==='N'?0:-2*(solver.sample(x,.5/n)-solver.wallPotential('bottom',x))/h;ey=face+(ey-face)*2*n*y; }
+    if(y>1-.5/n) { const face=walls.top.type==='N'?0:-2*(solver.wallPotential('top',x)-solver.sample(x,1-.5/n))/h;ey=face+(ey-face)*2*n*(1-y); }
+    const tangential=(name,t)=>{const wall=solver.walls[name];return wall.profile==='sine'?-wall.value*wall.mode*Math.PI/length*Math.cos(wall.mode*Math.PI*t):0;};
+    if(x<.5/n&&walls.left.type==='D'){const face=tangential('left',y);ey=face+(ey-face)*2*n*x;}
+    if(x>1-.5/n&&walls.right.type==='D'){const face=tangential('right',y);ey=face+(ey-face)*2*n*(1-x);}
+    if(y<.5/n&&walls.bottom.type==='D'){const face=tangential('bottom',x);ex=face+(ex-face)*2*n*y;}
+    if(y>1-.5/n&&walls.top.type==='D'){const face=tangential('top',x);ex=face+(ex-face)*2*n*(1-y);}
+    if(Math.abs(ex)<eps)ex=0;if(Math.abs(ey)<eps)ey=0;
+    return {v:val,ex,ey,mag:Math.hypot(ex,ey)};
+  }
+  function prepare() {
+    mesh=solver.mesh();field=responses.field;low=Infinity;high=-Infinity;
+    const indices=[0];for(let i=1;i<mesh.m-1;i+=Math.max(1,Math.ceil(solver.n/48)))indices.push(i);indices.push(mesh.m-1);
+    const cm=indices.length,cd=new Float64Array(cm*cm),cc=new Float64Array(cm);
+    indices.forEach((q,i)=>{cc[i]=mesh.coords[q];indices.forEach((r,j)=>{cd[i*cm+j]=mesh.data[q*mesh.m+r];});});
+    contourMesh={m:cm,data:cd,coords:cc};surfaceDirty=true;
+    for(const v of mesh.data) { low=Math.min(low,v);high=Math.max(high,v); }
+    if(high-low<solver.tolerance*3)low=high=(high+low)/2;
+    $('color-clipping').hidden=low>=COLOR_MIN-1e-6&&high<=COLOR_MAX+1e-6;
+    $('field-key').textContent=`Peak |E| at cell centers: ${fmt(field.max,4)} V/m`;
+    contourLevels=[];
+    if(high>low)for(let i=1;i<=10;i++)contourLevels.push(low+(high-low)*i/11);
+    const sz=Math.min(192,solver.n*2);
+    raster.width=raster.height=sz;
+    const pixels=rctx.createImageData(sz,sz);
+    const index=new Int32Array(sz),fraction=new Float64Array(sz),n=solver.n,m=mesh.m,data=mesh.data;
+    for(let i=0;i<sz;i++){const u=(i+.5)/sz*n;if(u<=.5){index[i]=0;fraction[i]=2*u;}else if(u>=n-.5){index[i]=n;fraction[i]=2*(u-n+.5);}else{const q=Math.floor(u-.5);index[i]=q+1;fraction[i]=u-.5-q;}}
+    for(let py=0;py<sz;py++) {
+      const row=sz-1-py,j=index[row],ty=fraction[row];
+      for(let px=0;px<sz;px++) {
+        const id=j*m+index[px],tx=fraction[px],v=(data[id]*(1-tx)+data[id+1]*tx)*(1-ty)+(data[id+m]*(1-tx)+data[id+m+1]*tx)*ty;
+        const color=colorFor(v),k=(py*sz+px)*4;pixels.data[k]=color[0];pixels.data[k+1]=color[1];pixels.data[k+2]=color[2];pixels.data[k+3]=255;
+      }
+    }
+    rctx.putImageData(pixels,0,0);
+    buildProfile();
+    PhysicsVerification.show(2,PhysicsVerification.analyze(solver,2,length,[field.ex,field.ey]),pendingRestart);
+  }
+  function drawContours(x0,y0,s) {
+    const {m,data,coords}=contourMesh;
+    ctx.save();ctx.beginPath();
+    for(const level of contourLevels)for(let j=0;j<m-1;j++)for(let i=0;i<m-1;i++) {
+      const k=j*m+i,a=[data[k],data[k+1],data[k+m+1],data[k+m]];
+      const bits=a.reduce((b,v,q)=>b+(v>=level?(1<<q):0),0);
+      if(bits===0 || bits===15)continue;
+      const vertices=[[coords[i],coords[j]],[coords[i+1],coords[j]],[coords[i+1],coords[j+1]],[coords[i],coords[j+1]]];
+      const crossings=[];
+      for(let e=0;e<4;e++) {
+        const f=(e+1)%4;
+        if((a[e]>=level)!==(a[f]>=level)) {
+          const t=(level-a[e])/(a[f]-a[e]);
+          crossings[e]=[x0+s*(vertices[e][0]+t*(vertices[f][0]-vertices[e][0])),y0+s*(1-vertices[e][1]-t*(vertices[f][1]-vertices[e][1]))];
+        }
+      }
+      const segment=(e,f)=>{ctx.moveTo(...crossings[e]);ctx.lineTo(...crossings[f]);};
+      const edges=[0,1,2,3].filter(e=>crossings[e]);
+      if(edges.length===2)segment(edges[0],edges[1]);
+      else if(edges.length===4) {
+        // Bilinear asymptotic decider for saddle cells.
+        const determinant=(a[0]-level)*(a[2]-level)-(a[1]-level)*(a[3]-level);
+        if(determinant>=0){segment(0,1);segment(2,3);}else{segment(0,3);segment(1,2);}
+      }
+    }
+    ctx.strokeStyle=$('heatmap').checked?'rgba(10,28,37,.30)':'rgba(32,73,92,.70)';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.strokeStyle=$('heatmap').checked?'rgba(255,255,255,.65)':'rgba(32,73,92,.85)';ctx.lineWidth=.9;ctx.stroke();ctx.restore();
+  }
+  function drawArrows(x0,y0,s) {
+    const count=Math.max(8,Math.min(19,Math.round(s/35))),spacing=s/count,vectors=[];
+    let max=0;
+    for(let j=0;j<count;j++)for(let i=0;i<count;i++) {
+      const x=(i+.5)/count,y=(j+.5)/count,f=sampleField(x,y);
+      max=Math.max(max,f.mag);vectors.push({x,y,...f});
+    }
+    if(max<1e-9)return;
+    ctx.save();ctx.beginPath();
+    for(const f of vectors) {
+      const ratio=f.mag/max;if(ratio<.008)continue;
+      const len=spacing*.78*Math.sqrt(ratio),dx=f.ex/f.mag,dy=-f.ey/f.mag;
+      const cx=x0+f.x*s,cy=y0+(1-f.y)*s,head=Math.min(4.2,len*.28);
+      const tx=cx+dx*len/2,ty=cy+dy*len/2;
+      ctx.moveTo(cx-dx*len/2,cy-dy*len/2);ctx.lineTo(tx,ty);
+      ctx.moveTo(tx-dx*head-dy*head*.55,ty-dy*head+dx*head*.55);ctx.lineTo(tx,ty);
+      ctx.lineTo(tx-dx*head+dy*head*.55,ty-dy*head-dx*head*.55);
+    }
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.72)';ctx.lineWidth=3.1;ctx.stroke();
+    ctx.strokeStyle='#152b38';ctx.lineWidth=1.3;ctx.stroke();ctx.restore();
+  }
+  function drawConductor(x0,y0,s) {
+    const c=solver.cylinder,cx=x0+c.x*s,cy=y0+s/2,r=c.radius*s;
+    const color=colorFor(c.value);
+    ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+    ctx.fillStyle=$('heatmap').checked?`rgb(${color.join(',')})`:'#e0e4e8';ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#243b49';ctx.lineWidth=1.6;ctx.stroke();
+    const luminance=.2126*color[0]+.7152*color[1]+.0722*color[2];
+    ctx.fillStyle=$('heatmap').checked&&luminance<140?'#fff':'#182f3c';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${r<33?10:12}px system-ui,sans-serif`;
+    ctx.fillText(`${fmt(c.value)} V`,cx,cy-(r<33?0:8));
+    if(r>=33){ctx.font='11px system-ui,sans-serif';ctx.fillText('E = 0',cx,cy+10);}
+    ctx.restore();
+  }
+  function linePoint(t) {
+    return $('centerline').value==='horizontal'?{x:t,y:.5}:{x:.5,y:t};
+  }
+  function buildProfile() {
+    const positions=Array.from({length:257},(_,i)=>i/256),c=solver.cylinder;
+    if(c) {
+      if($('centerline').value==='horizontal')positions.push(c.x-c.radius,c.x+c.radius);
+      else if(Math.abs(.5-c.x)<c.radius) {
+        const d=Math.sqrt(c.radius*c.radius-(.5-c.x)**2);positions.push(.5-d,.5+d);
+      }
+    }
+    profileSeries=[...new Set(positions)].sort((a,b)=>a-b).map(t=>{const p=linePoint(t);return {t,v:sampleMesh(p.x,p.y)};});
+  }
+  function voltageDomain(minimum,maximum,fixedRange=true) {
+    let lo=fixedRange?Math.min(COLOR_MIN,minimum):Math.min(0,minimum),hi=fixedRange?Math.max(COLOR_MAX,maximum):Math.max(0,maximum);
+    if(fixedRange&&lo>=COLOR_MIN-1e-5)lo=COLOR_MIN;
+    if(fixedRange&&hi<=COLOR_MAX+1e-5)hi=COLOR_MAX;
+    if(hi-lo<1e-8)hi=lo+10;
+    const raw=(hi-lo)/4;
+    const power=10**Math.floor(Math.log10(raw)),fraction=raw/power;
+    const step=(fraction<=1?1:fraction<=2?2:fraction<=5?5:10)*power;
+    return {min:Math.floor(lo/step)*step,max:Math.ceil(hi/step)*step,step};
+  }
+  function drawProfile() {
+    if(!profileSeries.length)return;
+    const rect=$('profile-area').getBoundingClientRect(),w=rect.width,h=rect.height,dpr=Math.min(2,window.devicePixelRatio||1);
+    if(profileCanvas.width!==Math.round(w*dpr)||profileCanvas.height!==Math.round(h*dpr)){profileCanvas.width=Math.round(w*dpr);profileCanvas.height=Math.round(h*dpr);}
+    pctx.setTransform(dpr,0,0,dpr,0,0);pctx.clearRect(0,0,w,h);
+    const left=51,top=15,pw=Math.max(50,w-left-14),ph=Math.max(50,h-top-34);
+    let vmin=Infinity,vmax=-Infinity;for(const p of profileSeries){vmin=Math.min(vmin,p.v);vmax=Math.max(vmax,p.v);}
+    const domain=voltageDomain(vmin,vmax),px=t=>left+t*pw,py=v=>top+(domain.max-v)/(domain.max-domain.min)*ph;
+    profilePlot={left,top,width:pw,height:ph};
+    pctx.font='10px system-ui,sans-serif';pctx.textBaseline='middle';
+    for(let v=domain.min;v<=domain.max+domain.step/100;v+=domain.step) {
+      const y=py(v);pctx.beginPath();pctx.moveTo(left,y);pctx.lineTo(left+pw,y);pctx.strokeStyle=v===0?'#c1cbd3':'#e1e5e9';pctx.lineWidth=v===0?1.1:.7;pctx.stroke();
+      pctx.textAlign='right';pctx.fillStyle='#657080';pctx.fillText(fmt(v),left-8,y);
+    }
+    const divisions=w<400?2:4;
+    for(let i=0;i<=divisions;i++) {
+      const t=i/divisions;pctx.beginPath();pctx.moveTo(px(t),top);pctx.lineTo(px(t),top+ph);pctx.strokeStyle='#e5e9ed';pctx.lineWidth=.7;pctx.stroke();
+      pctx.textAlign='center';pctx.fillStyle='#657080';pctx.fillText(fmt(t*length),px(t),top+ph+12);
+    }
+    pctx.strokeStyle='#99a7b2';pctx.lineWidth=.8;pctx.strokeRect(left,top,pw,ph);
+    pctx.save();pctx.beginPath();pctx.rect(left,top,pw,ph);pctx.clip();pctx.beginPath();
+    profileSeries.forEach((p,i)=>{if(i===0)pctx.moveTo(px(p.t),py(p.v));else pctx.lineTo(px(p.t),py(p.v));});
+    pctx.strokeStyle=PROFILE_COLOR;pctx.lineWidth=2;pctx.stroke();
+    const horizontal=$('centerline').value==='horizontal';
+    if(probe&&Math.abs((horizontal?probe.y:probe.x)-.5)<1e-8) {
+      const t=horizontal?probe.x:probe.y,v=sampleMesh(probe.x,probe.y);
+      pctx.beginPath();pctx.arc(px(t),py(v),3.5,0,Math.PI*2);pctx.fillStyle=PROFILE_COLOR;pctx.fill();pctx.strokeStyle='#fff';pctx.lineWidth=1;pctx.stroke();
+    }
+    pctx.restore();pctx.fillStyle='#526170';pctx.textAlign='left';pctx.fillText('V (V)',3,8);
+    pctx.textAlign='center';pctx.fillText(horizontal?'x (m)':'y (m)',left+pw/2,h-5);
+  }
+  function buildSurface() {
+    const vertices=[],faces=[];
+    const vertex=(x,y,value)=>{vertices.push({x,y,v:value??sampleMesh(x,y)});return vertices.length-1;};
+    const face=(a,b,c)=>{const rgb=colorFor((vertices[a].v+vertices[b].v+vertices[c].v)/3);faces.push({ids:[a,b,c],color:`rgb(${rgb.join(',')})`});};
+    const c=solver.cylinder;
+    if(c) {
+      // A radial mesh meets the exact circle and leaves a truly flat conducting disk.
+      const tau=2*Math.PI,angles=Array.from({length:96},(_,i)=>i*tau/96);
+      for(const x of [0,1])for(const y of [0,1])angles.push((Math.atan2(y-.5,x-c.x)+tau)%tau);
+      angles.sort((a,b)=>a-b);
+      const theta=angles.filter((a,i)=>i===0||a-angles[i-1]>1e-9),count=theta.length,rings=Math.max(18,Math.min(28,Math.round(solver.n/2))),grid=[];
+      for(let j=0;j<=rings;j++) {
+        const ring=[];
+        for(const angle of theta) {
+          const dx=Math.cos(angle),dy=Math.sin(angle);
+          let outer=Infinity;
+          if(Math.abs(dx)>1e-12)outer=Math.min(outer,(dx>0?1-c.x:-c.x)/dx);
+          if(Math.abs(dy)>1e-12)outer=Math.min(outer,(dy>0?.5:-.5)/dy);
+          const radius=c.radius+(outer-c.radius)*j/rings,x=Math.max(0,Math.min(1,c.x+radius*dx)),y=Math.max(0,Math.min(1,.5+radius*dy));
+          ring.push(vertex(x,y,j===0?c.value:undefined));
+        }
+        grid.push(ring);
+      }
+      const center=vertex(c.x,.5,c.value);
+      for(let i=0;i<count;i++)face(center,grid[0][i],grid[0][(i+1)%count]);
+      for(let j=0;j<rings;j++)for(let i=0;i<count;i++) {
+        const next=(i+1)%count,a=grid[j][i],b=grid[j][next],d=grid[j+1][i],e=grid[j+1][next];face(a,b,e);face(a,e,d);
+      }
+    } else {
+      const n=Math.min(48,Math.max(24,solver.n));
+      for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)vertex(i/n,j/n);
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,d=a+n+1,e=d+1;face(a,b,e);face(a,e,d);}
+    }
+    surfaceModel={vertices,faces};
+  }
+  function surfaceProjector(w,h) {
+    const domain=voltageDomain(low,high,false),height=.7*Math.max(Math.abs(domain.min),Math.abs(domain.max))/20;
+    const radius=Math.max(1,Math.hypot(.5,.5,height)),projector=camera.projector(w,h,[.5,.5,0],radius);
+    return {domain,project:(x,y,v)=>projector([x,y,.7*v/20])};
+  }
+
+  function drawSurface(w,h) {
+    if(!surfaceModel)return;
+    const {project,domain}=surfaceProjector(w,h),corners=[[0,0],[1,0],[1,1],[0,1]],floor=corners.map(([x,y])=>project(x,y,domain.min));
+    const segment=(a,b,color,width=1)=>{ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();};
+    ctx.beginPath();floor.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fillStyle='#edf0f2';ctx.fill();
+    for(let i=0;i<=4;i++) {
+      const t=i/4;segment(project(t,0,domain.min),project(t,1,domain.min),'#d8e0e5',.8);segment(project(0,t,domain.min),project(1,t,domain.min),'#d8e0e5',.8);
+    }
+    ctx.setLineDash([4,4]);for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4];segment(project(...a,0),project(...b,0),'#acbac5',.8);}ctx.setLineDash([]);
+    const projected=surfaceModel.vertices.map(p=>project(p.x,p.y,p.v));
+    const sorted=surfaceModel.faces.map(face=>({...face,depth:face.ids.reduce((sum,i)=>sum+projected[i].depth,0)/3})).sort((a,b)=>a.depth-b.depth);
+    ctx.lineJoin='round';
+    for(const face of sorted) {
+      ctx.beginPath();face.ids.forEach((id,i)=>{const p=projected[id];if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();
+      ctx.fillStyle=face.color;ctx.fill();ctx.strokeStyle=face.color;ctx.lineWidth=1.1;ctx.stroke();
+    }
+    // Axis labels use volts for height; no spatial z axis is introduced.
+    const left=corners.reduce((best,p)=>project(...p,0).x<project(...best,0).x?p:best,corners[0]);
+    const bottom=project(...left,domain.min),top=project(...left,domain.max);segment(bottom,top,'#526676',1.1);
+    ctx.font=`${w<450?10:11}px system-ui,sans-serif`;ctx.textBaseline='middle';ctx.fillStyle='#526170';ctx.textAlign='right';
+    for(let v=domain.min;v<=domain.max+domain.step/100;v+=domain.step) {
+      const p=project(...left,v);segment({x:p.x-4,y:p.y},p,'#526676',.8);ctx.fillText(fmt(v),p.x-8,p.y);
+    }
+    ctx.fillText('V (V)',top.x+2,top.y-14);
+    const xn=Math.sin(camera.yaw)>=0?1:0,yn=Math.cos(camera.yaw)>=0?1:0;
+    segment(project(0,yn,domain.min),project(1,yn,domain.min),'#738593');segment(project(xn,0,domain.min),project(xn,1,domain.min),'#738593');
+    ctx.textAlign='center';
+    for(const t of [0,.5,1]) {
+      const x=project(t,yn,domain.min);ctx.fillText(fmt(t*length),x.x,x.y+12);
+      if(t!==yn){const y=project(xn,t,domain.min);ctx.fillText(fmt(t*length),y.x,y.y+12);}
+    }
+    const xLabel=project(.5,yn,domain.min),yLabel=project(xn,.5,domain.min);ctx.fillText('x (m)',xLabel.x,xLabel.y+29);ctx.fillText('y (m)',yLabel.x,yLabel.y+29);
+  }
+  function render() {draw();drawProfile();updateProbe();}
+  function draw() {
+    const bounds=$('figure').getBoundingClientRect(),w=bounds.width,h=bounds.height,dpr=Math.min(2,window.devicePixelRatio||1);
+    if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+    if(view==='surface'){if(surfaceDirty){buildSurface();surfaceDirty=false;}plot=null;drawSurface(w,h);return;}
+    const s=Math.max(80,Math.min(w-132,h-112)),x0=(w-s)/2,y0=36+(h-s-112)/2;
+    plot={x0,y0,s};
+    ctx.fillStyle='#fff';ctx.fillRect(x0,y0,s,s);
+    if($('heatmap').checked){ctx.imageSmoothingEnabled=true;ctx.drawImage(raster,x0,y0,s,s);}
+    ctx.save();ctx.beginPath();ctx.rect(x0,y0,s,s);ctx.clip();
+    if(solver.cylinder) {
+      const c=solver.cylinder;
+      ctx.save();ctx.beginPath();ctx.rect(x0,y0,s,s);ctx.moveTo(x0+(c.x+c.radius)*s,y0+s/2);ctx.arc(x0+c.x*s,y0+s/2,c.radius*s,0,Math.PI*2);ctx.clip('evenodd');
+    }
+    if($('contours').checked && high>low)drawContours(x0,y0,s);
+    if($('arrows').checked)drawArrows(x0,y0,s);
+    if(solver.cylinder){ctx.restore();drawConductor(x0,y0,s);}
+    ctx.save();ctx.beginPath();
+    if($('centerline').value==='horizontal'){ctx.moveTo(x0,y0+s/2);ctx.lineTo(x0+s,y0+s/2);}
+    else{ctx.moveTo(x0+s/2,y0);ctx.lineTo(x0+s/2,y0+s);}
+    ctx.setLineDash([5,5]);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle=PROFILE_COLOR;ctx.lineWidth=1.3;ctx.stroke();ctx.restore();
+    if(probe) {
+      const x=x0+probe.x*s,y=y0+(1-probe.y)*s;
+      ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#172d3b';ctx.lineWidth=1.4;ctx.stroke();
+    }
+    ctx.restore();
+    const lines={top:[x0,y0,x0+s,y0],bottom:[x0,y0+s,x0+s,y0+s],left:[x0,y0,x0,y0+s],right:[x0+s,y0,x0+s,y0+s]};
+    for(const name of wallNames) {
+      ctx.beginPath();ctx.setLineDash(walls[name].type==='N'?[6,5]:[]);ctx.moveTo(lines[name][0],lines[name][1]);ctx.lineTo(lines[name][2],lines[name][3]);
+      ctx.strokeStyle='#344958';ctx.lineWidth=2;ctx.stroke();
+    }
+    ctx.setLineDash([]);ctx.fillStyle='#526170';ctx.font='11px system-ui,sans-serif';ctx.textBaseline='middle';
+    const divisions=w<480?2:4;
+    for(let i=0;i<=divisions;i++) {
+      const t=i/divisions,x=x0+t*s,y=y0+(1-t)*s;
+      ctx.beginPath();ctx.moveTo(x,y0+s+2);ctx.lineTo(x,y0+s+6);ctx.moveTo(x0-2,y);ctx.lineTo(x0-6,y);ctx.lineWidth=1;ctx.strokeStyle='#8a969f';ctx.stroke();
+      ctx.textAlign='center';ctx.fillText(fmt(t*length),x,y0+s+18);
+      ctx.textAlign='right';ctx.fillText(fmt(t*length),x0-10,y);
+    }
+    ctx.font='12px system-ui,sans-serif';ctx.fillStyle='#2b414f';ctx.textAlign='center';
+    ctx.fillText(wallText('top'),x0+s/2,y0-18);ctx.fillText(wallText('bottom'),x0+s/2,y0+s+57);
+    ctx.save();ctx.translate(x0-53,y0+s/2);ctx.rotate(-Math.PI/2);ctx.fillText(wallText('left'),0,0);ctx.restore();
+    ctx.save();ctx.translate(x0+s+34,y0+s/2);ctx.rotate(Math.PI/2);ctx.fillText(wallText('right'),0,0);ctx.restore();
+    ctx.fillStyle='#6a7681';ctx.font='11px system-ui,sans-serif';ctx.fillText('x (m)',x0+s/2,y0+s+36);
+    ctx.textAlign='right';ctx.fillText('y (m)',x0-10,y0-18);
+  }
+  function updateProbe() {
+    if(!probe || !mesh || !field){$('hover-probe').hidden=true;return;}
+    const f=sampleField(probe.x,probe.y);
+    $('probe').innerHTML=`${f.conductor?'Conductor · ':''}x = ${fmt(probe.x*length,4)} m &nbsp; y = ${fmt(probe.y*length,4)} m &nbsp; <strong>V = ${fmt(f.v,5)} V</strong> &nbsp; E = (${fmt(f.ex,4)}, ${fmt(f.ey,4)}) V/m &nbsp; <strong>|E| = ${fmt(f.mag,4)} V/m</strong>`;
+    const tip=$('hover-probe');
+    tip.hidden=!hover||view!=='map';
+    if(!tip.hidden) {
+      tip.innerHTML=`${f.conductor?'<strong>Conductor</strong><br>':''}x = ${fmt(probe.x*length,4)} m · y = ${fmt(probe.y*length,4)} m<br><strong>V = ${fmt(f.v,5)} V</strong><br>|E| = ${fmt(f.mag,4)} V/m`;
+      const bounds=$('figure').getBoundingClientRect();
+      const left=hover.x+199>bounds.width?hover.x-199:hover.x+14;
+      tip.style.left=Math.max(8,Math.min(bounds.width-193,left))+'px';
+      tip.style.top=Math.max(8,Math.min(bounds.height-112,hover.y+14))+'px';
+    }
+  }
+  function setView(value) {
+    view=value;hover=null;drag=null;
+    $('map-view').setAttribute('aria-pressed',String(view==='map'));
+    $('surface-view').setAttribute('aria-pressed',String(view==='surface'));
+    $('reset-camera').hidden=view!=='surface';$('hover-probe').hidden=true;
+    $('view-help').textContent=view==='map'?'Hover to probe':'Drag to rotate · height = V (V)';
+    $('display-help').textContent=view==='map'?'Arrows point along E = −∇V. Longer arrows indicate stronger fields; lengths rescale with the current solution.':'Surface height and color represent V(x,y). The domain still has only two physical coordinates, x and y.';
+    for(const id of ['heatmap','contours','arrows'])$(id).disabled=view==='surface';
+    canvas.style.cursor=view==='surface'?'grab':'crosshair';canvas.style.touchAction=view==='surface'?'none':'pan-y';
+    canvas.setAttribute('aria-label',view==='surface'?'Rotatable potential surface. Horizontal axes are x and y in meters; height is potential in volts, not spatial z. Drag or use arrow keys to rotate.':'Potential heatmap and electric-field map. Hover, tap, or use arrow keys to probe position, potential, and electric-field magnitude.');
+    redraw=true;requestFrame();
+  }
+  function probeFromPointer(event) {
+    if(!plot)return;
+    const rect=canvas.getBoundingClientRect(),px=event.clientX-rect.left,py=event.clientY-rect.top,x=(px-plot.x0)/plot.s,y=1-(py-plot.y0)/plot.s;
+    if(x<0||x>1||y<0||y>1){hover=null;$('hover-probe').hidden=true;return;}
+    probe={x,y};hover={x:px,y:py};render();
+  }
+  canvas.addEventListener('pointermove',event=>{
+    if(view==='surface') {
+      if(!drag)return;
+      if(event.pointerId!==undefined&&drag.id!==undefined&&event.pointerId!==drag.id)return;
+      camera.drag(event.clientX-drag.x,event.clientY-drag.y);
+      drag.x=event.clientX;drag.y=event.clientY;redraw=true;requestFrame();return;
+    }
+    probeFromPointer(event);
+  });
+  canvas.addEventListener('pointerdown',event=>{
+    if(view==='surface') {
+      if(event.button!==undefined&&event.button!==0){event.preventDefault();return;}if(drag)return;
+      drag={x:event.clientX,y:event.clientY,id:event.pointerId};canvas.setPointerCapture?.(event.pointerId);canvas.style.cursor='grabbing';event.preventDefault();return;
+    }
+    probeFromPointer(event);
+  });
+  const endDrag=event=>{if(drag&&event?.pointerId!==undefined&&drag.id!==undefined&&event.pointerId!==drag.id)return;if(drag&&canvas.hasPointerCapture?.(drag.id))canvas.releasePointerCapture(drag.id);drag=null;canvas.style.cursor=view==='surface'?'grab':'crosshair';};
+  canvas.addEventListener('wheel',e=>{if(view==='surface')e.preventDefault();},{passive:false});
+  canvas.addEventListener('contextmenu',e=>{if(view==='surface')e.preventDefault();});
+  canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
+  canvas.addEventListener('pointerleave',()=>{if(!drag){hover=null;$('hover-probe').hidden=true;}});
+  canvas.addEventListener('keydown',event=>{
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(event.key))return;event.preventDefault();
+    if(view==='surface') {
+      if(event.key==='Home'){camera.reset(-.65,.75);}
+      else if(event.key==='ArrowLeft')camera.nudge(.12,0);else if(event.key==='ArrowRight')camera.nudge(-.12,0);
+      else camera.nudge(0,event.key==='ArrowDown'?.08:-.08);
+      redraw=true;requestFrame();
+    } else if(plot) {
+      if(!probe||event.key==='Home')probe={x:.5,y:.5};
+      else {const step=1/solver.n;if(event.key==='ArrowLeft')probe.x-=step;if(event.key==='ArrowRight')probe.x+=step;if(event.key==='ArrowUp')probe.y+=step;if(event.key==='ArrowDown')probe.y-=step;probe.x=Math.max(0,Math.min(1,probe.x));probe.y=Math.max(0,Math.min(1,probe.y));}
+      hover={x:plot.x0+probe.x*plot.s,y:plot.y0+(1-probe.y)*plot.s};render();
+    }
+  });
+  profileCanvas.addEventListener('pointermove',event=>{
+    if(!profilePlot||!mesh)return;
+    const bounds=profileCanvas.getBoundingClientRect(),t=(event.clientX-bounds.left-profilePlot.left)/profilePlot.width;
+    if(t<0||t>1)return;probe=linePoint(t);hover=null;$('hover-probe').hidden=true;render();
+  });
+  $('map-view').addEventListener('click',()=>setView('map'));
+  $('surface-view').addEventListener('click',()=>setView('surface'));
+  $('reset-camera').addEventListener('click',()=>{camera.reset(-.65,.75);redraw=true;requestFrame();});
+  $('centerline').addEventListener('change',()=>{if(mesh)buildProfile();redraw=true;requestFrame();});
+  $('resolution').addEventListener('input',restart);
+  $('size').addEventListener('input',()=>{
+    // Rescaling a square leaves V(x/L,y/L) unchanged and rescales E by 1/L.
+    length=Number($('size').value);$('size-value').textContent=length.toFixed(1)+' m';
+    $('spacing').textContent=`Cell-centered grid · Δx = Δy = ${fmt(length/(solver?.n||Number($('resolution').value)),4)} m`;updateCylinderControls();if(responses&&!pendingRestart)solver=responses.compose(walls,cylinder,length);dirty=true;requestFrame();
+  });
+  $('preset').addEventListener('change',event=>applyPreset(event.target.value));
+  for(const id of ['amplitude','mode'])$(id).addEventListener('input',()=>{
+    $('amplitude-value').textContent=fmt(Number($('amplitude').value))+' V';$('mode-value').textContent=$('mode').value;
+    if(activePreset==='sine'){walls.top.value=Number($('amplitude').value);walls.top.mode=Number($('mode').value);restart();}
+  });
+  for(const id of ['cylinder-voltage','radius','cylinder-x'])$(id).addEventListener('input',()=>{updateCylinderControls();restart();});
+  for(const id of ['heatmap','contours','arrows'])$(id).addEventListener('change',()=>{if(mesh)render();else{redraw=true;requestFrame();}});
+  $('reset').addEventListener('click',()=>{
+    $('size').value=1;$('resolution').value=80;for(const id of ['heatmap','contours','arrows'])$(id).checked=true;
+    $('amplitude').value=10;$('mode').value=1;$('amplitude-value').textContent='10 V';$('mode-value').textContent='1';
+    $('radius').value=.16;$('cylinder-x').value=.5;$('cylinder-voltage').value=10;length=1;updateCylinderControls();
+    $('centerline').value='vertical';camera.reset(-.65,.75);setView('map');
+    probe=null;$('probe').innerHTML='Hover to probe.';applyPreset('biased');
+  });
+  const resizeObserver=new ResizeObserver(()=>{if(mesh)render();});resizeObserver.observe($('figure'));resizeObserver.observe($('profile-area'));
+  PhysicsVerification.register(2,()=>pendingRestart||!solver?null:PhysicsVerification.capture(solver,2,length));
+  startPlanarApp.resume=()=>{redraw=true;requestFrame();PhysicsVerification.refreshExport();};
+  $('centerline').value='vertical';setView('map');applyPreset('biased');
+}
+</script>
+<script id="volume-solver">
+'use strict';
+/** A genuine N x N x N cell-centered solve; coordinates are normalized by L. */
+class LaplaceVolumeSolver {
+  static names=['x0','x1','y0','y1','z0','z1'];
+  constructor(n,faces,sphere=null,previous=null,options={}) {
+    this.n=n;this.faces=Object.fromEntries(Object.entries(faces).map(([k,v])=>[k,{...v}]));
+    faces=this.faces;
+    this.sphere=sphere?.enabled?{...sphere}:null;
+    const size=n*n*n,p=n+2;
+    this.v=new Float64Array(size);this.mask=new Uint8Array(size);
+    this.diag=new Float64Array(size);this.source=new Float64Array(size);
+    this.weight=Array.from({length:6},()=>new Float64Array(size));
+    this.link=Array.from({length:6},()=>new Int32Array(size).fill(-1));
+    this.distance=Array.from({length:6},()=>new Float64Array(size).fill(1));
+    this.cut=Array.from({length:6},()=>new Uint8Array(size));
+    this.fields=Array.from({length:3},()=>new Float64Array(size));
+    this.padded=new Float64Array(p*p*p);this.maxField=0;this.length=1;
+    this.sweeps=0;this.residual=Infinity;
+    this.drives=Array.from({length:7},()=>({ids:[],weights:[]}));this.pinned=[];
+    this.insulatedFaces=Object.values(faces).every(f=>f.type==='N');
+    this.allNeumann=this.insulatedFaces&&!this.sphere;
+    const fixed=[];
+    for(let d=0;d<6;d++) if(faces[LaplaceVolumeSolver.names[d]].type==='D') {
+      const point=[.5,.5,.5];point[d>>1]=d%2;fixed.push(this.facePotential(d,...point));
+    }
+    if(this.sphere)fixed.push(this.sphere.value);
+    this.tolerance=1e-8*Math.max(1,...fixed.map(Math.abs));
+    this.omega=this.sphere?1.72:Math.min(1.92,2/(1+Math.sin(Math.PI/n)));
+    const mean=fixed.length?fixed.reduce((a,b)=>a+b,0)/fixed.length:0;
+    this.building=true;
+    this.builder=(function*(){
+    for(let k=0;k<n;k++) {for(let j=0;j<n;j++)for(let i=0;i<n;i++) {
+      const id=(k*n+j)*n+i,x=(i+.5)/n,y=(j+.5)/n,z=(k+.5)/n;
+      this.mask[id]=this.inside(x,y,z)?1:0;if(this.mask[id])this.pinned.push(id);
+      this.v[id]=this.mask[id]?this.sphere.value:(previous?previous.potential(x,y,z):mean);
+    }
+      yield;
+    }
+    const delta=[[-1,0,0],[1,0,0],[0,-1,0],[0,1,0],[0,0,-1],[0,0,1]];
+    for(let k=0;k<n;k++) {for(let j=0;j<n;j++)for(let i=0;i<n;i++) {
+      const id=(k*n+j)*n+i;if(this.mask[id])continue;
+      const point=[(i+.5)/n,(j+.5)/n,(k+.5)/n],values=[0,0,0,0,0,0],outer=[false,false,false,false,false,false];
+      for(let d=0;d<6;d++) {
+        const [dx,dy,dz]=delta[d],ni=i+dx,nj=j+dy,nk=k+dz;
+        if(ni<0||ni>=n||nj<0||nj>=n||nk<0||nk>=n) {
+          outer[d]=true;
+          if(faces[LaplaceVolumeSolver.names[d]].type==='D') {
+            const q=[...point];q[d>>1]=d%2;values[d]=this.facePotential(d,...q);this.weight[d][id]=2;
+          }
+        } else {
+          this.weight[d][id]=1;
+          let distance=Infinity;
+          if(this.sphere) {
+            const s=this.sphere,ox=point[0]-s.x,oy=point[1]-s.y,oz=point[2]-s.z;
+            const projection=ox*dx+oy*dy+oz*dz,disc=projection*projection-(ox*ox+oy*oy+oz*oz-s.radius*s.radius);
+            if(disc>0) {const hit=-projection-Math.sqrt(disc);if(hit>=0&&hit<=1/n+1e-13)distance=Math.max(1e-6,Math.min(1,hit*n));}
+          }
+          if(distance<=1) {this.cut[d][id]=1;this.distance[d][id]=distance;values[d]=this.sphere.value;}
+          else this.link[d][id]=(nk*n+nj)*n+ni;
+        }
+      }
+      for(let axis=0;axis<3;axis++) {
+        const lo=2*axis,hi=lo+1;
+        if(!this.cut[lo][id]&&!this.cut[hi][id])continue;
+        for(const d of [lo,hi])if(outer[d]&&faces[LaplaceVolumeSolver.names[d]].type==='D')this.distance[d][id]=.5;
+        const a=this.distance[lo][id],b=this.distance[hi][id];
+        this.weight[lo][id]=outer[lo]&&faces[LaplaceVolumeSolver.names[lo]].type==='N'?0:2/(a*(a+b));
+        this.weight[hi][id]=outer[hi]&&faces[LaplaceVolumeSolver.names[hi]].type==='N'?0:2/(b*(a+b));
+      }
+      for(let d=0;d<6;d++) {this.diag[id]+=this.weight[d][id];if(this.link[d][id]<0){this.source[id]+=this.weight[d][id]*values[d];if(this.weight[d][id]>0){const drive=this.drives[this.cut[d][id]?6:d];drive.ids.push(id);drive.weights.push(this.weight[d][id]);}}}
+    }
+      yield;
+    }
+    // Uniform shortcuts are exact for the public constant-face controls.
+    if(this.allNeumann || (this.constructor===LaplaceVolumeSolver&&fixed.every(v=>v===fixed[0]))) {
+      this.v.fill(this.allNeumann?0:fixed[0]);this.residual=0;
+    }
+    yield* this.samplingLayers();
+    }).call(this);
+    if(!options.defer){for(const _ of this.builder){}this.building=false;this.builder=null;}
+  }
+  advanceBuild(milliseconds=5) {
+    const deadline=performance.now()+milliseconds;
+    while(this.building&&performance.now()<deadline){if(this.builder.next().done){this.building=false;this.builder=null;}}
+    return !this.building;
+  }
+  setVoltages(faces,sphere) {
+    const values=[];let changed=false;
+    for(let d=0;d<6;d++){
+      const key=LaplaceVolumeSolver.names[d],face=this.faces[key];if(face.type!=='D')continue;
+      const value=faces[key].value;changed=changed||value!==face.value;face.value=value;values.push(value);
+    }
+    if(this.sphere){changed=changed||sphere.value!==this.sphere.value;this.sphere.value=sphere.value;values.push(sphere.value);}
+    if(!changed)return false;
+    this.source.fill(0);
+    for(let d=0;d<7;d++){
+      const value=d===6?(this.sphere?.value||0):(this.faces[LaplaceVolumeSolver.names[d]].type==='D'?this.faces[LaplaceVolumeSolver.names[d]].value:0);
+      if(value===0)continue;const drive=this.drives[d];for(let i=0;i<drive.ids.length;i++)this.source[drive.ids[i]]+=drive.weights[i]*value;
+    }
+    if(this.sphere)for(const id of this.pinned)this.v[id]=this.sphere.value;
+    this.tolerance=1e-8*Math.max(1,...values.map(Math.abs));this.sweeps=0;this.residual=Infinity;
+    if(this.allNeumann||values.every(v=>v===values[0])){this.v.fill(this.allNeumann?0:values[0]);this.residual=0;}
+    return true;
+  }
+  facePotential(direction,x,y,z) {return this.faces[LaplaceVolumeSolver.names[direction]].value;}
+  inside(x,y,z) {const s=this.sphere;return !!s&&(x-s.x)**2+(y-s.y)**2+(z-s.z)**2<=s.radius*s.radius;}
+  sweep() {
+    const n=this.n,a=this.v,w=this.omega,[w0,w1,w2,w3,w4,w5]=this.weight,[l0,l1,l2,l3,l4,l5]=this.link;
+    for(let color=0;color<2;color++)for(let k=0;k<n;k++)for(let j=0;j<n;j++)for(let i=(color+j+k)%2;i<n;i+=2) {
+      const id=(k*n+j)*n+i;if(this.mask[id])continue;
+      let sum=this.source[id];
+      if(l0[id]>=0)sum+=w0[id]*a[l0[id]];if(l1[id]>=0)sum+=w1[id]*a[l1[id]];
+      if(l2[id]>=0)sum+=w2[id]*a[l2[id]];if(l3[id]>=0)sum+=w3[id]*a[l3[id]];
+      if(l4[id]>=0)sum+=w4[id]*a[l4[id]];if(l5[id]>=0)sum+=w5[id]*a[l5[id]];
+      a[id]+=w*(sum/this.diag[id]-a[id]);
+    }
+    this.sweeps++;
+  }
+  checkResidual() {
+    const a=this.v,[w0,w1,w2,w3,w4,w5]=this.weight,[l0,l1,l2,l3,l4,l5]=this.link;let residual=0;
+    for(let id=0;id<a.length;id++) {
+      if(this.mask[id])continue;let sum=this.source[id];
+      if(l0[id]>=0)sum+=w0[id]*a[l0[id]];if(l1[id]>=0)sum+=w1[id]*a[l1[id]];
+      if(l2[id]>=0)sum+=w2[id]*a[l2[id]];if(l3[id]>=0)sum+=w3[id]*a[l3[id]];
+      if(l4[id]>=0)sum+=w4[id]*a[l4[id]];if(l5[id]>=0)sum+=w5[id]*a[l5[id]];
+      residual=Math.max(residual,Math.abs(sum/this.diag[id]-a[id]));
+    }
+    return this.residual=residual;
+  }
+  *samplingLayers() {
+    const n=this.n,p=n+2,a=this.v,data=this.padded;
+    for(let k=0;k<p;k++) {for(let j=0;j<p;j++)for(let i=0;i<p;i++) {
+      const ii=Math.max(0,Math.min(n-1,i-1)),jj=Math.max(0,Math.min(n-1,j-1)),kk=Math.max(0,Math.min(n-1,k-1));
+      let total=0,count=0;
+      if(i===0||i===p-1||j===0||j===p-1||k===0||k===p-1) {
+        const x=i===0?0:i===p-1?1:(i-.5)/n,y=j===0?0:j===p-1?1:(j-.5)/n,z=k===0?0:k===p-1?1:(k-.5)/n;
+        const boundaries=[i===0,i===p-1,j===0,j===p-1,k===0,k===p-1];
+        for(let d=0;d<6;d++)if(boundaries[d]&&this.faces[LaplaceVolumeSolver.names[d]].type==='D'){total+=this.facePotential(d,x,y,z);count++;}
+      }
+      data[(k*p+j)*p+i]=count?total/count:a[(kk*n+jj)*n+ii];
+    }yield;
+    }
+  }
+  updateSampling(){for(const _ of this.samplingLayers()){} }
+  potential(x,y,z) {
+    if(this.inside(x,y,z))return this.sphere.value;
+    const n=this.n,p=n+2;
+    const bracket=t=>{const u=Math.max(0,Math.min(1,t))*n;if(u<=.5)return [0,2*u];if(u>=n-.5)return [n,2*(u-n+.5)];const q=Math.floor(u-.5);return [q+1,u-.5-q];};
+    const [i,tx]=bracket(x),[j,ty]=bracket(y),[k,tz]=bracket(z),data=this.padded;
+    let value=0;
+    for(let dz=0;dz<2;dz++)for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++)value+=data[((k+dz)*p+j+dy)*p+i+dx]*(dx?tx:1-tx)*(dy?ty:1-ty)*(dz?tz:1-tz);
+    return value;
+  }
+  updateFields(length) {
+    this.length=length;this.updateSampling();
+    const n=this.n,h=length/n,a=this.v;let max=0;
+    for(let k=0;k<n;k++)for(let j=0;j<n;j++)for(let i=0;i<n;i++) {
+      const id=(k*n+j)*n+i;
+      if(this.mask[id]){for(const f of this.fields)f[id]=0;continue;}
+      const center=a[id],point=[(i+.5)/n,(j+.5)/n,(k+.5)/n],neighbor=[];
+      for(let d=0;d<6;d++) {
+        const link=this.link[d][id];
+        if(link>=0)neighbor[d]=a[link];
+        else if(this.cut[d][id])neighbor[d]=this.sphere.value;
+        else if(this.faces[LaplaceVolumeSolver.names[d]].type==='D') {
+          const q=[...point];q[d>>1]=d%2;const face=this.facePotential(d,...q);neighbor[d]=this.distance[d][id]<1?face:2*face-center;
+        } else neighbor[d]=center;
+      }
+      for(let axis=0;axis<3;axis++) {
+        const lo=2*axis,hi=lo+1,dl=this.distance[lo][id],dr=this.distance[hi][id];
+        this.fields[axis][id]=-(dl*dl*(neighbor[hi]-center)+dr*dr*(center-neighbor[lo]))/(h*dl*dr*(dl+dr));
+      }
+      max=Math.max(max,Math.hypot(this.fields[0][id],this.fields[1][id],this.fields[2][id]));
+    }
+    this.maxField=max;
+  }
+  sample(x,y,z) {
+    const potential=this.potential(x,y,z);
+    if(this.inside(x,y,z))return {v:potential,ex:0,ey:0,ez:0,mag:0,conductor:true};
+    const n=this.n,point=[x,y,z],lower=[],frac=[];
+    for(const q of point){const u=Math.max(0,Math.min(n-1,q*n-.5)),i=Math.floor(u);lower.push(i);frac.push(u-i);}
+    const e=[0,0,0];let total=0;
+    for(let dz=0;dz<2;dz++)for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++) {
+      const i=Math.min(n-1,lower[0]+dx),j=Math.min(n-1,lower[1]+dy),k=Math.min(n-1,lower[2]+dz),id=(k*n+j)*n+i;
+      if(this.mask[id])continue;
+      const w=(dx?frac[0]:1-frac[0])*(dy?frac[1]:1-frac[1])*(dz?frac[2]:1-frac[2]);
+      total+=w;for(let axis=0;axis<3;axis++)e[axis]+=w*this.fields[axis][id];
+    }
+    if(total)for(let axis=0;axis<3;axis++)e[axis]/=total;
+    for(let axis=0;axis<3;axis++) {
+      const q=point[axis];let direction=-1,t=0;
+      if(q<.5/n){direction=2*axis;t=2*n*q;}else if(q>1-.5/n){direction=2*axis+1;t=2*n*(1-q);}
+      if(direction<0)continue;
+      const face=this.faces[LaplaceVolumeSolver.names[direction]],p=[...point],b=[...point];p[axis]=direction%2?1-.5/n:.5/n;b[axis]=direction%2;
+      const wall=this.facePotential(direction,...b),adjacent=this.potential(...p),normal=face.type==='N'?0:(direction%2?-2*(wall-adjacent):2*(wall-adjacent))/(this.length/n);
+      e[axis]=normal+(e[axis]-normal)*t;
+      if(face.type==='D')for(let tangent=0;tangent<3;tangent++)if(tangent!==axis) {
+        const a=[...b],c=[...b];a[tangent]=Math.max(0,point[tangent]-.25/n);c[tangent]=Math.min(1,point[tangent]+.25/n);
+        const boundaryGradient=-(this.facePotential(direction,...c)-this.facePotential(direction,...a))/((c[tangent]-a[tangent])*this.length);
+        e[tangent]=boundaryGradient+(e[tangent]-boundaryGradient)*t;
+      }
+    }
+    for(let axis=0;axis<3;axis++)if(Math.abs(e[axis])<1e-13)e[axis]=0;
+    return {v:potential,ex:e[0],ey:e[1],ez:e[2],mag:Math.hypot(...e),conductor:false};
+  }
+}
+</script>
+<script id="volume-controller">
+'use strict';
+(() => {
+  const $=id=>document.getElementById(id),names=LaplaceVolumeSolver.names,axisNames=['x','y','z'];
+  const labels=['Left · x = 0','Right · x = L','Front · y = 0','Back · y = L','Bottom · z = 0','Top · z = L'];
+  const root=$('volume-app'),canvas=$('v-plot'),ctx=canvas.getContext('2d'),profile=$('v-profile'),pctx=profile.getContext('2d'),raster=document.createElement('canvas'),rctx=raster.getContext('2d');
+  const planes={xy:{u:0,v:1,n:2,name:'XY'},xz:{u:0,v:2,n:1,name:'XZ'},yz:{u:1,v:2,n:0,name:'YZ'}};
+  const palette=[[40,66,143],[74,123,182],[146,190,214],[242,244,243],[232,164,135],[199,89,78],[151,37,61]];
+  const colors=Array.from({length:513},(_,i)=>{const q=i/512*6,k=Math.min(5,Math.floor(q)),t=q-k;return palette[k].map((c,d)=>Math.round(c*(1-t)+palette[k+1][d]*t));});
+  const colorFor=v=>colors[Math.round(512*Math.max(0,Math.min(1,(v+20)/40)))],rgb=v=>`rgb(${colorFor(v).join(',')})`;
+  const fmt=(v,d=4)=>Math.abs(v)<1e-11?'0':Math.abs(v)>1e4||Math.abs(v)<.001?v.toExponential(2):Number(v.toPrecision(d)).toString();
+  let faces={},sphere={enabled:false,value:10,radius:.18,x:.5,y:.5,z:.5},solver=null,L=1,view='map',active='xz',positions=[.5,.5,.5];
+  let frame=0,restartQueued=false,needsData=true,needsDraw=true,solving=false,lastData=0,lastStatus=0,probe=null,hover=null,drag=null;
+  let mapBounds=null,profileBounds=null,mapGrid=null,sliceFaces=[],lineData=[],low=0,high=10;
+  const camera=new CenteredOrbit(-.65,.72);let planarStarted=false,sphericalStarted=false;
+  let pendingBuild=null,lastBuildStart=0;
+  const geometryKey=()=>JSON.stringify([Number($('v-resolution').value),names.map(name=>faces[name].type),sphere.enabled?[sphere.radius,sphere.x,sphere.y,sphere.z]:null]);
+  for(let d=0;d<6;d++) {
+    const name=names[d],wrap=document.createElement('div');wrap.className='wall';
+    wrap.innerHTML=`<div class="row"><label class="wall-name" for="v-bc-${name}">${labels[d]}</label><label class="voltage"><input type="number" id="v-voltage-${name}" min="-100" max="100" step="0.5" value="0" aria-label="${labels[d]} potential in volts"><span>V</span></label></div><select id="v-bc-${name}" aria-label="${labels[d]} boundary condition"><option value="D">Fixed potential</option><option value="N">Zero normal field (Eₙ = 0)</option></select><input type="range" id="v-slider-${name}" min="-20" max="20" step="0.5" value="0" aria-label="${labels[d]} voltage slider">`;
+    $('v-faces').appendChild(wrap);
+    const voltage=(value,writeNumber=true)=>{
+      if(!Number.isFinite(value))return;faces[name].value=Math.max(-100,Math.min(100,value));
+      const bound=Math.max(20,Math.ceil(Math.abs(faces[name].value)/10)*10);$(`v-slider-${name}`).min=-bound;$(`v-slider-${name}`).max=bound;
+      $(`v-slider-${name}`).value=faces[name].value;if(writeNumber)$(`v-voltage-${name}`).value=faces[name].value;queueSolve();
+    };
+    $(`v-slider-${name}`).addEventListener('input',e=>voltage(Number(e.target.value)));
+    $(`v-voltage-${name}`).addEventListener('input',e=>{if(e.target.value.trim()!=='')voltage(Number(e.target.value),false);});
+    $(`v-voltage-${name}`).addEventListener('change',()=>{$(`v-voltage-${name}`).value=faces[name].value;});
+    $(`v-bc-${name}`).addEventListener('change',e=>{faces[name].type=e.target.value;syncFaces();queueSolve();});
+  }
+  for(let axis=0;axis<3;axis++) {
+    const name=axisNames[axis],section=document.createElement('div');section.className='setting';
+    section.innerHTML=`<div class="row"><label for="v-slice-${name}">${['YZ plane · x','XZ plane · y','XY plane · z'][axis]}</label><output id="v-slice-value-${name}">0.50 L</output></div><input type="range" id="v-slice-${name}" min="0" max="1" step="0.01" value="0.5">`;
+    $('v-slice-controls').appendChild(section);
+    $(`v-slice-${name}`).addEventListener('input',()=>{positions[axis]=Number($(`v-slice-${name}`).value);updateControls();clearProbe();needsData=true;request();});
+    const sphereControl=document.createElement('div');sphereControl.className='setting';
+    sphereControl.innerHTML=`<div class="row"><label for="v-sphere-${name}">Sphere center ${name}₀</label><output id="v-sphere-value-${name}">0.50 L</output></div><input type="range" id="v-sphere-${name}" min="0.26" max="0.74" step="0.01" value="0.5">`;
+    $('v-sphere-position').appendChild(sphereControl);
+    $(`v-sphere-${name}`).addEventListener('input',()=>{syncSphere();queueSolve();});
+  }
+  function syncFaces() {for(const name of names){const f=faces[name];$(`v-bc-${name}`).value=f.type;$(`v-voltage-${name}`).value=f.value;$(`v-slider-${name}`).value=f.value;$(`v-voltage-${name}`).disabled=$(`v-slider-${name}`).disabled=f.type==='N';}}
+  function syncSphere() {
+    sphere.value=Number($('v-sphere-voltage').value);sphere.radius=Number($('v-radius').value);
+    $('v-sphere-voltage-value').textContent=fmt(sphere.value)+' V';$('v-radius-value').textContent=sphere.radius.toFixed(2)+' L';
+    for(const name of axisNames) {
+      const min=sphere.radius+.08,max=1-min,input=$(`v-sphere-${name}`);input.min=min.toFixed(3);input.max=max.toFixed(3);
+      sphere[name]=Math.max(min,Math.min(max,Number(input.value)));input.value=sphere[name];$(`v-sphere-value-${name}`).textContent=sphere[name].toFixed(2)+' L';
+    }
+  }
+  function updateControls() {
+    L=Number($('v-size').value);const n=Number($('v-resolution').value);
+    $('v-size-value').textContent=L.toFixed(1)+' m';$('v-resolution-value').textContent=`${n} × ${n} × ${n}`;
+    $('v-spacing').textContent=`${(n*n*n).toLocaleString()} volume cells · Δx = Δy = Δz = ${fmt(L/n)} m`;
+    for(let d=0;d<3;d++)$(`v-slice-value-${axisNames[d]}`).textContent=`${positions[d].toFixed(2)} L (${fmt(positions[d]*L)} m)`;
+  }
+  function applyPreset(name) {
+    $('v-preset').value=name;faces=Object.fromEntries(names.map(key=>[key,{type:'D',value:0}]));
+    sphere.enabled=name==='sphere';$('v-sphere-controls').hidden=!sphere.enabled;
+    if(name==='biased'){faces.z1.value=10;active='xz';}
+    if(name==='plates'){for(const key of ['x0','x1','y0','y1'])faces[key].type='N';faces.z0.value=-10;faces.z1.value=10;active='xz';}
+    if(name==='sphere'){syncSphere();active='xy';}
+    $('v-plane').value=active;positions=[.5,.5,.5];for(const a of axisNames)$(`v-slice-${a}`).value=.5;
+    $('v-description').textContent=name==='biased'?'The z = L face is at +10 V; the other five faces are grounded. The potential varies through x, y, and z.':name==='plates'?'The z faces are at −10 V and +10 V; the other four faces have zero normal field. V is linear in z and E points along −z.':'A sphere is held at a fixed potential inside six grounded faces. Its interior is equipotential and all three field components vanish there.';
+    for(const key of names){$(`v-slider-${key}`).min=-20;$(`v-slider-${key}`).max=20;}
+    syncFaces();clearProbe();queueSolve();
+  }
+  function clearProbe(){probe=null;hover=null;$('v-tooltip').hidden=true;$('v-probe').textContent='Hover to probe.';}
+  function point(u,v,key=active){const p=planes[key],q=[0,0,0];q[p.u]=u;q[p.v]=v;q[p.n]=positions[p.n];return q;}
+  function request(){if(!frame)frame=requestAnimationFrame(tick);}
+  function queueSolve(){restartQueued=true;PhysicsVerification.invalidate(3);updateControls();$('v-status').textContent='Refining…';request();}
+  function status(force=false) {
+    if(!solver)return;const now=performance.now();if(!force&&now-lastStatus<220)return;lastStatus=now;
+    $('v-status').dataset.state=solving?'solving':'done';
+    $('v-status').textContent=solving?'Refining…':'Ready';
+  }
+  function tick() {
+    frame=0;if(root.hidden)return;
+    if(camera.step()&&view==='volume')needsDraw=true;
+    if(restartQueued) {
+      const key=geometryKey();
+      if(solver&&solver.geometryKey===key){pendingBuild=null;solver.setVoltages(faces,sphere);restartQueued=false;solving=solver.residual>solver.tolerance;needsData=true;status(true);}
+      else if(pendingBuild?.geometryKey===key){restartQueued=false;}
+      else if(!pendingBuild||performance.now()-lastBuildStart>60){
+        pendingBuild=new LaplaceVolumeSolver(Number($('v-resolution').value),faces,sphere,solver,{defer:true});pendingBuild.geometryKey=key;
+        lastBuildStart=performance.now();restartQueued=false;solving=false;$('v-status').textContent='Refining…';
+      }
+    }
+    if(pendingBuild&&pendingBuild.advanceBuild(5)){
+      if(pendingBuild.geometryKey===geometryKey()) {solver=pendingBuild;solver.setVoltages(faces,sphere);solving=solver.residual>solver.tolerance;needsData=true;status(true);}
+      else restartQueued=true;
+      pendingBuild=null;
+    }
+    if(solving&&!pendingBuild) {
+      const deadline=performance.now()+4;
+      do {
+        for(let i=0;i<4;i++)solver.sweep();solver.checkResidual();
+        if(solver.residual<=solver.tolerance){solving=false;break;}
+        if(solver.sweeps>=12000||!Number.isFinite(solver.residual)){solving=false;$('v-status').textContent='Volume solve stopped before convergence. Reduce the grid resolution.';$('v-status').dataset.state='stopped';break;}
+      }while(performance.now()<deadline);
+      if($('v-status').dataset.state!=='stopped')status(!solving);
+      if(!solving||performance.now()-lastData>70)needsData=true;
+    }
+    if(needsData&&solver){prepare();needsData=false;needsDraw=true;lastData=performance.now();}
+    if(needsDraw&&solver){draw();drawProfile();updateProbe();needsDraw=false;}
+    if(solving||pendingBuild||restartQueued||(view==='volume'&&camera.moving))request();
+  }
+  function prepare() {
+    solver.updateFields(L);low=Infinity;high=-Infinity;for(const v of solver.v){low=Math.min(low,v);high=Math.max(high,v);}
+    for(const face of Object.values(solver.faces))if(face.type==='D'){low=Math.min(low,face.value);high=Math.max(high,face.value);}
+    $('v-field-key').textContent=`Peak |E| in volume: ${fmt(solver.maxField)} V/m`;$('v-clipping').hidden=low>=-20-1e-6&&high<=20+1e-6;
+    $('v-note').hidden=!solver.allNeumann;
+    $('v-note').classList.toggle('reference',solver.allNeumann);
+    $('v-note').textContent='All Eₙ = 0: any constant may be added to V. Reference: 0 V.';
+    const count=Math.max(96,solver.n*4);raster.width=raster.height=count;const image=rctx.createImageData(count,count);
+    for(let y=0;y<count;y++)for(let x=0;x<count;x++){const v=solver.potential(...point((x+.5)/count,1-(y+.5)/count)),color=colorFor(v),id=4*(y*count+x);image.data[id]=color[0];image.data[id+1]=color[1];image.data[id+2]=color[2];image.data[id+3]=255;}
+    rctx.putImageData(image,0,0);
+    const n=48,data=new Float64Array((n+1)*(n+1));for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)data[j*(n+1)+i]=solver.potential(...point(i/n,j/n));mapGrid={n,data};
+    buildSlices();buildProfile();
+    PhysicsVerification.show(3,PhysicsVerification.analyze(solver,3,L,solver.fields),!!pendingBuild||restartQueued);
+  }
+  function sphereSection(){const s=solver.sphere,p=planes[active];if(!s)return null;const center=[s.x,s.y,s.z],r2=s.radius*s.radius-(positions[p.n]-center[p.n])**2;return r2>0?{u:center[p.u],v:center[p.v],radius:Math.sqrt(r2),value:s.value}:null;}
+  function buildSlices() {
+    sliceFaces=[];const n=Math.min(40,Math.max(24,solver.n));
+    for(const key of ['xy','xz','yz']) {
+      const p=planes[key],u=[...new Set([...Array.from({length:n+1},(_,i)=>i/n),positions[p.u]])].sort((a,b)=>a-b),v=[...new Set([...Array.from({length:n+1},(_,i)=>i/n),positions[p.v]])].sort((a,b)=>a-b);
+      for(let j=0;j<v.length-1;j++)for(let i=0;i<u.length-1;i++) {
+        const corners=[point(u[i],v[j],key),point(u[i+1],v[j],key),point(u[i+1],v[j+1],key),point(u[i],v[j+1],key)],value=solver.potential(...point((u[i]+u[i+1])/2,(v[j]+v[j+1])/2,key));
+        sliceFaces.push({key,corners,color:rgb(value)});
+      }
+    }
+  }
+  function profilePoint(t){return $('v-centerline').value==='horizontal'?point(t,.5):point(.5,t);}
+  function buildProfile() {
+    const positions=Array.from({length:193},(_,i)=>i/192),s=solver.sphere,p=planes[active],horizontal=$('v-centerline').value==='horizontal';
+    if(s){const c=[s.x,s.y,s.z],vary=horizontal?p.u:p.v,fixed=horizontal?p.v:p.u,r2=s.radius*s.radius-(point(.5,.5)[p.n]-c[p.n])**2-(.5-c[fixed])**2;if(r2>0)positions.push(c[vary]-Math.sqrt(r2),c[vary]+Math.sqrt(r2));}
+    lineData=[...new Set(positions.filter(t=>t>=0&&t<=1))].sort((a,b)=>a-b).map(t=>({t,v:solver.potential(...profilePoint(t))}));
+  }
+  function canvasSize(element,context,container) {
+    const rect=container.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),w=rect.width,h=rect.height;
+    if(element.width!==Math.round(w*dpr)||element.height!==Math.round(h*dpr)){element.width=Math.round(w*dpr);element.height=Math.round(h*dpr);}
+    context.setTransform(dpr,0,0,dpr,0,0);context.clearRect(0,0,w,h);return {w,h};
+  }
+  function draw() {const {w,h}=canvasSize(canvas,ctx,$('v-figure'));if(view==='volume'){mapBounds=null;drawVolume(w,h);}else drawMap(w,h);}
+  function drawMap(w,h) {
+    const size=Math.max(60,Math.min(w-132,h-112)),left=(w-size)/2,top=36+(h-size-112)/2,p=planes[active];mapBounds={left,top,size};
+    ctx.fillStyle='#fff';ctx.fillRect(left,top,size,size);if($('v-heatmap').checked)ctx.drawImage(raster,left,top,size,size);
+    const circle=sphereSection();ctx.save();ctx.beginPath();ctx.rect(left,top,size,size);ctx.clip();
+    if(circle){ctx.save();ctx.beginPath();ctx.rect(left,top,size,size);ctx.moveTo(left+(circle.u+circle.radius)*size,top+(1-circle.v)*size);ctx.arc(left+circle.u*size,top+(1-circle.v)*size,circle.radius*size,0,2*Math.PI);ctx.clip('evenodd');}
+    if($('v-contours').checked)drawContours(left,top,size);
+    if($('v-arrows').checked)drawArrows(left,top,size);
+    if(circle) {
+      ctx.restore();ctx.beginPath();ctx.arc(left+circle.u*size,top+(1-circle.v)*size,circle.radius*size,0,2*Math.PI);ctx.fillStyle=$('v-heatmap').checked?rgb(circle.value):'#e0e4e8';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle='#344958';ctx.lineWidth=1.3;ctx.stroke();
+    }
+    ctx.save();ctx.setLineDash([5,5]);ctx.beginPath();if($('v-centerline').value==='horizontal'){ctx.moveTo(left,top+size/2);ctx.lineTo(left+size,top+size/2);}else{ctx.moveTo(left+size/2,top);ctx.lineTo(left+size/2,top+size);}ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#514187';ctx.lineWidth=1.2;ctx.stroke();ctx.restore();
+    if(probe){const x=left+probe[p.u]*size,y=top+(1-probe[p.v])*size;ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#172d3b';ctx.lineWidth=1.3;ctx.stroke();}
+    ctx.restore();
+    const edges=[[0,0,1,0,2*p.v+1],[0,1,1,1,2*p.v],[0,0,0,1,2*p.u],[1,0,1,1,2*p.u+1]];
+    for(const [x1,y1,x2,y2,d] of edges){ctx.beginPath();ctx.moveTo(left+x1*size,top+y1*size);ctx.lineTo(left+x2*size,top+y2*size);ctx.setLineDash(solver.faces[names[d]].type==='N'?[6,5]:[]);ctx.strokeStyle='#344958';ctx.lineWidth=1.8;ctx.stroke();}ctx.setLineDash([]);
+    ctx.font='11px system-ui,sans-serif';ctx.fillStyle='#526170';ctx.textBaseline='middle';
+    for(let i=0;i<=4;i++){const t=i/4;ctx.textAlign='center';ctx.fillText(fmt(t*L),left+t*size,top+size+18);ctx.textAlign='right';ctx.fillText(fmt(t*L),left-10,top+(1-t)*size);}
+    ctx.textAlign='center';ctx.font='12px system-ui,sans-serif';ctx.fillText(`${p.name} slice · ${axisNames[p.n]} = ${fmt(positions[p.n]*L)} m`,left+size/2,top-18);ctx.fillText(`${axisNames[p.u]} (m)`,left+size/2,top+size+40);
+    ctx.save();ctx.translate(left-51,top+size/2);ctx.rotate(-Math.PI/2);ctx.fillText(`${axisNames[p.v]} (m)`,0,0);ctx.restore();
+
+  }
+  function drawContours(left,top,size) {
+    const {n,data}=mapGrid,m=n+1;let vmin=Infinity,vmax=-Infinity;for(const v of data){vmin=Math.min(vmin,v);vmax=Math.max(vmax,v);}if(vmax-vmin<1e-7)return;
+    ctx.beginPath();
+    for(let q=1;q<=9;q++) {const level=vmin+(vmax-vmin)*q/10;
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++) {
+        const id=j*m+i,values=[data[id],data[id+1],data[id+m+1],data[id+m]],points=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],cross=[];
+        for(let e=0;e<4;e++){const next=(e+1)%4;if((values[e]>=level)!==(values[next]>=level)){const t=(level-values[e])/(values[next]-values[e]);cross[e]=[left+(points[e][0]+t*(points[next][0]-points[e][0]))*size/n,top+size-(points[e][1]+t*(points[next][1]-points[e][1]))*size/n];}}
+        const segment=(a,b)=>{ctx.moveTo(...cross[a]);ctx.lineTo(...cross[b]);},edges=[0,1,2,3].filter(e=>cross[e]);
+        if(edges.length===2)segment(...edges);else if(edges.length===4){const det=(values[0]-level)*(values[2]-level)-(values[1]-level)*(values[3]-level);if(det>=0){segment(0,1);segment(2,3);}else{segment(0,3);segment(1,2);}}
+      }
+    }
+    ctx.strokeStyle='rgba(20,44,59,.35)';ctx.lineWidth=2.3;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=.8;ctx.stroke();
+  }
+  function drawArrows(left,top,size) {
+    const p=planes[active],count=Math.max(7,Math.min(17,Math.round(size/32))),vectors=[];let max=0;
+    for(let j=0;j<count;j++)for(let i=0;i<count;i++){const u=(i+.5)/count,v=(j+.5)/count,f=solver.sample(...point(u,v)),e=[f.ex,f.ey,f.ez],mag=Math.hypot(e[p.u],e[p.v]);vectors.push({u,v,ex:e[p.u],ey:e[p.v],mag});max=Math.max(max,mag);}
+    if(max<Math.max(1e-8,solver.maxField*1e-5))return;ctx.beginPath();
+    for(const f of vectors){if(f.mag/max<.006)continue;const length=size/count*.76*Math.sqrt(f.mag/max),dx=f.ex/f.mag,dy=-f.ey/f.mag,x=left+f.u*size,y=top+(1-f.v)*size,tx=x+dx*length/2,ty=y+dy*length/2,head=Math.min(4,length*.28);ctx.moveTo(x-dx*length/2,y-dy*length/2);ctx.lineTo(tx,ty);ctx.moveTo(tx-head*dx-head*dy*.55,ty-head*dy+head*dx*.55);ctx.lineTo(tx,ty);ctx.lineTo(tx-head*dx+head*dy*.55,ty-head*dy-head*dx*.55);}
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#153244';ctx.lineWidth=1.2;ctx.stroke();
+  }
+  function projector(w,h) {
+    return camera.projector(w,h,[.5,.5,.5],Math.sqrt(3)/2);
+  }
+
+  function drawVolume(w,h) {
+    const project=projector(w,h),segment=(a,b,color,width=1)=>{ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();};
+    const cube=[];for(const x of [0,1])for(const y of [0,1])for(const z of [0,1])cube.push([x,y,z]);
+    const edges=[];for(let i=0;i<8;i++)for(let j=i+1;j<8;j++)if(cube[i].filter((v,d)=>v!==cube[j][d]).length===1)edges.push([cube[i],cube[j]]);
+    for(const [a,b] of edges)segment(project(a),project(b),'#ced7de',.8);
+    const render=sliceFaces.map(f=>{const vertices=f.corners.map(project);return {...f,vertices,depth:vertices.reduce((sum,p)=>sum+p.depth,0)/4};});
+    if(solver.sphere){const s=solver.sphere;for(let axis=0;axis<3;axis++)for(let i=0;i<96;i++){const a=[s.x,s.y,s.z],b=[...a],u=(axis+1)%3,v=(axis+2)%3;a[u]+=s.radius*Math.cos(i*2*Math.PI/96);a[v]+=s.radius*Math.sin(i*2*Math.PI/96);b[u]+=s.radius*Math.cos((i+1)*2*Math.PI/96);b[v]+=s.radius*Math.sin((i+1)*2*Math.PI/96);const vertices=[project(a),project(b)];render.push({wire:true,vertices,depth:(vertices[0].depth+vertices[1].depth)/2});}}
+    render.sort((a,b)=>a.depth-b.depth);ctx.lineJoin='round';
+    for(const f of render){if(f.wire){segment(...f.vertices,'rgba(36,54,72,.55)',.9);continue;}ctx.beginPath();f.vertices.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle=f.color;ctx.lineWidth=1;ctx.stroke();}
+    for(const [a,b] of edges)segment(project(a),project(b),'rgba(70,91,108,.5)',.8);
+    for(const key of ['xy','xz','yz']){const corners=[point(0,0,key),point(1,0,key),point(1,1,key),point(0,1,key)].map(project);for(let i=0;i<4;i++)segment(corners[i],corners[(i+1)%4],key===active?'#65518d':'#566e80',key===active?1.9:1);}
+    ctx.font='11px system-ui,sans-serif';ctx.fillStyle='#526170';ctx.textBaseline='middle';ctx.textAlign='center';
+    const nearX=Math.sin(camera.yaw)>=0?1:0,nearY=Math.cos(camera.yaw)>=0?1:0;
+    segment(project([0,nearY,0]),project([1,nearY,0]),'#4d6577',1.3);segment(project([nearX,0,0]),project([nearX,1,0]),'#4d6577',1.3);
+    for(const t of [0,.5,1]) {
+      const a=project([t,nearY,0]);ctx.fillText(fmt(t*L),a.x,a.y+12);
+      if(t!==nearY){const b=project([nearX,t,0]);ctx.fillText(fmt(t*L),b.x,b.y+12);}
+    }
+    const xLabel=project([.5,nearY,0]),yLabel=project([nearX,.5,0]);ctx.fillText('x (m)',xLabel.x,xLabel.y+29);ctx.fillText('y (m)',yLabel.x,yLabel.y+29);
+    const vertical=cube.filter(q=>q[2]===0).reduce((a,b)=>project(a).x<project(b).x?a:b),upper=[vertical[0],vertical[1],1];segment(project(vertical),project(upper),'#4d6577',1.3);
+    ctx.textAlign='right';for(const t of [0,.5,1]){const a=project([vertical[0],vertical[1],t]);ctx.fillText(fmt(t*L),a.x-8,a.y);}
+    const zLabel=project(upper);ctx.fillText('z (m)',zLabel.x-5,zLabel.y-17);ctx.textAlign='center';
+
+  }
+  function drawProfile() {
+    if(!lineData.length)return;const {w,h}=canvasSize(profile,pctx,$('v-profile-area')),left=50,top=15,width=Math.max(40,w-64),height=Math.max(40,h-49);
+    const min=Math.min(-20,...lineData.map(p=>p.v)),max=Math.max(20,...lineData.map(p=>p.v)),step=(max-min)/4,px=t=>left+t*width,py=v=>top+(max-v)/(max-min)*height;profileBounds={left,top,width,height};
+    pctx.font='10px system-ui,sans-serif';pctx.textBaseline='middle';for(let i=0;i<=4;i++){const v=min+i*step,y=py(v);pctx.beginPath();pctx.moveTo(left,y);pctx.lineTo(left+width,y);pctx.strokeStyle=Math.abs(v)<1e-10?'#bbc8d2':'#e0e6eb';pctx.lineWidth=.8;pctx.stroke();pctx.textAlign='right';pctx.fillStyle='#657080';pctx.fillText(fmt(v,3),left-8,y);const t=i/4;pctx.textAlign='center';pctx.fillText(fmt(t*L),px(t),top+height+12);}
+    pctx.strokeStyle='#9ba9b4';pctx.strokeRect(left,top,width,height);pctx.beginPath();lineData.forEach((p,i)=>{if(i===0)pctx.moveTo(px(p.t),py(p.v));else pctx.lineTo(px(p.t),py(p.v));});pctx.strokeStyle='#514187';pctx.lineWidth=2;pctx.stroke();
+    pctx.fillStyle='#526170';pctx.textAlign='left';pctx.fillText('V (V)',2,7);pctx.textAlign='center';const plane=planes[active];pctx.fillText(`${axisNames[$('v-centerline').value==='horizontal'?plane.u:plane.v]} (m)`,left+width/2,h-5);
+  }
+  function updateProbe() {
+    if(!probe||!solver){$('v-tooltip').hidden=true;return;}const f=solver.sample(...probe),coord=probe.map((v,d)=>`${axisNames[d]} = ${fmt(v*L)} m`).join(' · ');
+    $('v-probe').innerHTML=`${f.conductor?'Sphere interior · ':''}${coord} &nbsp; <strong>V = ${fmt(f.v,5)} V</strong><br>Eₓ = ${fmt(f.ex)} · Eᵧ = ${fmt(f.ey)} · E_z = ${fmt(f.ez)} V/m &nbsp; <strong>|E| = ${fmt(f.mag)} V/m</strong>`;
+    const tip=$('v-tooltip');tip.hidden=!hover||view!=='map';if(!tip.hidden){tip.innerHTML=`${f.conductor?'<strong>Sphere interior</strong><br>':''}${coord}<br><strong>V = ${fmt(f.v,5)} V</strong><br>|E| = ${fmt(f.mag)} V/m<br>Eₓ = ${fmt(f.ex,3)}, Eᵧ = ${fmt(f.ey,3)}, E_z = ${fmt(f.ez,3)} V/m`;const r=$('v-figure').getBoundingClientRect();tip.style.left=Math.max(8,Math.min(r.width-221,hover.x+225>r.width?hover.x-221:hover.x+14))+'px';tip.style.top=Math.max(8,Math.min(r.height-150,hover.y+12))+'px';}
+  }
+  function setView(next) {
+    view=next;hover=null;drag=null;$('v-tooltip').hidden=true;$('v-map-view').setAttribute('aria-pressed',String(next==='map'));$('v-volume-view').setAttribute('aria-pressed',String(next==='volume'));$('v-reset-camera').hidden=next!=='volume';
+    for(const id of ['v-heatmap','v-contours','v-arrows'])$(id).disabled=next==='volume';canvas.style.cursor=next==='volume'?'grab':'crosshair';canvas.style.touchAction=next==='volume'?'none':'pan-y';
+    $('v-view-help').textContent=next==='volume'?'Drag to rotate · x, y, z in m':'Arrows: in-plane E · probe: full |E|';
+    canvas.setAttribute('aria-label',next==='volume'?'Rotatable three-dimensional cube with XY, XZ and YZ colored slices. All three axes are physical positions in meters. Drag or use the arrow keys to rotate.':'Cross-section sampled from a three-dimensional Laplace solution. Hover, tap or use arrow keys to probe V, Ex, Ey and Ez.');needsDraw=true;request();
+  }
+  function mapProbe(event){if(!mapBounds)return;const r=canvas.getBoundingClientRect(),x=event.clientX-r.left,y=event.clientY-r.top,u=(x-mapBounds.left)/mapBounds.size,v=1-(y-mapBounds.top)/mapBounds.size;if(u<0||u>1||v<0||v>1){hover=null;$('v-tooltip').hidden=true;return;}probe=point(u,v);hover={x,y};needsDraw=true;request();}
+  canvas.addEventListener('pointerdown',e=>{if(view==='volume'){if(e.button!==undefined&&e.button!==0){e.preventDefault();return;}if(drag)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture?.(e.pointerId);canvas.style.cursor='grabbing';e.preventDefault();}else mapProbe(e);});
+  canvas.addEventListener('pointermove',e=>{if(view==='volume'){if(!drag)return;if(e.pointerId!==undefined&&drag.id!==undefined&&e.pointerId!==drag.id)return;camera.drag(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;needsDraw=true;request();}else mapProbe(e);});
+  function endDrag(event){if(drag&&event?.pointerId!==undefined&&drag.id!==undefined&&event.pointerId!==drag.id)return;if(drag&&canvas.hasPointerCapture?.(drag.id))canvas.releasePointerCapture(drag.id);drag=null;canvas.style.cursor=view==='volume'?'grab':'crosshair';}
+  canvas.addEventListener('wheel',e=>{if(view==='volume')e.preventDefault();},{passive:false});canvas.addEventListener('contextmenu',e=>{if(view==='volume')e.preventDefault();});
+  canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);canvas.addEventListener('pointerleave',()=>{if(!drag){hover=null;$('v-tooltip').hidden=true;}});
+  canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;e.preventDefault();if(view==='volume'){if(e.key==='Home'){camera.reset(-.65,.72);}if(e.key==='ArrowLeft')camera.nudge(.12,0);if(e.key==='ArrowRight')camera.nudge(-.12,0);if(e.key==='ArrowUp')camera.nudge(0,-.08);if(e.key==='ArrowDown')camera.nudge(0,.08);}else{const p=planes[active];if(!probe||e.key==='Home')probe=point(.5,.5);else{if(e.key==='ArrowLeft')probe[p.u]-=1/solver.n;if(e.key==='ArrowRight')probe[p.u]+=1/solver.n;if(e.key==='ArrowUp')probe[p.v]+=1/solver.n;if(e.key==='ArrowDown')probe[p.v]-=1/solver.n;probe=probe.map(v=>Math.max(0,Math.min(1,v)));}if(mapBounds)hover={x:mapBounds.left+probe[p.u]*mapBounds.size,y:mapBounds.top+(1-probe[p.v])*mapBounds.size};}needsDraw=true;request();});
+  profile.addEventListener('pointermove',e=>{if(!profileBounds)return;const r=profile.getBoundingClientRect(),t=(e.clientX-r.left-profileBounds.left)/profileBounds.width;if(t<0||t>1)return;probe=profilePoint(t);hover=null;needsDraw=true;request();});
+  $('v-map-view').addEventListener('click',()=>setView('map'));$('v-volume-view').addEventListener('click',()=>setView('volume'));
+  $('v-reset-camera').addEventListener('click',()=>{camera.reset(-.65,.72);needsDraw=true;request();});
+  $('v-preset').addEventListener('change',e=>applyPreset(e.target.value));$('v-plane').addEventListener('change',e=>{active=e.target.value;clearProbe();needsData=true;request();});
+  $('v-size').addEventListener('input',()=>{updateControls();needsData=true;request();});$('v-resolution').addEventListener('input',queueSolve);
+  for(const id of ['v-sphere-voltage','v-radius'])$(id).addEventListener('input',()=>{syncSphere();queueSolve();});
+  for(const id of ['v-heatmap','v-contours','v-arrows'])$(id).addEventListener('change',()=>{needsDraw=true;request();});
+  $('v-centerline').addEventListener('change',()=>{if(solver)buildProfile();needsDraw=true;request();});
+  $('v-reset').addEventListener('click',()=>{$('v-size').value=1;$('v-resolution').value=32;$('v-sphere-voltage').value=10;$('v-radius').value=.18;for(const a of axisNames)$(`v-sphere-${a}`).value=.5;for(const id of ['v-heatmap','v-contours','v-arrows'])$(id).checked=true;$('v-centerline').value='vertical';syncSphere();camera.reset(-.65,.72);setView('map');applyPreset('biased');});
+  function dimension(volume){$('spherical-app').hidden=true;$('dimension-spherical').setAttribute('aria-pressed','false');root.hidden=!volume;$('planar-app').hidden=volume;$('dimension-volume').setAttribute('aria-pressed',String(volume));$('dimension-planar').setAttribute('aria-pressed',String(!volume));PhysicsVerification.refreshExport();if(volume){needsDraw=true;request();}else{if(!planarStarted){startPlanarApp();planarStarted=true;}else startPlanarApp.resume?.();}}
+  PhysicsVerification.register(3,()=>pendingBuild||restartQueued||solving||!solver?null:PhysicsVerification.capture(solver,3,L));
+  $('dimension-spherical').addEventListener('click',()=>{root.hidden=true;$('planar-app').hidden=true;$('spherical-app').hidden=false;$('dimension-volume').setAttribute('aria-pressed','false');$('dimension-planar').setAttribute('aria-pressed','false');$('dimension-spherical').setAttribute('aria-pressed','true');if(!sphericalStarted){startSphericalApp();sphericalStarted=true;}else startSphericalApp.resume();PhysicsVerification.refreshExport();});
+  $('dimension-volume').addEventListener('click',()=>dimension(true));$('dimension-planar').addEventListener('click',()=>dimension(false));
+  const resizeObserver=new ResizeObserver(()=>{needsDraw=true;request();});resizeObserver.observe($('v-figure'));resizeObserver.observe($('v-profile-area'));
+  $('spherical-app').hidden=true;
+  $('v-centerline').value='vertical';setView('map');applyPreset('biased');
+})();
+</script>
+<script id="spherical-controller">
+'use strict';
+function startSphericalApp() {
+  const $=id=>document.getElementById(id),root=$('spherical-app'),canvas=$('s-plot'),ctx=canvas.getContext('2d'),profile=$('s-profile'),pctx=profile.getContext('2d'),raster=document.createElement('canvas'),rctx=raster.getContext('2d');
+  const planes={xy:{u:0,v:1,n:2,name:'XY'},xz:{u:0,v:2,n:1,name:'XZ'},yz:{u:1,v:2,n:0,name:'YZ'}},names=['x','y','z'],sub=['₀','₁','₂','₃','₄','₅','₆','₇','₈'];
+  const palette=[[40,66,143],[74,123,182],[146,190,214],[242,244,243],[232,164,135],[199,89,78],[151,37,61]],colors=Array.from({length:513},(_,i)=>{const q=i/512*6,j=Math.min(5,Math.floor(q)),t=q-j;return palette[j].map((v,k)=>Math.round(v*(1-t)+palette[j+1][k]*t));});
+  const color=v=>colors[Math.round(512*Math.max(0,Math.min(1,(v+20)/40)))],rgb=v=>`rgb(${color(v).join(',')})`,fmt=PhysicsVerification.number;
+  const camera=new CenteredOrbit(-.65,.72);let coefficients=new Array(9).fill(0),model=null,extent=1,params=null,positions=[0,0,0],active='xz',view='map',frame=0,dirty=true,redraw=true,drag=null,probe=null,hover=null;
+  let bounds=null,profileBounds=null,grid=null,faces=[],lineData=[],facesDirty=true,fieldMagnitude=10;
+  for(let l=0;l<=8;l++) {
+    const row=document.createElement('div');row.className='legendre-row';row.id=`s-mode-${l}`;
+    row.innerHTML=`<div class="row"><label id="s-mode-label-${l}" for="s-amplitude-${l}">A${sub[l]}</label><label class="voltage"><input type="number" id="s-amplitude-${l}" min="-100" max="100" step="0.5" value="0" aria-label="Legendre mode ${l} amplitude in volts"><span>V</span></label></div><input type="range" id="s-mode-slider-${l}" min="-20" max="20" step="0.5" value="0" aria-label="Legendre mode ${l} amplitude slider">`;
+    $('s-coefficients').appendChild(row);
+    const set=(value,write=true)=>{if(!Number.isFinite(value))return;coefficients[l]=Math.max(-100,Math.min(100,value));const limit=Math.max(20,Math.ceil(Math.abs(coefficients[l])/10)*10);$(`s-mode-slider-${l}`).min=-limit;$(`s-mode-slider-${l}`).max=limit;$(`s-mode-slider-${l}`).value=coefficients[l];if(write)$(`s-amplitude-${l}`).value=coefficients[l];queueData();};
+    $(`s-mode-slider-${l}`).addEventListener('input',e=>set(Number(e.target.value)));
+    $(`s-amplitude-${l}`).addEventListener('input',e=>{if(e.target.value.trim()!=='')set(Number(e.target.value),false);});
+    $(`s-amplitude-${l}`).addEventListener('change',()=>{$(`s-amplitude-${l}`).value=coefficients[l];});
+  }
+  for(let axis=0;axis<3;axis++) {
+    const name=names[axis],row=document.createElement('div');row.className='setting';row.innerHTML=`<div class="row"><label for="s-slice-${name}">${['YZ plane · x','XZ plane · y','XY plane · z'][axis]}</label><output id="s-slice-value-${name}">0 m</output></div><input type="range" id="s-slice-${name}" min="-1" max="1" step="0.01" value="0">`;
+    $('s-slice-controls').appendChild(row);$(`s-slice-${name}`).addEventListener('input',()=>{positions[axis]=Number($(`s-slice-${name}`).value);clearProbe();queueData();});
+  }
+  function settings() {return {radius:Number($('s-radius').value),region:$('s-region').value,boundary:$('s-boundary').value,maxMode:Number($('s-lmax').value),coefficients:[...coefficients],fieldMagnitude,fieldPolar:Number($('s-field-polar').value),fieldAzimuth:Number($('s-field-azimuth').value),viewFactor:Number($('s-extent').value),n:Number($('s-resolution').value)};}
+  function sync() {
+    params=settings();extent=params.radius*(params.region==='exterior'?params.viewFactor:1);active=$('s-plane').value;
+    const conductor=params.boundary==='conductor';$('s-mode-limit').hidden=conductor;$('s-background-controls').hidden=params.region!=='exterior';$('s-mode-label-0').textContent=conductor?'V₀':'A₀';
+    for(let l=0;l<9;l++){const visible=l===0||!conductor&&l<=params.maxMode;$(`s-mode-${l}`).hidden=!visible;$(`s-amplitude-${l}`).disabled=$(`s-mode-slider-${l}`).disabled=!visible;}
+    $('s-radius-value').textContent=fmt(params.radius)+' m';$('s-field-polar-value').textContent=params.fieldPolar+'°';$('s-field-azimuth-value').textContent=params.fieldAzimuth+'°';$('s-extent-value').textContent=fmt(params.viewFactor);
+    for(let d=0;d<3;d++)$(`s-slice-value-${names[d]}`).textContent=fmt(positions[d]*extent)+' m';
+  }
+  function request(){if(!frame)frame=requestAnimationFrame(tick);}
+  function queueData(){dirty=true;PhysicsVerification.invalidate('sphere');request();}
+  function clearProbe(){probe=null;hover=null;$('s-tooltip').hidden=true;$('s-probe').textContent='Hover to probe.';}
+  function point(u,v,key=active){const p=planes[key],q=[0,0,0];q[p.u]=(2*u-1)*extent;q[p.v]=(2*v-1)*extent;q[p.n]=positions[p.n]*extent;return q;}
+  function value(point,field=true){if(Math.hypot(...point)>extent*(1+1e-12))return {valid:false,region:'outside view'};return model.evaluate(...point,field);}
+  function tick(){frame=0;if(root.hidden)return;if(camera.step()&&view==='volume')redraw=true;if(dirty){prepare();dirty=false;redraw=true;}if(redraw&&model){draw();drawProfile();updateProbe();redraw=false;}if(view==='volume'&&camera.moving)request();}
+  function prepare() {
+    sync();model=new SphericalSolution(params);facesDirty=true;$('s-status').textContent=`Analytical ${params.region}`;
+    $('s-view-help').textContent=view==='volume'?'Drag to orbit · fixed distance':params.region==='interior'?'Regular at r = 0 · polar axis +z':'Exterior · asymptotic condition at infinity';
+    let error=0;for(let i=0;i<64;i++){const mu=-1+2*(i+.5)/64,phi=i*2.399963229728653,normal=[Math.sqrt(1-mu*mu)*Math.cos(phi),Math.sqrt(1-mu*mu)*Math.sin(phi),mu],result=model.evaluate(...normal.map(v=>v*model.a));error=Math.max(error,Math.abs(result.v-model.boundaryPotential(mu)));}
+    $('s-verification').textContent=`Surface mismatch: ${fmt(error)} V · analytical solution; no iterative residual`;
+    $('s-condition').textContent=params.boundary==='conductor'?`Conductor · V = ${fmt(coefficients[0])} V on the sphere · E = 0 inside`:'Prescribed f(θ) · not a conducting surface';
+    if(params.region==='exterior')$('s-condition').textContent+=`\nE∞ = (${model.background.map(v=>fmt(v)).join(', ')}) V/m`;
+    const resolution=160;raster.width=raster.height=resolution;const image=rctx.createImageData(resolution,resolution);let low=Infinity,high=-Infinity;
+    for(let py=0;py<resolution;py++)for(let px=0;px<resolution;px++){const f=value(point((px+.5)/resolution,1-(py+.5)/resolution),false),id=4*(py*resolution+px);if(!f.valid)continue;const c=color(f.v);low=Math.min(low,f.v);high=Math.max(high,f.v);image.data[id]=c[0];image.data[id+1]=c[1];image.data[id+2]=c[2];image.data[id+3]=255;}
+    rctx.putImageData(image,0,0);const bound=model.coefficients.reduce((sum,v)=>sum+Math.abs(v),0)+(params.region==='exterior'?Math.hypot(...model.background)*extent*(1-(model.a/extent)**3):0);$('s-clipping').hidden=low>=-20&&high<=20&&bound<=20;
+    const n=64,data=new Float64Array((n+1)**2).fill(NaN);for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const f=value(point(i/n,j/n),false);if(f.valid)data[j*(n+1)+i]=f.v;}grid={n,data};
+    buildProfile();PhysicsVerification.reports.sphere={report:{converged:true},busy:false};PhysicsVerification.refreshExport();
+  }
+  function split(poly,axis,cut) {
+    if(poly.every(p=>p[axis]<=cut+1e-12)||poly.every(p=>p[axis]>=cut-1e-12))return [poly];
+    const clip=sign=>{const output=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],insideA=sign*(a[axis]-cut)>=-1e-12,insideB=sign*(b[axis]-cut)>=-1e-12;if(insideA)output.push(a);if(insideA!==insideB){const t=(cut-a[axis])/(b[axis]-a[axis]);output.push(a.map((v,d)=>v+t*(b[d]-v)));}}return output;};
+    return [clip(-1),clip(1)].filter(p=>p.length>=3);
+  }
+  function buildFaces() {
+    faces=[];const count=96,radial=Math.min(28,Math.max(18,Math.round(params.n*.65)));
+    for(const key of ['xy','xz','yz']) {
+      const p=planes[key],offset=positions[p.n]*extent,outer=Math.sqrt(Math.max(0,extent*extent-offset*offset));if(outer<1e-12)continue;
+      const surface=Math.abs(offset)<model.a?Math.sqrt(model.a*model.a-offset*offset):0,inner=params.region==='exterior'&&!model.conductor?surface:0;
+      const radii=[inner,outer];for(let j=1;j<radial;j++){const r=outer*j/radial;if(r>inner)radii.push(r);}if(model.conductor&&surface>inner&&surface<outer)radii.push(surface);radii.sort((a,b)=>a-b);const rings=[...new Set(radii)];
+      const at=(r,t)=>{const q=[0,0,0];q[p.u]=r*Math.cos(t);q[p.v]=r*Math.sin(t);q[p.n]=offset;return q;};
+      const add=poly=>{let pieces=[poly];for(const axis of [p.u,p.v])pieces=pieces.flatMap(piece=>split(piece,axis,positions[axis]*extent));for(const piece of pieces){const center=[0,1,2].map(d=>piece.reduce((sum,q)=>sum+q[d],0)/piece.length),f=value(center,false);if(f.valid)faces.push({key,points:piece,color:rgb(f.v)});}};
+      for(let j=0;j<rings.length-1;j++)for(let i=0;i<count;i++){const a=i*2*Math.PI/count,b=(i+1)*2*Math.PI/count;if(rings[j]===0)add([at(0,a),at(rings[j+1],a),at(rings[j+1],b)]);else add([at(rings[j],a),at(rings[j+1],a),at(rings[j+1],b),at(rings[j],b)]);}
+    }
+  }
+  function profilePoint(t){return $('s-centerline').value==='horizontal'?point(t,.5):point(.5,t);}
+  function buildProfile(){lineData=Array.from({length:257},(_,i)=>{const t=i/256,f=value(profilePoint(t),false);return {t,v:f.valid?f.v:null};});}
+  function size(element,context,container){const rect=container.getBoundingClientRect(),w=rect.width,h=rect.height,dpr=Math.min(2,window.devicePixelRatio||1);if(element.width!==Math.round(w*dpr)||element.height!==Math.round(h*dpr)){element.width=Math.round(w*dpr);element.height=Math.round(h*dpr);}context.setTransform(dpr,0,0,dpr,0,0);context.clearRect(0,0,w,h);return {w,h};}
+  function draw(){const {w,h}=size(canvas,ctx,$('s-figure'));if(view==='volume'){if(facesDirty){buildFaces();facesDirty=false;}bounds=null;drawVolume(w,h);}else drawMap(w,h);}
+  function drawMap(w,h) {
+    const s=Math.max(60,Math.min(w-132,h-102)),left=(w-s)/2,top=32+(h-s-102)/2,p=planes[active];bounds={left,top,size:s};
+    ctx.fillStyle='#e8edf0';ctx.fillRect(left,top,s,s);ctx.drawImage(raster,left,top,s,s);
+    if($('s-contours').checked)drawContours(left,top,s);if($('s-arrows').checked)drawArrows(left,top,s);
+    const offset=positions[p.n]*extent;
+    for(const radius of [extent,model.a]){if(radius<Math.abs(offset)||radius===model.a&&params.region==='interior')continue;const r=Math.sqrt(Math.max(0,radius*radius-offset*offset))/(2*extent)*s;ctx.beginPath();ctx.arc(left+s/2,top+s/2,r,0,2*Math.PI);ctx.setLineDash(radius===model.a&&!model.conductor?[5,4]:[]);ctx.strokeStyle=radius===model.a?'#3c5160':'#8d9eab';ctx.lineWidth=radius===model.a?1.4:.8;ctx.stroke();}ctx.setLineDash([]);
+    ctx.save();ctx.beginPath();ctx.rect(left,top,s,s);ctx.clip();ctx.beginPath();if($('s-centerline').value==='horizontal'){ctx.moveTo(left,top+s/2);ctx.lineTo(left+s,top+s/2);}else{ctx.moveTo(left+s/2,top);ctx.lineTo(left+s/2,top+s);}ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(81,65,135,.6)';ctx.lineWidth=1;ctx.stroke();ctx.restore();
+    if(probe){const x=left+(probe[p.u]/extent+1)*s/2,y=top+(1-probe[p.v]/extent)*s/2;ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#172d3b';ctx.lineWidth=1.3;ctx.stroke();}
+    ctx.strokeStyle='#899ba9';ctx.lineWidth=.8;ctx.strokeRect(left,top,s,s);ctx.font='11px system-ui,sans-serif';ctx.fillStyle='#526170';ctx.textBaseline='middle';
+    for(let i=0;i<=4;i++){const t=i/4,label=fmt((2*t-1)*extent);ctx.textAlign='center';ctx.fillText(label,left+t*s,top+s+17);ctx.textAlign='right';ctx.fillText(label,left-9,top+(1-t)*s);}
+    ctx.textAlign='center';ctx.font='12px system-ui,sans-serif';ctx.fillText(`${p.name} · ${names[p.n]} = ${fmt(offset)} m`,left+s/2,top-17);ctx.fillText(`${names[p.u]} (m)`,left+s/2,top+s+39);ctx.save();ctx.translate(left-51,top+s/2);ctx.rotate(-Math.PI/2);ctx.fillText(`${names[p.v]} (m)`,0,0);ctx.restore();
+  }
+  function drawContours(left,top,s) {
+    const {n,data}=grid,m=n+1,finite=Array.from(data).filter(Number.isFinite);if(!finite.length)return;const lo=Math.min(...finite),hi=Math.max(...finite);if(hi-lo<1e-10)return;ctx.beginPath();
+    for(let q=1;q<=9;q++){const level=lo+(hi-lo)*q/10;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const id=j*m+i,v=[data[id],data[id+1],data[id+m+1],data[id+m]];if(v.some(x=>!Number.isFinite(x)))continue;const vertices=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]],cross=[];for(let e=0;e<4;e++){const f=(e+1)%4;if((v[e]>=level)!==(v[f]>=level)){const t=(level-v[e])/(v[f]-v[e]);cross[e]=[left+s*(vertices[e][0]+t*(vertices[f][0]-vertices[e][0]))/n,top+s-s*(vertices[e][1]+t*(vertices[f][1]-vertices[e][1]))/n];}}const edges=[0,1,2,3].filter(e=>cross[e]),segment=(a,b)=>{ctx.moveTo(...cross[a]);ctx.lineTo(...cross[b]);};if(edges.length===2)segment(...edges);else if(edges.length===4){if((v[0]-level)*(v[2]-level)-(v[1]-level)*(v[3]-level)>=0){segment(0,1);segment(2,3);}else{segment(0,3);segment(1,2);}}}}
+    ctx.strokeStyle='rgba(20,44,59,.4)';ctx.lineWidth=2.3;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=.8;ctx.stroke();
+  }
+  function drawArrows(left,top,s) {
+    const p=planes[active],n=Math.max(8,Math.min(17,Math.round(s/31))),vectors=[];let maximum=0;
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=(i+.5)/n,v=(j+.5)/n,f=value(point(u,v));if(!f.valid)continue;const e=[f.ex,f.ey,f.ez],m=Math.hypot(e[p.u],e[p.v]);vectors.push({u,v,ex:e[p.u],ey:e[p.v],mag:m});maximum=Math.max(maximum,m);}if(maximum<1e-10)return;ctx.beginPath();
+    for(const f of vectors){if(f.mag/maximum<.006)continue;const length=.77*s/n*Math.sqrt(f.mag/maximum),dx=f.ex/f.mag,dy=-f.ey/f.mag,x=left+f.u*s,y=top+(1-f.v)*s,tx=x+dx*length/2,ty=y+dy*length/2,head=Math.min(4,length*.28);ctx.moveTo(x-dx*length/2,y-dy*length/2);ctx.lineTo(tx,ty);ctx.moveTo(tx-dx*head-dy*head*.55,ty-dy*head+dx*head*.55);ctx.lineTo(tx,ty);ctx.lineTo(tx-dx*head+dy*head*.55,ty-dy*head-dx*head*.55);}
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#153244';ctx.lineWidth=1.2;ctx.stroke();
+  }
+  function drawVolume(w,h) {
+    const project=camera.projector(w,h,[0,0,0],extent),segment=(a,b,color,width=1)=>{ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();};
+    const primitives=faces.map(f=>{const vertices=f.points.map(project);return {...f,vertices,depth:vertices.reduce((sum,p)=>sum+p.depth,0)/vertices.length};});
+    for(let axis=0;axis<3;axis++)for(let i=0;i<96;i++){const a=[0,0,0],b=[0,0,0],u=(axis+1)%3,v=(axis+2)%3;a[u]=model.a*Math.cos(i*2*Math.PI/96);a[v]=model.a*Math.sin(i*2*Math.PI/96);b[u]=model.a*Math.cos((i+1)*2*Math.PI/96);b[v]=model.a*Math.sin((i+1)*2*Math.PI/96);const vertices=[project(a),project(b)];primitives.push({wire:true,vertices,depth:(vertices[0].depth+vertices[1].depth)/2});}
+    primitives.sort((a,b)=>a.depth-b.depth);ctx.lineJoin='round';
+    for(const f of primitives){if(f.wire){segment(...f.vertices,'rgba(45,66,84,.65)',.85);continue;}ctx.beginPath();f.vertices.forEach((p,i)=>{if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle=f.color;ctx.lineWidth=1;ctx.stroke();}
+    for(const key of ['xy','xz','yz']){const p=planes[key],offset=positions[p.n]*extent,r=Math.sqrt(Math.max(0,extent*extent-offset*offset));for(let i=0;i<96;i++){const a=[0,0,0],b=[0,0,0];a[p.n]=b[p.n]=offset;a[p.u]=r*Math.cos(i*2*Math.PI/96);a[p.v]=r*Math.sin(i*2*Math.PI/96);b[p.u]=r*Math.cos((i+1)*2*Math.PI/96);b[p.v]=r*Math.sin((i+1)*2*Math.PI/96);segment(project(a),project(b),key===active?'#65518d':'#8496a5',key===active?1.5:.7);}}
+    ctx.font='11px system-ui,sans-serif';ctx.fillStyle='#526170';ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let axis=0;axis<3;axis++){const a=[0,0,0],b=[0,0,0];a[axis]=-extent;b[axis]=extent;segment(project(a),project(b),'rgba(75,97,114,.55)',.85);for(const t of [-1,1]){const q=[0,0,0];q[axis]=t*extent;const p=project(q);ctx.fillText(`${fmt(t*extent)}${t===1?' '+names[axis]+' (m)':''}`,p.x,p.y+(axis===2?-14:17));}}
+  }
+  function drawProfile() {
+    if(!lineData.length)return;const {w,h}=size(profile,pctx,$('s-profile-area')),left=50,top=15,width=Math.max(40,w-64),height=Math.max(40,h-49),values=lineData.filter(p=>p.v!==null).map(p=>p.v),lo=Math.min(-20,...values),hi=Math.max(20,...values),px=t=>left+t*width,py=v=>top+(hi-v)/(hi-lo)*height;profileBounds={left,top,width,height};
+    pctx.font='10px system-ui,sans-serif';pctx.textBaseline='middle';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=py(v);pctx.beginPath();pctx.moveTo(left,y);pctx.lineTo(left+width,y);pctx.strokeStyle=Math.abs(v)<1e-10?'#bbc8d2':'#e0e6eb';pctx.lineWidth=.8;pctx.stroke();pctx.textAlign='right';pctx.fillStyle='#657080';pctx.fillText(fmt(v),left-8,y);pctx.textAlign='center';pctx.fillText(fmt((i/2-1)*extent),px(i/4),top+height+12);}
+    pctx.strokeStyle='#9ba9b4';pctx.strokeRect(left,top,width,height);pctx.beginPath();let started=false;for(const p of lineData){if(p.v===null){started=false;continue;}if(!started){pctx.moveTo(px(p.t),py(p.v));started=true;}else pctx.lineTo(px(p.t),py(p.v));}pctx.strokeStyle='#514187';pctx.lineWidth=2;pctx.stroke();pctx.fillStyle='#526170';pctx.textAlign='left';pctx.fillText('V (V)',2,7);pctx.textAlign='center';const p=planes[active];pctx.fillText(`${names[$('s-centerline').value==='horizontal'?p.u:p.v]} (m)`,left+width/2,h-5);
+  }
+  function updateProbe() {
+    if(!probe||!model){$('s-tooltip').hidden=true;return;}const f=value(probe),r=Math.hypot(...probe),theta=r?Math.acos(Math.max(-1,Math.min(1,probe[2]/r)))*180/Math.PI:null,coords=probe.map((v,d)=>`${names[d]} = ${fmt(v)} m`).join(' · ');
+    let text;if(!f.valid)text=`${coords}\n${f.region==='excluded interior'?'Excluded interior · not a conductor':'Outside the selected display region'}`;
+    else text=`${f.region==='conductor'?'Conductor interior · ':''}${coords}\nr/a = ${fmt(r/model.a)} · θ = ${theta===null?'—':fmt(theta)+'°'} · V = ${fmt(f.v)} V\nE = (${fmt(f.ex)}, ${fmt(f.ey)}, ${fmt(f.ez)}) V/m · |E| = ${fmt(f.mag)} V/m`;
+    $('s-probe').textContent=text;$('s-probe').style.whiteSpace='pre-line';const tip=$('s-tooltip');tip.hidden=!hover||view!=='map';if(!tip.hidden){tip.textContent=text;tip.style.whiteSpace='pre-line';const b=$('s-figure').getBoundingClientRect();tip.style.left=Math.max(8,Math.min(b.width-221,hover.x+225>b.width?hover.x-221:hover.x+14))+'px';tip.style.top=Math.max(8,Math.min(b.height-174,hover.y+12))+'px';}
+  }
+  function setView(next){view=next;hover=null;drag=null;$('s-tooltip').hidden=true;$('s-map-view').setAttribute('aria-pressed',String(next==='map'));$('s-volume-view').setAttribute('aria-pressed',String(next==='volume'));$('s-reset-camera').hidden=next!=='volume';canvas.style.cursor=next==='volume'?'grab':'crosshair';canvas.style.touchAction=next==='volume'?'none':'pan-y';$('s-view-help').textContent=next==='volume'?'Drag to orbit · fixed distance':model?.region==='interior'?'Regular at r = 0 · polar axis +z':'Exterior · asymptotic condition at infinity';redraw=true;request();}
+  function mapProbe(e){if(!bounds)return;const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,u=(x-bounds.left)/bounds.size,v=1-(y-bounds.top)/bounds.size;if(u<0||u>1||v<0||v>1){hover=null;$('s-tooltip').hidden=true;return;}probe=point(u,v);hover={x,y};redraw=true;request();}
+  canvas.addEventListener('pointerdown',e=>{if(view==='volume'){if(e.button!==undefined&&e.button!==0){e.preventDefault();return;}if(drag)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture?.(e.pointerId);canvas.style.cursor='grabbing';e.preventDefault();}else mapProbe(e);});
+  canvas.addEventListener('pointermove',e=>{if(view==='volume'){if(!drag||e.pointerId!==undefined&&drag.id!==undefined&&e.pointerId!==drag.id)return;camera.drag(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;redraw=true;request();}else mapProbe(e);});
+  function endDrag(event){if(drag&&event?.pointerId!==undefined&&drag.id!==undefined&&event.pointerId!==drag.id)return;if(drag&&canvas.hasPointerCapture?.(drag.id))canvas.releasePointerCapture(drag.id);drag=null;canvas.style.cursor=view==='volume'?'grab':'crosshair';}
+  canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);canvas.addEventListener('pointerleave',()=>{if(!drag){hover=null;$('s-tooltip').hidden=true;}});canvas.addEventListener('wheel',e=>{if(view==='volume')e.preventDefault();},{passive:false});canvas.addEventListener('contextmenu',e=>{if(view==='volume')e.preventDefault();});
+  canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;e.preventDefault();if(view==='volume'){if(e.key==='Home')camera.reset();if(e.key==='ArrowLeft')camera.nudge(.12,0);if(e.key==='ArrowRight')camera.nudge(-.12,0);if(e.key==='ArrowUp')camera.nudge(0,-.08);if(e.key==='ArrowDown')camera.nudge(0,.08);}else{const p=planes[active];if(!probe||e.key==='Home')probe=point(.5,.5);else{const step=2*extent/params.n;if(e.key==='ArrowLeft')probe[p.u]-=step;if(e.key==='ArrowRight')probe[p.u]+=step;if(e.key==='ArrowUp')probe[p.v]+=step;if(e.key==='ArrowDown')probe[p.v]-=step;probe=probe.map(v=>Math.max(-extent,Math.min(extent,v)));}hover=null;}redraw=true;request();});
+  profile.addEventListener('pointermove',e=>{if(!profileBounds)return;const b=profile.getBoundingClientRect(),t=(e.clientX-b.left-profileBounds.left)/profileBounds.width;if(t<0||t>1)return;probe=profilePoint(t);hover=null;redraw=true;request();});
+  function preset(name) {
+    $('s-preset').value=name;coefficients.fill(0);$('s-radius').value=1;$('s-lmax').value=4;$('s-field-polar').value=0;$('s-field-azimuth').value=0;$('s-extent').value=3;
+    $('s-region').value=name==='interior'?'interior':'exterior';$('s-boundary').value=name==='interior'||name==='exterior'?'surface':'conductor';fieldMagnitude=name==='uniform'?10:0;$('s-field-value').value=fieldMagnitude;$('s-field').value=fieldMagnitude;
+    if(name==='charged')coefficients[0]=10;if(name==='interior'){coefficients[1]=5;coefficients[2]=10;}if(name==='exterior'){coefficients[1]=10;coefficients[2]=5;}
+    for(let l=0;l<=8;l++){$(`s-amplitude-${l}`).value=coefficients[l];$(`s-mode-slider-${l}`).min=-20;$(`s-mode-slider-${l}`).max=20;$(`s-mode-slider-${l}`).value=coefficients[l];}
+    positions=[0,0,0];for(const axis of names)$(`s-slice-${axis}`).value=0;$('s-plane').value='xz';clearProbe();queueData();
+  }
+  const setField=(v,write=true)=>{if(!Number.isFinite(v))return;v=Math.max(0,Math.min(100,v));fieldMagnitude=v;if(write)$('s-field-value').value=v;$('s-field').max=Math.max(30,Math.ceil(v/10)*10);$('s-field').value=v;queueData();};
+  $('s-field').addEventListener('input',e=>setField(Number(e.target.value)));$('s-field-value').addEventListener('input',e=>{if(e.target.value.trim()!=='')setField(Number(e.target.value),false);});$('s-field-value').addEventListener('change',()=>setField($('s-field-value').value.trim()===''?fieldMagnitude:Number($('s-field-value').value)));
+  for(const id of ['s-radius','s-field-polar','s-field-azimuth','s-extent'])$(id).addEventListener('input',queueData);
+  for(const id of ['s-region','s-boundary','s-lmax','s-resolution'])$(id).addEventListener('change',()=>{clearProbe();queueData();});$('s-plane').addEventListener('change',()=>{clearProbe();queueData();});
+  for(const id of ['s-contours','s-arrows'])$(id).addEventListener('change',()=>{redraw=true;request();});$('s-centerline').addEventListener('change',()=>{if(model)buildProfile();redraw=true;request();});$('s-preset').addEventListener('change',e=>preset(e.target.value));
+  $('s-map-view').addEventListener('click',()=>setView('map'));$('s-volume-view').addEventListener('click',()=>setView('volume'));$('s-reset-camera').addEventListener('click',()=>{camera.reset();redraw=true;request();});
+  $('s-reset').addEventListener('click',()=>{$('s-resolution').value=32;$('s-centerline').value='vertical';$('s-contours').checked=$('s-arrows').checked=true;camera.reset();setView('map');preset('uniform');});
+  async function createCSV(snapshot,progress) {
+    const {parameters:p,solution:s,extent:R}=snapshot,n=p.n,escape=v=>{const text=v===null||v===undefined?'':String(v);return /[",\r\n]/.test(text)?'"'+text.replaceAll('"','""')+'"':text;};
+    const chunks=[['method','selected_region','boundary_type','grid_n','a_m','view_radius_m','i','j','k','x_m','y_m','z_m','r_m','valid','sample_region','V_V','Ex_V_per_m','Ey_V_per_m','Ez_V_per_m','E_magnitude_V_per_m','coefficients_l0_to_l8_V','Einf_x_V_per_m','Einf_y_V_per_m','Einf_z_V_per_m','iterative_residual_V'].join(',')+'\r\n'];let rows=[];
+    for(let id=0;id<n*n*n;id++){const i=id%n,j=Math.floor(id/n)%n,k=Math.floor(id/(n*n)),point=[i,j,k].map(q=>-R+(q+.5)/n*2*R),r=Math.hypot(...point),f=r>R*(1+1e-12)?{valid:false,region:'outside view'}:s.evaluate(...point),row=['analytical',p.region,p.boundary,n,p.radius,R,i,j,k,...point,r,f.valid?1:0,f.region,f.valid?f.v:null,f.valid?f.ex:null,f.valid?f.ey:null,f.valid?f.ez:null,f.valid?f.mag:null,s.coefficients.join(';'),...s.background,null];rows.push(row.map(escape).join(','));if(rows.length===1024||id===n*n*n-1){chunks.push(rows.join('\r\n')+'\r\n');rows=[];progress((id+1)/(n*n*n));if(id<n*n*n-1)await new Promise(resolve=>setTimeout(resolve,0));}}
+    return chunks;
+  }
+  PhysicsVerification.register('sphere',()=>{if(dirty||!model)return null;const parameters={...params,coefficients:[...coefficients]},snapshot={parameters,solution:new SphericalSolution(parameters),extent};return {report:{converged:true},filename:'solution_sphere.csv',createCSV:progress=>createCSV(snapshot,progress)};});
+  const observer=new ResizeObserver(()=>{redraw=true;request();});observer.observe($('s-figure'));observer.observe($('s-profile-area'));startSphericalApp.resume=()=>{redraw=true;request();PhysicsVerification.refreshExport();};
+  if(!Number($('s-resolution').value))$('s-resolution').value=32;
+  $('s-centerline').value='vertical';setView('map');preset('uniform');
+}
+</script>
+</body>
+</html>

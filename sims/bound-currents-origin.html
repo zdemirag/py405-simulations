@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where Bound Currents Come From</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#14202b;--mut:#5d6b78;--card:#fff;--bd:#cfd6dd;--pos:#c8501e;--neg:#1f63c9;--vol:#d98200;--sur:#007f86;--act:#e6f2f3}
+@media (prefers-color-scheme:dark){:root{--bg:#10161c;--fg:#e8eef3;--mut:#9aa8b5;--card:#18212a;--bd:#33414d;--pos:#ff8a57;--neg:#6ea6ff;--vol:#ffb62e;--sur:#35d4dc;--act:#173037}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:1.45rem;margin:0 0 .2rem;font-weight:650}
+header,main{max-width:1180px;margin:0 auto;padding:1rem}
+header p{margin:0;color:var(--mut);max-width:74ch}
+main{display:flex;flex-wrap:wrap;gap:1.2rem;align-items:flex-start}
+#cwrap{flex:1 1 520px;max-width:720px}
+#tabs{display:flex;gap:.4rem;margin-bottom:.5rem}
+#tabs button{flex:1;padding:.55rem;font-weight:600;font-size:1rem}
+#tabs button[aria-selected=true]{background:var(--act);border-color:var(--sur);box-shadow:inset 0 -3px 0 var(--sur)}
+canvas{width:min(100%,76vh);min-width:300px;height:auto;display:block;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:6px}
+#cap{margin:.5rem 0 0;min-height:5.6em;padding:.5rem .7rem;background:var(--card);border:1px solid var(--bd);border-radius:6px}
+aside{flex:1 1 320px;min-width:290px;display:flex;flex-direction:column;gap:.8rem}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:.75rem .9rem}
+.box h2{font-size:1rem;margin:0 0 .4rem}
+label{display:block;margin:.35rem 0 .1rem;color:var(--mut);font-size:.9rem}
+select,input[type=range]{width:100%}
+select,button{padding:.35rem .6rem;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:4px;font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sur);outline-offset:2px}
+.row{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+.sw{display:inline-block;width:22px;height:0;border-top:4px solid;vertical-align:middle;margin-right:.4rem}
+p{margin:.35rem 0}.s{font-size:.9rem;color:var(--mut)}
+.eq{font-family:Cambria,"Times New Roman",serif;font-size:1.03rem;margin:.3rem 0 .3rem 1rem}
+#ro{font-variant-numeric:tabular-nums;font-size:.92rem}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1>Where bound currents come from</h1>
+<p>A magnetized material is a sea of tiny current loops. Watch what happens when the loops are pushed together: currents that run in opposite directions cancel, and the part that does not cancel is the bound current. Use the tabs to see the surface current and the volume current separately.</p></header>
+<main>
+<div id="cwrap">
+<div id="tabs" role="tablist">
+<button id="tabS" role="tab" aria-selected="true">Surface current</button>
+<button id="tabV" role="tab" aria-selected="false">Volume current</button></div>
+<canvas id="c" aria-label="Animation of current loops merging into bound currents"></canvas>
+<p id="cap"></p></div>
+<aside>
+<div class="box"><h2>Animation</h2>
+<div class="row"><button id="pl" style="min-width:5.5rem">Pause</button><button id="rs">Restart</button>
+<select id="spd" aria-label="Speed" style="width:auto"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+<label for="tl">Timeline (drag to scrub)</label>
+<input id="tl" type="range" min="0" max="1" step="0.001" value="0">
+<p class="s">The timeline is a teaching device, not physical time. The situation is static; the animation just walks from the microscopic loops to the net current.</p></div>
+<div class="box"><h2>Magnetization</h2>
+<div class="row"><button id="flip"></button></div>
+<div id="profwrap" hidden>
+<label for="prof">How M varies across the material</label>
+<select id="prof">
+<option value="linx">Increases to the right (along x)</option>
+<option value="liny">Increases upward (along y)</option>
+<option value="peak">Peaked at the center (concentric rings)</option></select></div>
+<p id="pn" class="s"></p></div>
+<div class="box"><h2>Key</h2>
+<p class="s"><span class="sw" style="border-color:var(--pos)"></span>loop with M out of page (⊙, counterclockwise)<br>
+<span class="sw" style="border-color:var(--neg)"></span>loop with M into page (⊗, clockwise)<br>
+<span class="sw" style="border-color:var(--sur)"></span>surface current K<sub>b</sub><br>
+<span class="sw" style="border-color:var(--vol)"></span>volume current J<sub>b</sub><br>
+Line thickness is proportional to the current. The moving arrows show which way the charge flows.</p>
+<p class="eq">J<sub>b</sub> = ∇×M &nbsp;&nbsp; K<sub>b</sub> = M × n̂</p>
+<p id="mg" class="s"></p></div>
+</aside></main>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d');
+const W=720,DPR=2;cv.width=cv.height=W*DPR;const _unused=0,EXT=1.4,SC=W/(2*EXT);
+const px=x=>W/2+x*SC,py=y=>W/2-y*SC;
+const sm=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+const N=6,a=2/N,DEL=7/SC;
+const profs={linx:x=>.6+.4*x,liny:(x,y)=>.6+.4*y};
+const notes={
+ surf:"Uniform M: every loop is identical, so the interior cancels completely (J<sub>b</sub> = ∇×M = 0) and only the surface current K<sub>b</sub> = M × n̂ remains.",
+ linx:"M = M₀(0.6 + 0.4x): ∂M/∂x = 0.4 M₀, so J<sub>b</sub> = −0.4 M₀ ŷ everywhere inside. Loops on the left are weaker than their right neighbors.",
+ liny:"M = M₀(0.6 + 0.4y): J<sub>b</sub> = +0.4 M₀ x̂ everywhere inside. Loops near the bottom are weaker than their upper neighbors.",
+ peak:"M = M₀(1 − r²/2) on a disk of radius 1, split into concentric shells. J<sub>b</sub> = −∂M/∂r φ̂ = M₀ r φ̂: circles of current that get stronger toward the edge. The outer wall has no neighbor, so K<sub>b</sub> = M(1) φ̂ = (M₀/2) φ̂ as well."};
+let BEAD='#fff',CL=0,view='surf',sign=1,T=0,playing=true,hold=0,D;
+const ins=(i,j)=>i>=1&&i<=N&&j>=1&&j<=N;
+const NR=5;
+const ringMode=()=>view==='vol'&&$('prof').value==='peak';
+function build(){
+ if(ringMode()){
+  const Mr=[],I=[];
+  for(let k=1;k<=NR;k++){const r=(k-.5)/NR;Mr.push(sign*(1-r*r/2));}
+  for(let k=0;k<NR-1;k++)I.push(Mr[k]-Mr[k+1]);
+  let Mref=0,maxNet=0;Mr.forEach(m=>Mref=Math.max(Mref,Math.abs(m)));I.forEach(v=>maxNet=Math.max(maxNet,Math.abs(v)));
+  D={ring:true,Mr,I,Mref,maxNet};return;}
+ const f=view==='surf'?()=>1:profs[$('prof').value],M=[];
+ for(let i=0;i<N+2;i++){M[i]=[];for(let j=0;j<N+2;j++){
+  const x=-1+a*(i-.5),y=-1+a*(j-.5);M[i][j]=ins(i,j)?sign*f(x,y):0;}}
+ const E=[];
+ for(let i=1;i<=N+1;i++)for(let j=1;j<=N;j++)
+  E.push({t:'V',i,j,x:-1+a*(i-1),y:-1+a*(j-.5),I:M[i-1][j]-M[i][j],s:i===1||i===N+1});
+ for(let i=1;i<=N;i++)for(let j=1;j<=N+1;j++)
+  E.push({t:'H',i,j,x:-1+a*(i-.5),y:-1+a*(j-1),I:M[i][j]-M[i][j-1],s:j===1||j===N+1});
+ let Mref=0,maxNet=0;
+ for(let i=1;i<=N;i++)for(let j=1;j<=N;j++)Mref=Math.max(Mref,Math.abs(M[i][j]));
+ E.forEach(e=>{if(!e.s)maxNet=Math.max(maxNet,Math.abs(e.I));});
+ D={M,E,Mref,maxNet};
+}
+function seg(x1,y1,x2,y2,w,col,al,rev){
+ if(al<=.005||w<.3)return;
+ if(rev){[x1,x2]=[x2,x1];[y1,y2]=[y2,y1];}
+ const X1=px(x1),Y1=py(y1),X2=px(x2),Y2=py(y2),L=Math.hypot(X2-X1,Y2-Y1);
+ if(L<2)return;
+ const ux=(X2-X1)/L,uy=(Y2-Y1)/L;
+ ctx.globalAlpha=al*.42;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(X1,Y1);ctx.lineTo(X2,Y2);ctx.stroke();
+ const S=30,off=(CL*40)%S,hl=6+w*1.1,hw=2.8+w*.62,fd=Math.min(24,L/2.6);
+ ctx.fillStyle=col;
+ for(let d=off-S;d<L+S;d+=S){
+  const f=Math.min(1,Math.min(d,L-d)/fd);if(f<=0)continue;
+  const cx=X1+ux*d,cy=Y1+uy*d;
+  ctx.globalAlpha=al*f;
+  ctx.beginPath();ctx.moveTo(cx+ux*hl*.6,cy+uy*hl*.6);
+  ctx.lineTo(cx-ux*hl*.4-uy*hw,cy-uy*hl*.4+ux*hw);
+  ctx.lineTo(cx-ux*hl*.1,cy-uy*hl*.1);
+  ctx.lineTo(cx-ux*hl*.4+uy*hw,cy-uy*hl*.4-ux*hw);ctx.closePath();ctx.fill();}
+}
+function head(cx,cy,ux,uy,hl,hw){
+ ctx.beginPath();ctx.moveTo(cx+ux*hl*.6,cy+uy*hl*.6);
+ ctx.lineTo(cx-ux*hl*.4-uy*hw,cy-uy*hl*.4+ux*hw);
+ ctx.lineTo(cx-ux*hl*.1,cy-uy*hl*.1);
+ ctx.lineTo(cx-ux*hl*.4+uy*hw,cy-uy*hl*.4-ux*hw);ctx.closePath();ctx.fill();}
+function ring(r,w,col,al,ccw,rn){
+ const Rp=r*SC,Rn=rn*SC;if(al<=.005||w<.3||Rp<3)return;
+ const X0=px(0),Y0=py(0);
+ ctx.globalAlpha=al*.42;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';
+ ctx.beginPath();ctx.arc(X0,Y0,Rp,0,Math.PI*2);ctx.stroke();
+ const K=Math.max(4,Math.round(2*Math.PI*Rn/34)),dir=ccw?1:-1,hl=6+w*1.1,hw=2.8+w*.62;
+ ctx.fillStyle=col;ctx.globalAlpha=al;
+ for(let k=0;k<K;k++){
+  const th=k/K*2*Math.PI+dir*CL*40/Rn,c=Math.cos(th),sn=Math.sin(th);
+  head(X0+Rp*c,Y0-Rp*sn,-sn*dir,-c*dir,hl,hw);}
+}
+function drawRings(C,A0,B,C1,F,Ct){
+ const {Mr,I,Mref,maxNet}=D,dr=1/NR,X0=px(0),Y0=py(0);
+ ctx.setLineDash([6,5]);ctx.strokeStyle=C('--mut');ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(X0,Y0,SC,0,7);ctx.stroke();ctx.setLineDash([]);
+ const g=dr*.26*(1-B)+DEL*B*(1-C1);
+ for(let k=1;k<=NR;k++){
+  const m=Mr[k-1];if(Math.abs(m)<1e-9)continue;
+  const col=m>0?C('--pos'):C('--neg'),w=6*Math.abs(m)/Mref,ccw=m>0,rO=k*dr,rI=(k-1)*dr;
+  ctx.globalAlpha=A0*(1-F)*(.05+.16*Math.abs(m)/Mref);ctx.fillStyle=col;
+  ctx.beginPath();ctx.arc(X0,Y0,rO*SC,0,Math.PI*2);if(k>1)ctx.arc(X0,Y0,rI*SC,0,Math.PI*2,true);ctx.fill('evenodd');
+  // dipole markers (dot = out of page, cross = into page)
+  const nm=k===1?1:Math.max(3,Math.round(2.6*(k-.5)+1)),rm=k===1?0:(rO+rI)/2*SC;
+  ctx.globalAlpha=A0*(1-F);ctx.fillStyle=ctx.strokeStyle=col;ctx.lineWidth=1.6;
+  for(let q=0;q<nm;q++){const th=q/nm*2*Math.PI+(k%2)*.4,cx=X0+rm*Math.cos(th),cy=Y0-rm*Math.sin(th);
+   if(m>0){ctx.beginPath();ctx.arc(cx,cy,2.6,0,7);ctx.fill();}
+   else{const d=3.2;ctx.beginPath();ctx.moveTo(cx-d,cy-d);ctx.lineTo(cx+d,cy+d);ctx.moveTo(cx+d,cy-d);ctx.lineTo(cx-d,cy+d);ctx.stroke();}}
+  // outer wall: same sense as M; inner wall: opposite sense
+  if(k<NR)ring(rO-g,w,col,A0*(1-F),ccw,rO);
+  else{ring(rO-g,w,col,A0*(1-Ct),ccw,rO);ring(rO-g,w,C('--sur'),A0*Ct*.4,ccw,rO);}
+  if(k>1)ring(rI+g,w,col,A0*(1-F),!ccw,rI);
+ }
+ const Fn=sm((T-.72)/.2);
+ if(maxNet>1e-9)for(let k=1;k<NR;k++)ring(k*dr,6*Math.abs(I[k-1])/maxNet,C('--vol'),Fn,I[k-1]>0,k*dr);
+ ctx.globalAlpha=Ct;ctx.font='600 20px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=C('--vol');
+ ctx.fillText('Volume current: J = ∇×M  (net arrows drawn ×'+(Mref/maxNet).toFixed(1)+' thicker)',W/2,py(-1.2));
+ ctx.globalAlpha=1;
+}
+const caps={
+ ring:[[.25,"<b>The loops.</b> M now depends on the distance from the center, so the material is split into concentric shells. A shell with uniform M is equivalent to a counterclockwise current on its outer wall and a clockwise current on its inner wall. The middle disk has only an outer wall."],
+  [.6,"<b>Push the shells together.</b> Where two shells touch, the outer wall of the inner shell and the inner wall of the outer shell lie on the same circle and run in opposite directions. The inner shell has the larger M, so its current is thicker."],
+  [9,"<b>Opposite but unequal: the cancellation is incomplete.</b> What is left on each shared circle is M<sub>inner</sub> − M<sub>outer</sub> ≈ −Δr ∂M/∂r, so J<sub>b</sub> = −∂M/∂r φ̂ = (∇×M)<sub>φ</sub>. Here that gives concentric circles of current that strengthen toward the edge. The outermost wall has no neighbor: that is the surface current (faint teal)."]],
+ surf:[[.25,"<b>The loops.</b> Each cell holds a tiny loop of current. M points out of the page (⊙), so every loop runs counterclockwise. M is the same everywhere, so every loop is identical."],
+  [.6,"<b>Push the loops together.</b> Where two loops touch, their shared edges lie side by side and run in opposite directions."],
+  [9,"<b>Equal and opposite currents cancel.</b> Nothing is left inside. The outer edges have no neighbor, so they survive and together form one current circulating around the surface: K<sub>b</sub> = M × n̂."]],
+ vol:[[.25,"<b>The loops.</b> Now M changes from cell to cell. A stronger loop is drawn with a thicker line."],
+  [.6,"<b>Push the loops together.</b> Shared edges again run in opposite directions, but now one is thicker than the other."],
+  [9,"<b>Opposite but unequal: the cancellation is incomplete.</b> What is left on each shared edge is the difference, I<sub>net</sub> = M<sub>left</sub> − M<sub>right</sub> ≈ −a ∂M/∂x. That leftover is the volume current J<sub>b</sub> = ∇×M. The faint teal edges are the surface current."]]};
+function draw(){
+ const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim();BEAD=C('--card');
+ const vol=view==='vol';
+ const A0=sm(T/.08),B=sm((T-.25)/.3),C1=sm((T-.6)/.12),F=sm((T-.68)/.2),Ct=sm((T-.78)/.2);
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,W);ctx.globalAlpha=1;
+ if(D.ring){drawRings(C,A0,B,C1,F,Ct);const cp=caps.ring.find(c=>T<c[0])[1];if($('cap').dataset.k!==cp){$('cap').innerHTML=cp;$('cap').dataset.k=cp;}return;}
+ const {M,E,Mref,maxNet}=D;
+ ctx.setLineDash([6,5]);ctx.strokeStyle=C('--mut');ctx.lineWidth=1.2;ctx.strokeRect(px(-1),py(1),2*SC,2*SC);ctx.setLineDash([]);
+ const h=a*(.34+.16*B)-DEL*B*(1-C1),spx=a*SC;
+ for(let i=1;i<=N;i++)for(let j=1;j<=N;j++){
+  const m=M[i][j];if(Math.abs(m)<1e-9)continue;
+  const x=-1+a*(i-.5),y=-1+a*(j-.5),col=m>0?C('--pos'):C('--neg'),w=6*Math.abs(m)/Mref,rev=m<0;
+  ctx.globalAlpha=A0*(1-F)*(.05+.16*Math.abs(m)/Mref);ctx.fillStyle=col;
+  ctx.fillRect(px(x)-spx/2,py(y)-spx/2,spx,spx);
+  ctx.globalAlpha=A0*(1-F);ctx.fillStyle=ctx.strokeStyle=col;ctx.lineWidth=1.6;
+  const cx=px(x),cy=py(y);
+  if(m>0){ctx.beginPath();ctx.arc(cx,cy,2.8,0,7);ctx.fill();}
+  else{const q=3.4;ctx.beginPath();ctx.moveTo(cx-q,cy-q);ctx.lineTo(cx+q,cy+q);ctx.moveTo(cx+q,cy-q);ctx.lineTo(cx-q,cy+q);ctx.stroke();}
+  const es=[[x-h,y-h,x+h,y-h,j>1],[x+h,y-h,x+h,y+h,i<N],[x+h,y+h,x-h,y+h,j<N],[x-h,y+h,x-h,y-h,i>1]];
+  es.forEach(e=>{
+   if(e[4])seg(e[0],e[1],e[2],e[3],w,col,A0*(1-F),rev);
+   else{seg(e[0],e[1],e[2],e[3],w,col,A0*(1-Ct),rev);
+    seg(e[0],e[1],e[2],e[3],w,C('--sur'),A0*Ct*(vol?.4:1),rev);}
+  });
+ }
+ let g=1;
+ if(vol&&maxNet>1e-9){
+  g=Mref/maxNet;const Fn=sm((T-.72)/.2);
+  E.forEach(e=>{if(e.s||Math.abs(e.I)<1e-9)return;
+   const w=6*Math.abs(e.I)/maxNet,rev=e.I<0;
+   if(e.t==='V')seg(e.x,e.y-a/2,e.x,e.y+a/2,w,C('--vol'),Fn,rev);
+   else seg(e.x-a/2,e.y,e.x+a/2,e.y,w,C('--vol'),Fn,rev);});}
+ ctx.globalAlpha=Ct;ctx.font='600 20px system-ui,sans-serif';ctx.textAlign='center';
+ if(!vol){ctx.fillStyle=C('--sur');ctx.fillText('Surface current: K = M × n̂',W/2,py(-1.2));}
+ else{ctx.fillStyle=C('--vol');ctx.fillText('Volume current: J = ∇×M  (net arrows drawn ×'+g.toFixed(1)+' thicker)',W/2,py(-1.2));}
+ ctx.globalAlpha=1;
+ const cp=caps[view].find(c=>T<c[0])[1];if($('cap').dataset.k!==cp){$('cap').innerHTML=cp;$('cap').dataset.k=cp;}
+}
+function readout(){
+ const {Mref,maxNet}=D;
+ $('mg').textContent=(view==='vol'&&maxNet>1e-9)?(D.ring?"Net volume rings are drawn ×":"Net volume arrows are drawn ×")+(Mref/maxNet).toFixed(1)+" thicker than the loop currents so they are visible.":"";
+}
+function update(){
+ $('flip').textContent=sign>0?'Flip M: now out of page (⊙)':'Flip M: now into page (⊗)';
+ $('profwrap').hidden=view!=='vol';
+ $('pn').innerHTML=view==='surf'?notes.surf:notes[$('prof').value];
+ build();readout();draw();}
+function setView(v){view=v;$('tabS').setAttribute('aria-selected',v==='surf');$('tabV').setAttribute('aria-selected',v==='vol');
+ T=0;hold=0;playing=true;$('pl').textContent='Pause';update();}
+$('tabS').onclick=()=>setView('surf');$('tabV').onclick=()=>setView('vol');
+$('flip').onclick=()=>{sign=-sign;update();};
+$('prof').addEventListener('input',()=>{T=0;hold=0;playing=true;$('pl').textContent='Pause';update();});
+$('pl').onclick=()=>{if(!playing&&T>=1){T=0;hold=0;}playing=!playing;$('pl').textContent=playing?'Pause':'Play';};
+$('rs').onclick=()=>{T=0;hold=0;playing=true;$('pl').textContent='Pause';};
+$('tl').addEventListener('input',()=>{T=+$('tl').value;hold=0;playing=false;$('pl').textContent='Play';draw();});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(RM){playing=false;T=1;$('pl').textContent='Play';$('tl').value=1;}
+let last=0;
+function frame(ts){const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;if(!RM)CL+=dt;
+ if(playing){if(T>=1){hold+=dt;if(hold>2.5){T=0;hold=0;}}else T=Math.min(1,T+dt*(+$('spd').value)/16);$('tl').value=T;}
+ draw();requestAnimationFrame(frame);}
+update();requestAnimationFrame(frame);
+</script></body></html>

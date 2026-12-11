@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motional EMF: Bar of Mass m Sliding on Frictionless Rails (Griffiths 7.7)</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--tx:#18212e;--mut:#586375;--bd:#d3d9e2;--ac:#1f5fbf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:18px 14px 32px}
+h1{font-size:21px;margin:0 0 2px}
+.sub{color:var(--mut);margin:0 0 12px;font-size:14px}
+.m{font-family:Georgia,"Times New Roman",serif;font-style:italic}
+sub,sup{font-size:.72em;line-height:0}
+canvas{width:100%;aspect-ratio:960/560;display:block;background:var(--bg);border-radius:6px}
+.cap{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:6px;padding:10px 14px;margin:10px 0;min-height:104px}
+.cap h2{font-size:16px;margin:0 0 4px}
+.cap p{margin:0;max-width:75ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0}
+button,select{font:inherit;padding:6px 12px;border:1px solid var(--bd);border-radius:5px;background:var(--card);color:var(--tx);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ac)}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #8fb4ee;outline-offset:1px}
+label{display:flex;align-items:center;gap:6px}
+input[type=range]{width:150px}
+.fix{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Motional EMF: Bar of Mass m Sliding on Frictionless Rails (Griffiths 7.7)</h1>
+<p class="sub">Fixed: <i class="m">m</i> = 1 kg, <i class="m">ℓ</i> = 1 m, <i class="m">B</i> = 1 T (into the page), frictionless rails, positive charge carriers shown.</p>
+<canvas id="c" aria-label="Animation of a conducting bar sliding on rails in a magnetic field"></canvas>
+<div class="cap"><h2 id="ct"></h2><p id="cp"></p></div>
+<div class="bar">
+  <button id="back">Back</button><span id="sn">Step 1 of 5</span><button id="next" class="pri">Next</button>
+  <button id="play">Play</button><button id="reset">Reset</button>
+</div>
+<div class="bar">
+  <label><i class="m">v</i><sub>0</sub> <input type="range" id="v0" min="1" max="10" step="0.5" value="5"><span id="v0l"></span></label>
+  <label><i class="m">R</i> <input type="range" id="R" min="0.5" max="5" step="0.5" value="3"><span id="Rl"></span></label>
+  <label><input type="checkbox" id="cb1" checked> Force on bar</label>
+  <label><input type="checkbox" id="cb2"> Forces on rest of circuit</label>
+</div>
+<p class="fix">The drift of charges along the bar, and the vector lengths in the zoomed view, are exaggerated so they can be seen. The track is rescaled so the bar’s full stopping distance always fits on screen.</p>
+</main>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const W=960,H=560,dpr=Math.min(window.devicePixelRatio||1,2);
+cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+const TOP=90,BOT=250,XL=70,X0=150,XMAX=560,IX=780,CY=185;
+const C={v:'#1f6fd1',F:'#d62d2d',Ft:'#8a0f0f',u:'#0f9d8a',w:'#7a3fc0',o:'#e07a00',k:'#1f5fbf'};
+const S={step:1,play:false,t:0,ph:0,flow:0};
+/* Markup: text between $...$ is math (italic serif); in math, _x or _{xy} = subscript, ^x or ^{xy} = superscript. */
+const STEPS=[
+['Step 1: the force on a charge at launch','The bar moves right at speed $v$ through $B$ (into the page). A positive carrier in the bar has velocity $v$ x̂, so the magnetic force on it is $qvB$ ŷ, pointing up the bar. No current flows yet. This force on the carriers is the source of the motional EMF, $ε = ∮(F/q)·dℓ = Bℓv$.'],
+['Step 2: current starts, the velocity tilts','Carriers now drift along the bar at speed $u$ as well as moving with it. Their total velocity is $w = v$ x̂ $+ u$ ŷ, tilted away from the x-axis. (The drift $u$ is hugely exaggerated here; real drift speeds are around $10^{−4}$ m/s.)'],
+['Step 3: the force splits in two','The force is $F = q(w × B)$. Its y-component, $F_y = qvB$ (from $v$), keeps driving the current. Its x-component, $F_x = −quB$ (from $u$), points backward. $F$ is perpendicular to $w$, so the magnetic force does no net work: the backward part removes power $(quB)v$ from the bar, exactly the power $(qvB)u$ delivered to the carriers.'],
+['Step 4: zoom out to the whole circuit','Summing $F_x$ over all carriers gives a force $−IℓB$ x̂ on the bar, with $I = Bℓv/R$. The current circulates counterclockwise, as Lenz’s law requires. The bar slows as $v = v_0e^{−t/τ}$, where $τ = mR/(B^2ℓ^2)$. Use the checkbox to show the forces on the rails and resistor wire, which the rigid circuit holds in place.'],
+['Step 5: where the energy goes','The resistor dissipates power $P = I^2R$. The total energy dissipated, $E = ∫P dt$, starts at zero and approaches the initial kinetic energy $½mv_0^2$ (dashed line), while the bar’s kinetic energy $K = ½mv^2$ falls to zero. Their sum stays constant: the bar’s kinetic energy ends up as heat in $R$. This works because the backward force removes energy from the bar at exactly the rate $F·v = I^2R$.']];
+const P=()=>({v0:+$('v0').value,R:+$('R').value});
+function runs(s){const out=[];s.split('$').forEach((p,i)=>{const m=i%2===1;let k=0;while(k<p.length){const c=p[k];
+ if(m&&(c==='_'||c==='^')){k++;let t;if(p[k]==='{'){const e=p.indexOf('}',k);t=p.slice(k+1,e);k=e+1}else{t=p[k];k++}out.push({t,m,s:c==='_'?1:2});}
+ else{let j=k;while(j<p.length&&!(m&&(p[j]==='_'||p[j]==='^')))j++;out.push({t:p.slice(k,j),m,s:0});k=j;}}});return out;}
+function html(s){return runs(s).map(r=>{let t=r.m?'<i class="m">'+r.t+'</i>':r.t;return r.s===1?'<sub>'+t+'</sub>':r.s===2?'<sup>'+t+'</sup>':t}).join('');}
+function txt(s,x,y,c='#18212e',size=14,al='left',bold=false){
+ const parts=runs(s);let w=0;
+ parts.forEach(r=>{const sz=(r.s?size*.72:size)*(r.m?1.06:1);r.f=(r.m?'italic ':'')+(bold?'bold ':'')+sz+'px '+(r.m?'Georgia,"Times New Roman",serif':'"Segoe UI",system-ui,sans-serif');ctx.font=r.f;r.w=ctx.measureText(r.t).width;w+=r.w;});
+ let px=al==='left'?x:al==='center'?x-w/2:x-w;ctx.fillStyle=c;ctx.textAlign='left';
+ parts.forEach(r=>{ctx.font=r.f;ctx.fillText(r.t,px,y+(r.s===1?size*.25:r.s===2?-size*.4:0));px+=r.w;});}
+function arrow(x1,y1,x2,y2,c,w=3){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<3)return;const a=Math.atan2(dy,dx),h=Math.min(11,L*.5);
+ ctx.strokeStyle=ctx.fillStyle=c;ctx.lineWidth=w;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-Math.cos(a)*h*.7,y2-Math.sin(a)*h*.7);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-h*Math.cos(a-.4),y2-h*Math.sin(a-.4));ctx.lineTo(x2-h*Math.cos(a+.4),y2-h*Math.sin(a+.4));ctx.closePath();ctx.fill();}
+function panel(x,y,w,h){ctx.fillStyle='#fff';ctx.strokeStyle='#d3d9e2';ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.roundRect(x,y,w,h,6);ctx.fill();ctx.stroke();}
+function crosses(x0,y0,x1,y1){for(let x=x0;x<=x1;x+=40)for(let y=y0;y<=y1;y+=40)txt('×',x,y+5,'#d5dae3',16,'center');}
+const fmt=(x,d=2)=>x.toFixed(d);
+
+function draw(){
+ const st=S.step,{v0,R}=P(),tau=R,tm=5*tau,rho=Math.min(.85,1.9/R);
+ const v=v0*Math.exp(-S.t/tau),x=v0*tau*(1-Math.exp(-S.t/tau)),f=v/v0;
+ const sc=(XMAX-X0)*.92/(v0*tau),xb=X0+x*sc;
+ ctx.clearRect(0,0,W,H);
+ panel(20,20,590,300);panel(620,20,320,300);panel(20,335,920,205);
+ crosses(50,50,590,300);crosses(640,60,920,300);
+ ctx.lineWidth=4;ctx.strokeStyle='#444c59';ctx.setLineDash([]);ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.beginPath();ctx.moveTo(XL,TOP);ctx.lineTo(XMAX+30,TOP);ctx.moveTo(XL,BOT);ctx.lineTo(XMAX+30,BOT);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(XL,TOP);ctx.lineTo(XL,135);
+ for(let i=0;i<6;i++)ctx.lineTo(XL+(i%2?10:-10),135+(i+1)*70/7);
+ ctx.lineTo(XL,205);ctx.lineTo(XL,BOT);ctx.stroke();
+ txt('$R$',XL-22,175,'#18212e',17,'right');
+ ctx.lineWidth=10;ctx.strokeStyle='#7d8798';ctx.beginPath();ctx.moveTo(xb,TOP-10);ctx.lineTo(xb,BOT+10);ctx.stroke();
+ txt('$ℓ$',XMAX+44,175,'#586375',17);
+ if(st<=3){ctx.strokeStyle='#1f5fbf';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.strokeRect(xb-14,CY-55,28,60);
+  ctx.beginPath();ctx.moveTo(xb+14,CY-25);ctx.lineTo(IX-26,CY-8);ctx.stroke();ctx.setLineDash([]);}
+ txt('$B$ into page (×)',34,42,'#8a93a3',13);
+ const Lb=70*f;
+ arrow(xb+8,150,xb+8+Lb,150,C.v,3);txt('$v$',xb+14+Lb,146,C.v,16);
+ if(st>=4){
+  const pts=[[xb,BOT],[xb,TOP],[XL,TOP],[XL,BOT],[xb,BOT]],seg=[];let tot=0;
+  for(let i=0;i<4;i++){const L=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);seg.push(L);tot+=L;}
+  if(f>.02){ctx.strokeStyle='rgba(15,157,138,.35)';ctx.lineWidth=1+3*f;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+   const sz=4+6*f;
+   for(let s0=S.flow%55;s0<tot;s0+=55){let s=s0,i=0;while(i<3&&s>seg[i]){s-=seg[i];i++;}
+    const a=pts[i],b=pts[i+1],k=s/seg[i],px=a[0]+(b[0]-a[0])*k,py=a[1]+(b[1]-a[1])*k,an=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    ctx.fillStyle=C.u;ctx.beginPath();ctx.moveTo(px+sz*Math.cos(an),py+sz*Math.sin(an));ctx.lineTo(px+sz*Math.cos(an+2.5),py+sz*Math.sin(an+2.5));ctx.lineTo(px+sz*Math.cos(an-2.5),py+sz*Math.sin(an-2.5));ctx.closePath();ctx.fill();}}
+  txt('$I$ (counterclockwise)',(XL+xb)/2,TOP-14,C.u,13,'center');
+  if($('cb1').checked){arrow(xb-8,215,xb-8-70*f,215,C.Ft,4);txt('$F = −Iℓ B$',xb-8-70*f,237,C.Ft,15,'right');}
+  if($('cb2').checked){const L=36*f,mx=(XL+xb)/2;
+   arrow(mx,TOP+4,mx,TOP+4+L,C.o,3);arrow(mx,BOT-4,mx,BOT-4-L,C.o,3);arrow(XL+14,225,XL+14+L,225,C.o,3);
+   txt('forces on rails and wire (held by the rigid circuit)',mx,BOT+32,C.o,12,'center');}
+ }
+ txt('Zoom: inside the bar',634,44,'#18212e',14,'left',true);
+ ctx.fillStyle='#e3e7ee';ctx.strokeStyle='#7d8798';ctx.lineWidth=1.5;ctx.fillRect(IX-26,60,52,250);ctx.strokeRect(IX-26,60,52,250);
+ for(const dx of[-14,14])for(let k=0;k<8;k++){const yy=66+(((k*30-S.ph)%240)+240)%240;
+  ctx.fillStyle='#fbe3e3';ctx.strokeStyle='#d62d2d';ctx.lineWidth=1;ctx.beginPath();ctx.arc(IX+dx,yy,6,0,7);ctx.fill();ctx.stroke();txt('+',IX+dx-3.5,yy+4,C.F,11);}
+ const Lv=Math.max(85*f,5),cx=IX,cy=CY;
+ ctx.fillStyle='#fff';ctx.strokeStyle='#d62d2d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,9,0,7);ctx.fill();ctx.stroke();txt('+',cx-5,cy+5,C.F,15,'left',true);
+ arrow(cx+10,cy,cx+Lv,cy,C.v,3);txt('$v$',cx+Lv+4,cy-6,C.v,16);
+ if(st===1){arrow(cx,cy-10,cx,cy-Lv,C.F,4);txt('$F = qvB$ ŷ',cx+8,cy-Lv-2,C.F,15);}
+ if(st===2){arrow(cx,cy-10,cx,cy-rho*Lv,C.u,3);txt('$u$',cx-16,cy-rho*Lv+2,C.u,16);
+  arrow(cx+4,cy-4,cx+Lv,cy-rho*Lv,C.w,3);txt('$w = v + u$',cx+Lv-60,cy-rho*Lv-8,C.w,15);}
+ if(st>=3){
+  arrow(cx+4,cy-4,cx+Lv,cy-rho*Lv,C.w,2);txt('$w$',cx+Lv+4,cy-rho*Lv-6,C.w,16);
+  arrow(cx,cy-10,cx,cy-Lv,C.F,3);txt('$F_y = qvB$',cx+8,cy-Lv-2,C.F,15);
+  arrow(cx-10,cy,cx-rho*Lv,cy,C.F,3);txt('$F_x = −quB$',cx-rho*Lv-4,cy+20,C.F,15,'right');
+  arrow(cx-6,cy-6,cx-rho*Lv,cy-Lv,C.Ft,4);txt('$F$',cx-rho*Lv-8,cy-Lv-2,C.Ft,17,'right',true);
+  const nw=Math.hypot(Lv,rho*Lv),h=Math.hypot(rho,1),p1=[cx+14*Lv/nw,cy-14*rho*Lv/nw],p2=[cx-14*rho/h,cy-14/h];
+  ctx.strokeStyle='#586375';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p1[0]+p2[0]-cx,p1[1]+p2[1]-cy);ctx.lineTo(p2[0],p2[1]);ctx.stroke();
+ }
+ txt('drift $u/v$ = '+fmt(rho)+' (exaggerated)',634,306,'#586375',12);
+ // energy graph: kinetic energy K(t) and total energy dissipated E(t) = integral of P dt
+ const K0=.5*v0*v0,ym=K0,gx=90,gy=380,gw=780,gh=115;
+ const K=t=>K0*Math.exp(-2*t/tau),E=t=>K0*(1-Math.exp(-2*t/tau));
+ txt('Kinetic energy and total energy dissipated in the resistor',gx-50,358,'#18212e',14,'left',true);
+ ctx.strokeStyle='#586375';ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx,gy+gh);ctx.lineTo(gx+gw,gy+gh);ctx.stroke();
+ const curve=(fn,t1,col,w)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash([]);ctx.beginPath();for(let k=0;k<=200;k++){const t=k/200*t1;const px=gx+t/tm*gw,py=gy+gh-fn(t)/ym*gh;k?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.stroke();};
+ curve(K,tm,'#d3d9e2',2);curve(E,tm,'#f0e1cc',2);
+ ctx.strokeStyle='#7d8798';ctx.lineWidth=1.5;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx+gw,gy);ctx.stroke();ctx.setLineDash([]);
+ txt('$½mv_0^2$',gx+8,gy-6,'#586375',13);
+ if(S.t>0){curve(K,S.t,C.k,3);curve(E,S.t,C.o,3);}
+ [[K,C.k],[E,C.o]].forEach(a=>{ctx.fillStyle=a[1];ctx.beginPath();ctx.arc(gx+S.t/tm*gw,gy+gh-a[0](S.t)/ym*gh,4.5,0,7);ctx.fill();});
+ txt(fmt(ym,ym<10?1:0),gx-6,gy+5,'#586375',12,'right');txt('0',gx-6,gy+gh+4,'#586375',12,'right');
+ txt('J',gx-6,gy-10,'#586375',12,'right');
+ txt('0',gx,gy+gh+17,'#586375',12,'center');txt(fmt(tm,1),gx+gw,gy+gh+17,'#586375',12,'center');
+ txt('$t$ (s)',gx+gw/2,gy+gh+31,'#586375',13,'center');
+ const lx=gx+gw-290,ly=gy+gh/2-12;
+ ctx.lineWidth=3;ctx.setLineDash([]);ctx.strokeStyle=C.k;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx+28,ly);ctx.stroke();
+ txt('Kinetic energy $K = ½mv^2$ (J)',lx+36,ly+5,'#18212e',13);
+ ctx.strokeStyle=C.o;ctx.beginPath();ctx.moveTo(lx,ly+22);ctx.lineTo(lx+28,ly+22);ctx.stroke();
+ txt('Total dissipated in $R$, $E = ∫P dt$ (J)',lx+36,ly+27,'#18212e',13);
+}
+function ui(){
+ $('ct').textContent=STEPS[S.step-1][0];$('cp').innerHTML=html(STEPS[S.step-1][1]);
+ $('sn').textContent='Step '+S.step+' of 5';$('back').disabled=S.step<=1;$('next').disabled=S.step>=5;
+ $('play').textContent=S.play?'Pause':'Play';$('play').style.display=S.step>=4?'':'none';
+ $('v0l').textContent=$('v0').value+' m/s';$('Rl').textContent=$('R').value+' Ω';
+}
+function go(n){S.step=n;S.play=n>=4;if(n<=3)S.t=0;else if(S.t>=5*P().R)S.t=0;ui();}
+$('next').onclick=()=>go(Math.min(5,S.step+1));$('back').onclick=()=>go(Math.max(1,S.step-1));
+$('play').onclick=()=>{if(!S.play&&S.t>=5*P().R)S.t=0;S.play=!S.play;ui();};
+$('reset').onclick=()=>{S.t=0;S.play=false;S.step=1;ui();};
+['v0','R'].forEach(id=>$(id).oninput=()=>{S.t=0;ui();});
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ const spd=1,st=S.step,{R}=P(),tau=R,f=Math.exp(-S.t/tau),rho=Math.min(.85,1.9/R);
+ if(S.play){
+  if(st>=4){S.ph+=dt*70*rho*f;S.t+=dt*(tau/3)*spd;S.flow+=dt*140*f;if(S.t>=5*tau){S.t=5*tau;S.play=false;ui();}}
+ }
+ if(st===2||st===3)S.ph+=dt*70*rho
+ draw();requestAnimationFrame(loop);}
+ui();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

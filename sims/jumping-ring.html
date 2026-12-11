@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jumping Ring: Lenz's Law and Where the Force Comes From</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #121417; --panel: #1b1e23; --panel2: #23272e; --line: #333a44;
+  --text: #efefef; --text2: #9ca3ad; --muted: #6b7280;
+  --ext: #e24d8b;   /* external (magnet) field: magenta, as on the lecture slide */
+  --ind: #0aac23;   /* ring's induced field: green, as on the lecture slide */
+  --coil: #d28e05;  /* coil */
+  --force: #00a888; /* forces */
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #9887ef;
+  --good: #0aac23; --bad: #eb6263;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { padding: 16px 22px 8px; }
+h1 { margin: 0 0 4px; font-size: 22px; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+h3 { font-size: 14px; margin: 12px 0 6px; }
+.sub { color: var(--text2); margin: 0; max-width: 1100px; }
+.wrap { padding: 0 22px 30px; max-width: 1500px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; margin: 10px 0 12px; }
+.ctl { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text2); }
+.ctl select, .ctl input[type=range] { min-width: 150px; }
+select, button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font: inherit; }
+button { cursor: pointer; }
+button.primary { background: #2563eb; border-color: #2563eb; font-weight: 600; }
+button:hover { filter: brightness(1.15); }
+.val { color: var(--text); font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: minmax(300px, 380px) minmax(360px, 1fr); gap: 12px; }
+#slides { margin-top: 10px; }
+.slidehead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.slidenav { display: flex; gap: 6px; align-items: center; }
+#slideDots { display: flex; gap: 3px; }
+#slideDots button { width: 28px; padding: 4px 0; font-size: 12px; }
+#slideDots button.on { background: #2563eb; border-color: #2563eb; }
+button:disabled { opacity: .4; cursor: default; }
+.slidebody { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: start; }
+.slidepics { display: grid; grid-template-columns: 260px 250px; gap: 12px; }
+#slideSide { width: 260px; height: 390px; background: #0d0f12; border-radius: 8px; }
+#slideTop { width: 250px; height: 250px; background: #0d0f12; border-radius: 8px; }
+.slidevals { font-size: 12px; color: var(--text); margin-top: 6px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.slidetext { font-size: 15px; max-width: 640px; }
+.slidetext h3 { font-size: 18px; margin: 0 0 8px; }
+.slidetext p, .slidetext li { margin: 6px 0; }
+.slidetext .eqb { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 19px; text-align: center; padding: 8px; margin: 8px 0; background: var(--panel2); border-radius: 6px; }
+.slidetext .key { border-left: 3px solid var(--s1); padding: 4px 10px; background: var(--panel2); border-radius: 4px; }
+@media (max-width: 1100px) { .slidebody { grid-template-columns: 1fr; } }
+.col { display: flex; flex-direction: column; gap: 12px; }
+canvas { display: block; width: 100%; }
+#side { aspect-ratio: 2 / 3; max-height: 560px; background: #0d0f12; border-radius: 8px; }
+#top { aspect-ratio: 1 / 1; background: #0d0f12; border-radius: 8px; max-width: 330px; }
+.topwrap { display: flex; gap: 12px; align-items: flex-start; }
+.legendmini { font-size: 12px; color: var(--text2); }
+.legendmini div { margin: 2px 0; }
+.sw { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+.playbar { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+#scrub { flex: 1; min-width: 160px; }
+#clock { font-variant-numeric: tabular-nums; min-width: 200px; color: var(--text2); font-size: 12px; }
+.toggles { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text2); margin-top: 6px; }
+#now { font-size: 14px; min-height: 64px; border-left: 3px solid var(--s1); padding: 6px 10px; background: var(--panel2); border-radius: 6px; }
+.chain { display: flex; flex-direction: column; gap: 4px; }
+.step { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 7px; border: 1px solid transparent; opacity: 0.55; transition: opacity .15s, background .15s; }
+.step.active { opacity: 1; background: var(--panel2); border-color: var(--line); }
+.step .n { width: 22px; height: 22px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.step.active .n { background: #2563eb; }
+.step .t { font-size: 12px; color: var(--text2); }
+.step .eq { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 15px; }
+.step .live { font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; min-width: 120px; }
+.fringe p, .fringe li { margin: 4px 0; font-size: 13px; } .fringe ul { margin: 4px 0; padding-left: 20px; }
+#fringeLive { margin-top: 8px; padding: 8px 10px; border-radius: 7px; background: #1f2a22; border: 1px solid #2d4a33; font-size: 13px; }
+.bridge { margin-top: 6px; font-size: 13px; padding: 8px 10px; border-radius: 7px; background: #1f2a22; border: 1px solid #2d4a33; }
+.eqi { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 15px; white-space: nowrap; }
+.plots { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; margin-top: 8px; }
+.plot { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px 4px; position: relative; }
+.plot .pt { font-size: 12px; color: var(--text2); display: flex; justify-content: space-between; gap: 6px; }
+.plot .pt b { color: var(--text); font-weight: 600; }
+.plot canvas { height: 120px; cursor: crosshair; }
+.tip { position: absolute; pointer-events: none; background: #000c; border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: 11px; display: none; white-space: nowrap; z-index: 5; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+td, th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--text2); font-weight: 600; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ok { color: var(--good); font-weight: 700; }
+.no { color: var(--bad); font-weight: 700; }
+.two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; margin-top: 12px; }
+.notes { margin-top: 12px; }
+.notes p, .notes li { color: #d6d9de; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line); color: var(--text2); }
+#busy { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; font-size: 16px; z-index: 50; }
+@media (max-width: 980px) { .grid, .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="busy">Computing the magnet's field…</div>
+<header>
+  <h1>The Jumping Ring: Lenz's Law and Where the Force Comes From</h1>
+  <p class="sub">An electromagnet is switched on under a conducting ring. The changing flux induces an EMF, the EMF drives a current in the ring, and the current sits in the <i>fringing</i> (radial) part of the magnet's field, which pushes it up. Every number on this page comes from Maxwell's equations for a real coil geometry, and the checks at the bottom compare each step against an independent calculation. Based on PY 405 lecture 33 (Demo: Lenz's Law; "Where does the vertical force come from?").</p>
+</header>
+<div class="wrap">
+
+<section class="panel" id="slides">
+  <div class="slidehead">
+    <h2 style="margin:0">Step by step: what happens in the ring <span class="badge">use ← → keys or the buttons</span></h2>
+    <div class="slidenav"><button id="slidePrev">← Back</button><span id="slideDots"></span><button id="slideNext" class="primary">Next →</button></div>
+  </div>
+  <div class="slidebody">
+    <div class="slidepics">
+      <canvas id="slideSide"></canvas>
+      <div>
+        <canvas id="slideTop"></canvas>
+        <div id="slideClock" class="legendmini" style="margin-top:6px"></div>
+        <div id="slideVals" class="slidevals"></div>
+      </div>
+    </div>
+    <div class="slidetext">
+      <h3 id="slideTitle"></h3>
+      <div id="slideText"></div>
+    </div>
+  </div>
+</section>
+
+<h2 style="margin:18px 0 0">Live simulation</h2>
+
+<div class="panel controls">
+  <label class="ctl">Experiment
+    <select id="mode">
+      <option value="on">1. Ring at rest, switch magnet ON (DC)</option>
+      <option value="drop">2. Drop ring onto a magnet that is already on</option>
+      <option value="off">3. Ring at rest, switch magnet OFF</option>
+      <option value="ac">4. AC magnet (like the classroom demo)</option>
+    </select></label>
+  <label class="ctl">Ring starts
+    <select id="start">
+      <option value="top">At the base of the iron core (resting on the coil)</option>
+      <option value="base">Around the bottom of the coil (on the table)</option>
+    </select></label>
+  <label class="ctl">Ring
+    <select id="ring">
+      <option value="al">Aluminum (room temp)</option>
+      <option value="cu">Copper (room temp)</option>
+      <option value="cu77">Copper in liquid N₂ (77 K)</option>
+      <option value="sc">Superconducting (R = 0)</option>
+      <option value="cut">Cut aluminum ring (gap)</option>
+    </select></label>
+  <label class="ctl">Peak coil current I₀: <span class="val" id="I0v"></span>
+    <input type="range" id="I0" min="2" max="30" step="1" value="20"></label>
+  <label class="ctl" id="tauBox"><span>Coil switching time τ_c: <span class="val" id="tauv"></span></span>
+    <input type="range" id="tau" min="0.5" max="20" step="0.5" value="3"></label>
+  <label class="ctl" id="freqBox" style="display:none">AC frequency: <span class="val" id="freqv"></span>
+    <input type="range" id="freq" min="10" max="200" step="10" value="60"></label>
+  <label class="ctl" id="dropBox" style="display:none">Drop height: <span class="val" id="dropv"></span>
+    <input type="range" id="drop" min="0.05" max="0.6" step="0.05" value="0.3"></label>
+  <button class="primary" id="run">Run experiment</button>
+</div>
+
+<div class="grid">
+  <div class="col">
+    <div class="panel">
+      <h2>Side view (cut through the axis) <span class="badge" id="viewBadge"></span></h2>
+      <canvas id="side"></canvas>
+      <div class="playbar">
+        <button id="play">❚❚ Pause</button>
+        <button id="restart">↺ Restart</button>
+        <label class="ctl" style="flex-direction:row;align-items:center;gap:6px">Speed
+          <select id="speed">
+            <option value="auto">Auto slow-motion</option>
+            <option value="0.002">1/500×</option>
+            <option value="0.01">1/100×</option>
+            <option value="0.1">1/10×</option>
+            <option value="1">Real time</option>
+          </select></label>
+        <input type="range" id="scrub" min="0" max="1000" value="0">
+      </div>
+      <div id="clock"></div>
+      <div class="toggles">
+        <label>Field lines
+          <select id="fieldMode">
+            <option value="total">Total (magnet + ring)</option>
+            <option value="ext">Magnet only</option>
+            <option value="ring">Ring's induced field only</option>
+            <option value="none">Hide</option>
+          </select></label>
+        <label>View
+          <select id="view">
+            <option value="auto">Follow the ring (close-up)</option>
+            <option value="close">Whole magnet</option>
+            <option value="far">Whole flight</option>
+          </select></label>
+        <label><input type="checkbox" id="showVec" checked> B and force vectors at the ring</label>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>What is happening right now</h2>
+      <div id="now"></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="panel">
+      <h2>Ring seen from above</h2>
+      <div class="topwrap">
+        <canvas id="top"></canvas>
+        <div class="legendmini">
+          <div><span class="sw" style="background:#fff"></span>moving dots = ring current (speed ∝ I)</div>
+          <div><span class="sw" style="background:var(--s4)"></span>induced E from the magnet, E<sub>φ</sub> = ℰ/2πa</div>
+          <div><span style="color:var(--ext);font-weight:700">⊙/⊗</span> magnet's B through the ring (up/down)</div>
+          <div><span style="color:var(--ind);font-weight:700">⊙/⊗</span> ring's own B at its center</div>
+          <div style="margin-top:8px" id="topText"></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Where the force comes from: the fringing field</h2>
+      <div class="fringe">
+        <p>Inside the coil the field lines run straight up. Where they leave the iron core they <b>spread out</b> (fringe), so at the ring the field is tilted: it has a vertical part <b>B<sub>z</sub></b> and a sideways (radial) part <b>B<sub>s</sub></b>. Turn on "B and force vectors" in the side view to see the two parts (dashed pink).</p>
+        <p>The magnetic force on each little piece of the ring is <span class="eqi">I dℓ × B</span>. The current runs around the ring (in or out of the page in the side view), so:</p>
+        <ul>
+          <li><b>B<sub>z</sub></b> pushes every piece sideways along the radius, all inward or all outward. Around the full loop these pushes point in every direction and <b>cancel</b>. They only squeeze or stretch the ring.</li>
+          <li><b>B<sub>s</sub></b> pushes every piece in the <b>same vertical direction</b>, so these pushes add up to the net up or down force.</li>
+        </ul>
+        <p>With no fringing (a perfectly straight field) there is no B<sub>s</sub> and no lift, however big the current. The fringing is also why the flux through the ring shrinks as the ring moves up: the field lines that leak out the side of the core are the ones that stop going through the ring. So the force always pushes the ring the way that would undo the flux change: away from the magnet while the flux is rising, toward it while the flux is falling (Lenz's law again).</p>
+        <div id="fringeLive"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>The chain of cause and effect in the ring (live values)</h2>
+      <div class="chain">
+        <div class="step" id="st1"><div class="n">1</div><div><div class="t">Coil current changes</div><div class="eq" id="eq1"></div></div><div class="live" id="lv1"></div></div>
+        <div class="step" id="st2"><div class="n">2</div><div><div class="t">Flux of the magnet through the ring</div><div class="eq">Φ<sub>ext</sub> = ∫B·dA = M(z)·I<sub>c</sub></div></div><div class="live" id="lv2"></div></div>
+        <div class="step" id="st3"><div class="n">3</div><div><div class="t">Faraday: changing flux gives an EMF (transformer + motional parts)</div><div class="eq">ℰ = −dΦ<sub>ext</sub>/dt = −(M·dI<sub>c</sub>/dt + (dM/dz)·v·I<sub>c</sub>)</div></div><div class="live" id="lv3"></div></div>
+        <div class="step" id="st4"><div class="n">4</div><div><div class="t">Induced E circulates around the ring (curl E = −∂B/∂t)</div><div class="eq">∮E·dℓ = ℰ &nbsp;⇒&nbsp; E<sub>φ</sub> = ℰ / 2πa</div></div><div class="live" id="lv4"></div></div>
+        <div class="step" id="st5"><div class="n">5</div><div><div class="t">Ring current, limited by resistance and the ring's self-inductance (Lenz: it opposes the change)</div><div class="eq">L·dI/dt + R·I = ℰ, &nbsp; B<sub>ind</sub>(center) = μ₀I/2a</div></div><div class="live" id="lv5"></div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:12px">
+  <h2>Everything vs. time <span class="badge">click a plot to jump there</span></h2>
+  <div class="toggles"><label>Time window
+    <select id="win"><option value="switch">Switching moment (zoomed)</option><option value="full">Whole run</option></select></label>
+  </div>
+  <div class="plots" id="plots"></div>
+</div>
+
+<div class="two">
+  <div class="panel">
+    <h2>Verification: each check compares two independent calculations</h2>
+    <table id="ver"><thead><tr><th>Check</th><th>Relative difference</th><th></th></tr></thead><tbody></tbody></table>
+    <p class="legendmini" style="margin-top:8px">"Relative difference" is the largest mismatch over the whole run divided by the largest value of that quantity. Anything below 1% passes. The remaining differences come from the finite time step, the finite number of loops used to represent the coil, and finite-difference derivatives.</p>
+  </div>
+  <div class="panel">
+    <h2>Ring and magnet parameters</h2>
+    <table id="params"><tbody></tbody></table>
+  </div>
+</div>
+
+<div class="panel notes">
+  <h2>Things to try, and what they show</h2>
+  <ul>
+    <li><b>Experiment 1, aluminum.</b> Watch the ring's current symbols (⊙ on the left, ⊗ on the right means clockwise from above). The flux is rising, so the ring current is clockwise from above and its own field (green) points <i>down</i> through the ring, opposite to the magnet's field. The teal force arrows show the sideways pushes from B<sub>z</sub> pointing in opposite directions on the two sides (they cancel), while the pushes from B<sub>s</sub> both point up. Watch the bold "lines through the ring" count: the ring's own current keeps the total count from rising as fast as the magnet's alone (switch Field lines between "Total" and "Magnet only").</li>
+    <li><b>Ring starts around the bottom of the coil.</b> Here the field lines are converging <i>into</i> the bottom of the coil, so B<sub>s</sub> points inward. The same induced current now gets pushed <b>down</b> into the table: the ring is still pushed toward weaker flux, which at the bottom of the magnet is downward. That's why the demo needs the ring at the top end.</li>
+    <li><b>Copper vs. aluminum.</b> Copper conducts better but is 3.3 times denser, so aluminum jumps higher. What matters is conductivity divided by density.</li>
+    <li><b>Copper at 77 K.</b> Lower resistance means a larger current and a much bigger jump. The current also lasts longer (τ = L/R grows), so the ring is still being pushed while it climbs.</li>
+    <li><b>Cut ring.</b> The EMF and the induced E are still there (the dots on the top view stop, but the purple E arrows do not). Charge collects on the two faces of the gap until its field cancels E inside the metal. No current means no force: the ring does not move.</li>
+    <li><b>Experiment 3 (switch off).</b> Now the flux is <i>decreasing</i>, so the ring current turns counter-clockwise to prop it up. That makes F<sub>z</sub> negative: the ring is pulled <i>down</i> onto the magnet. Lenz's law opposes the change, not the field.</li>
+    <li><b>Experiment 2 (drop).</b> Nothing is switched, yet a current flows: the motional term (dM/dz)·v·I<sub>c</sub> in step 3 does it. The ring is braked as it enters the fringing field (eddy-current braking). A superconducting ring bounces back with no loss.</li>
+    <li><b>Experiment 4 (AC).</b> If the ring were purely resistive, I ∝ −dI<sub>c</sub>/dt would be 90° out of phase with B, and the force ∝ I·B would average to zero. The ring's self-inductance L delays the current further (phase lag arctan(ωL/R)), so the force is repulsive on average. Try 10 Hz vs. 200 Hz.</li>
+    <li><b>Field-line view "Ring's induced field only".</b> Shows the ring as a small magnet pointing opposite to the coil (north pole facing north pole), the "acts like an opposite magnet" picture from the lecture.</li>
+  </ul>
+  <h3>Model and assumptions</h3>
+  <p>The coil is 600 turns, 15 cm long, radius 3.5 cm, represented by 120 coaxial current loops whose fields are computed <b>exactly</b> with complete elliptic integrals (no small-angle or dipole approximations). The iron core (radius 3 cm) extends 25 cm above the coil, like the lecture picture. It is modeled by its bound surface current K<sub>b</sub> = 10·nI<sub>c</sub> inside the coil, tapering off linearly above the coil because flux leaks out of the side of a long core (saturation and hysteresis are ignored). The ring (radius 4 cm, 6 mm × 12 mm cross-section) is treated as a thin loop with resistance R = ρ·2πa/A and self-inductance L = μ₀a[ln(8a/r) − 1.75]. Flux through the ring is the Neumann mutual inductance M(z) times I<sub>c</sub>. The ring circuit and Newton's law are integrated together with a 4th-order Runge–Kutta method (Δt = 10 μs). Fields are quasistatic, which holds because the apparatus (~0.3 m) is tiny compared with c × (switching time) (~1000 km).</p>
+</div>
+</div>
+
+<script>
+// ===================== PHYSICS ENGINE =====================
+// SI units throughout. Cylindrical coords (s, phi, z), z = symmetry axis.
+// Positive current = counter-clockwise seen from above (phi-hat direction).
+const MU0 = 4e-7 * Math.PI;
+const G = 9.81;
+
+// Complete elliptic integrals K(m), E(m), parameter m = k^2, via AGM.
+function ellipKE(m) {
+  if (m >= 1) m = 1 - 1e-15;
+  let a = 1, g = Math.sqrt(1 - m), sum = 0.5 * m, pow = 0.5;
+  for (let n = 0; n < 40; n++) {
+    const c = 0.5 * (a - g);
+    const an = 0.5 * (a + g);
+    g = Math.sqrt(a * g);
+    a = an;
+    pow *= 2;
+    sum += pow * c * c;
+    if (Math.abs(c) < 1e-16) break;
+  }
+  const K = Math.PI / (2 * a);
+  return [K, K * (1 - sum)];
+}
+
+// Field of one circular loop (radius b, unit current, in plane z=0) at (s, d).
+// Exact expressions (Smythe; Simpson et al. NASA 2001).
+function loopB(b, s, d) {
+  const a2 = b * b + s * s + d * d - 2 * b * s; // alpha^2
+  const b2 = b * b + s * s + d * d + 2 * b * s; // beta^2
+  const beta = Math.sqrt(b2);
+  const m = 1 - a2 / b2;
+  const [K, E] = ellipKE(m);
+  const C = MU0 / Math.PI;
+  const Bz = C / (2 * a2 * beta) * ((b * b - s * s - d * d) * E + a2 * K);
+  let Bs = 0;
+  if (s > 1e-9) Bs = C * d / (2 * a2 * beta * s) * ((b * b + s * s + d * d) * E - a2 * K);
+  return [Bs, Bz];
+}
+
+// Flux of a unit-current loop (radius b) through a coaxial disk of radius s at axial
+// distance d (= Neumann mutual inductance of two coaxial loops).
+function loopFlux(b, s, d) {
+  if (s <= 0) return 0;
+  const m = 4 * b * s / ((b + s) * (b + s) + d * d);
+  if (m < 1e-6) { // small-k series avoids cancellation
+    return MU0 * Math.PI * b * b * s * s / (2 * Math.pow(b * b + d * d, 1.5));
+  }
+  const k = Math.sqrt(m);
+  const [K, E] = ellipKE(m);
+  return MU0 * Math.sqrt(b * s) * ((2 / k - k) * K - (2 / k) * E);
+}
+
+// ---------- Apparatus ----------
+function makeApparatus(p) {
+  const A = {};
+  A.coil = { b: 0.035, z1: 0.0, z2: 0.15, N: 600, nLoops: 120 };
+  A.core = { b: 0.030, z1: 0.0, z2: p.coreTop || 0.40, gain: p.coreGain, taper: p.taper === undefined ? 0.75 : p.taper }; // iron core: bound surface current K_b = gain * n * I
+  A.ring = { a: 0.040, w: 0.006, h: 0.012 };
+  A.zTop = A.coil.z2 + A.ring.h / 2;  // ring resting on top of the coil, around the core
+  A.zBase = A.ring.h / 2;            // ring around the bottom of the coil, on the table
+  A.zRest = p.start === 'base' ? A.zBase : A.zTop;
+  // Build list of equivalent current loops per 1 A of coil current: {b, z, w}
+  const loops = [];
+  const c = A.coil, n = c.N / (c.z2 - c.z1);
+  for (let i = 0; i < c.nLoops; i++) {
+    const z = c.z1 + (i + 0.5) * (c.z2 - c.z1) / c.nLoops;
+    loops.push({ b: c.b, z, w: c.N / c.nLoops, src: 'coil' });
+  }
+  if (A.core.gain > 0) {
+    // Magnetization is uniform inside the coil and falls off linearly above it, because flux
+    // leaks out of the side of a long iron core (that leakage is the fringing field the ring rides on).
+    const nl = 260, L = A.core.z2 - A.core.z1;
+    for (let i = 0; i < nl; i++) {
+      const z = A.core.z1 + (i + 0.5) * L / nl;
+      let g = 1;
+      if (z > c.z2) g = 1 - A.core.taper * (z - c.z2) / (A.core.z2 - c.z2);
+      loops.push({ b: A.core.b, z, w: A.core.gain * g * n * L / nl, src: 'core' });
+    }
+  }
+  A.loops = loops;
+  A.n = n;
+  return A;
+}
+
+// External field per 1 A of coil current, at (s,z)
+function extB(A, s, z) {
+  let Bs = 0, Bz = 0;
+  for (const L of A.loops) {
+    const [bs, bz] = loopB(L.b, s, z - L.z);
+    Bs += L.w * bs; Bz += L.w * bz;
+  }
+  return [Bs, Bz];
+}
+// External flux through disk radius s at height z, per 1 A of coil current
+function extFlux(A, s, z) {
+  let f = 0;
+  for (const L of A.loops) f += L.w * loopFlux(L.b, s, z - L.z);
+  return f;
+}
+
+// Materials: rho (ohm m), density (kg/m^3)
+const MATERIALS = {
+  al:   { name: 'Aluminum (room temp)', rho: 2.65e-8, dens: 2700 },
+  cu:   { name: 'Copper (room temp)', rho: 1.68e-8, dens: 8960 },
+  cu77: { name: 'Copper in liquid N₂ (77 K)', rho: 0.21e-8, dens: 8960 },
+  sc:   { name: 'Superconducting (R = 0)', rho: 0, dens: 2700 },
+  cut:  { name: 'Cut aluminum ring (open circuit)', rho: Infinity, dens: 2700 },
+};
+
+function ringProps(A, matKey) {
+  const r = A.ring, mat = MATERIALS[matKey];
+  const area = r.w * r.h;
+  const len = 2 * Math.PI * r.a;
+  const R = mat.rho * len / area;
+  const gmd = 0.2235 * (r.w + r.h); // geometric mean radius of rectangular section
+  const L = MU0 * r.a * (Math.log(8 * r.a / gmd) - 1.75);
+  const m = mat.dens * len * area;
+  return { R, L, m, tau: L / R, cut: matKey === 'cut', mat };
+}
+
+// Precomputed tables along the axis at s = a (ring radius)
+function buildTables(A) {
+  const z0 = -0.02, z1 = 3.0, dz = 0.0005;
+  const N = Math.round((z1 - z0) / dz) + 1;
+  const M = new Float64Array(N), Mp = new Float64Array(N), Bs = new Float64Array(N), Bz = new Float64Array(N);
+  const a = A.ring.a, h = 1e-5;
+  for (let i = 0; i < N; i++) {
+    const z = z0 + i * dz;
+    M[i] = extFlux(A, a, z);
+    Mp[i] = (extFlux(A, a, z + h) - extFlux(A, a, z - h)) / (2 * h); // dM/dz from flux only
+    const [bs, bz] = extB(A, a, z);
+    Bs[i] = bs; Bz[i] = bz;
+  }
+  return { z0, dz, N, M, Mp, Bs, Bz };
+}
+function interp(T, arr, z) {
+  let x = (z - T.z0) / T.dz;
+  if (x < 0) x = 0; if (x > T.N - 2) x = T.N - 2;
+  const i = Math.floor(x), f = x - i;
+  return arr[i] * (1 - f) + arr[i + 1] * f;
+}
+
+// Coil current waveform
+function coilDrive(sc, t) {
+  const I0 = sc.I0, tau = sc.tauC;
+  switch (sc.mode) {
+    case 'on':   return [I0 * (1 - Math.exp(-t / tau)), I0 / tau * Math.exp(-t / tau)];
+    case 'off':  return [I0 * Math.exp(-t / tau), -I0 / tau * Math.exp(-t / tau)];
+    case 'drop': return [I0, 0];
+    case 'ac': { const w = 2 * Math.PI * sc.freq; return [I0 * Math.sin(w * t), I0 * w * Math.cos(w * t)]; }
+  }
+}
+
+// Integrate the coupled circuit + motion equations with RK4.
+//   L dI/dt + R I = EMF_ext = -d/dt[ M(z) I_c ] = -( M dI_c/dt + M'(z) v I_c )
+//   m dv/dt = F_z - m g + N ,  F_z = I I_c M'(z)   (N = contact force while resting on coil)
+function simulate(A, T, ringKey, sc) {
+  const rp = ringProps(A, ringKey);
+  const { R, L, m } = rp;
+  const dt = sc.dt || 1e-5, tEnd = sc.tEnd;
+  const zRest = A.zRest;
+  let z = sc.mode === 'drop' ? zRest + sc.dropH : zRest, v = 0, I = 0;
+  const sc0 = (rp.R === 0 && sc.mode === 'off');
+  if (sc0) I = 0; // superconducting ring cooled in field: starts with I = 0
+  let onGround = (z <= zRest + 1e-12);
+
+  function deriv(t, z, v, I, ground) {
+    const [Ic, dIc] = coilDrive(sc, t);
+    const M = interp(T, T.M, z), Mp = interp(T, T.Mp, z);
+    const emf = -(M * dIc + Mp * v * Ic);
+    let dI;
+    if (rp.cut) dI = 0;
+    else dI = (emf - R * I) / L;
+    const F = I * Ic * Mp;
+    let acc = F / m - G;
+    if (z <= zRest + 1e-12 && acc < 0 && v <= 0) acc = 0; // contact force from coil top
+    if (sc.hold) { acc = 0; v = 0; } // ring clamped (used for a verification run)
+    return [v, acc, dI];
+  }
+
+  const every = sc.every || 10;
+  const out = [];
+  let Ein = 0, Q = 0, Wm = 0, liftT = null, landT = null;
+  let t = 0, step = 0;
+  const nSteps = Math.round(tEnd / dt);
+  for (step = 0; step <= nSteps; step++) {
+    t = step * dt;
+    // record
+    const [Ic, dIc] = coilDrive(sc, t);
+    const M = interp(T, T.M, z), Mp = interp(T, T.Mp, z);
+    const bs = interp(T, T.Bs, z) * Ic, bz = interp(T, T.Bz, z) * Ic;
+    const emf = -(M * dIc + Mp * v * Ic);
+    if (step % every === 0) {
+      out.push({ t, z, v, I, Ic, dIc, M, Mp, Bs: bs, Bz: bz, phiExt: M * Ic, phiTot: M * Ic + L * I,
+        emf, Fz: I * Ic * Mp, FzLor: -2 * Math.PI * A.ring.a * I * bs, Fs: 2 * Math.PI * A.ring.a * I * bz,
+        Ein, Q, Wm, Umag: 0.5 * L * I * I, KE: 0.5 * m * v * v, PE: m * G * (z - zRest), ground: onGround });
+    }
+    if (step === nSteps) break;
+    if (sc.stopAfterLand && landT !== null && t > landT + 0.05) break;
+    // energy bookkeeping (trapezoid would be nicer; RK4 sub-steps below give the state)
+    const p0 = -M * dIc * I, q0 = R * I * I, w0 = I * Ic * Mp * v;
+    // RK4
+    const k1 = deriv(t, z, v, I, onGround);
+    const k2 = deriv(t + dt / 2, z + dt / 2 * k1[0], v + dt / 2 * k1[1], I + dt / 2 * k1[2], onGround);
+    const k3 = deriv(t + dt / 2, z + dt / 2 * k2[0], v + dt / 2 * k2[1], I + dt / 2 * k2[2], onGround);
+    const k4 = deriv(t + dt, z + dt * k3[0], v + dt * k3[1], I + dt * k3[2], onGround);
+    z += dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    v += dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    I += dt / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+    if (z <= zRest) { z = zRest; if (v < 0) { if (landT === null) landT = t; v = 0; } }
+    onGround = (z <= zRest + 1e-12);
+    if (!onGround && liftT === null) liftT = t;
+    // power integrals (trapezoid)
+    const [Ic2, dIc2] = coilDrive(sc, t + dt);
+    const M2 = interp(T, T.M, z);
+    Ein += 0.5 * dt * (p0 + (-M2 * dIc2 * I));
+    Q += 0.5 * dt * (q0 + R * I * I);
+    Wm += 0.5 * dt * (w0 + I * Ic2 * interp(T, T.Mp, z) * v);
+  }
+  return { out, rp, liftT, landT, dt: dt * every };
+}
+
+// Analytic solution for the ring current while the ring is held fixed (switch-on, resistive ring)
+//   L dI/dt + R I = -M I0/tauC e^{-t/tauC}  ->  I(t) = -(M I0/(L tauC)) (e^{-t/tauC} - e^{-t/tauR}) / (1/tauR - 1/tauC)
+function analyticI_on(M, I0, tauC, R, L, t) {
+  const tauR = L / R;
+  return -(M * I0 / (L * tauC)) * (Math.exp(-t / tauC) - Math.exp(-t / tauR)) / (1 / tauR - 1 / tauC);
+}
+
+// Analytic on-axis field of a finite solenoid (surface current K over z1..z2, radius b)
+// K may vary linearly along the solenoid: K(z') = K + K1 (z' - z1). Closed form of
+//   B = (mu0/2) * integral K(z') b^2 / ((z-z')^2 + b^2)^{3/2} dz'
+function solenoidAxisB(K, b, z1, z2, z, K1 = 0) {
+  const Ap = K + K1 * (z - z1);
+  const F = u => Ap * u / Math.hypot(u, b) + K1 * b * b / Math.hypot(u, b);
+  return MU0 / 2 * (F(z - z1) - F(z - z2));
+}
+
+// ---------- Verification suite: every check compares two independent calculations ----------
+function verify(A, T, res, sc) {
+  const rows = [], o = res.out, rp = res.rp, a = A.ring.a;
+  const rel = (x, y) => Math.abs(x - y) / Math.max(Math.abs(y), 1e-300);
+  // 1. On-axis B of loop-sum model vs textbook finite-solenoid formula
+  {
+    let worst = 0;
+    const K = A.n; // coil surface current per amp
+    for (const z of [-0.1, 0.075, 0.15, 0.25, 0.5]) {
+      let Bth = solenoidAxisB(K, A.coil.b, A.coil.z1, A.coil.z2, z);
+      if (A.core.gain > 0) {
+        const Kc = A.core.gain * K, zc = A.coil.z2;
+        Bth += solenoidAxisB(Kc, A.core.b, A.core.z1, zc, z);                                              // uniform part inside the coil
+        Bth += solenoidAxisB(Kc, A.core.b, zc, A.core.z2, z, -Kc * A.core.taper / (A.core.z2 - zc));       // linearly tapering part above it
+      }
+      worst = Math.max(worst, rel(extB(A, 0, z)[1], Bth));
+    }
+    rows.push({ name: 'B on axis: sum of exact loop fields vs. finite-solenoid formula B = (μ₀K/2)[cosθ₁ − cosθ₂]', err: worst });
+  }
+  // 2. Flux through ring: Neumann mutual inductance vs. direct integral of B_z over the disk
+  {
+    let worst = 0;
+    for (const z of [A.zRest, A.zRest + 0.05, A.zRest + 0.2]) {
+      const n = 400; let f = 0; // midpoint rule in s
+      for (let i = 0; i < n; i++) { const s = (i + 0.5) * a / n; f += extB(A, s, z)[1] * 2 * Math.PI * s * a / n; }
+      worst = Math.max(worst, rel(f, extFlux(A, a, z)));
+    }
+    rows.push({ name: 'Φ through ring: Neumann formula M(z) vs. ∫ B_z dA over the disk', err: worst });
+  }
+  // 3. div B = 0: dM/dz (from flux) = -2πa B_s (from field)  <=>  force by two methods
+  {
+    let num = 0, den = 0;
+    for (const p of o) { num = Math.max(num, Math.abs(p.Fz - p.FzLor)); den = Math.max(den, Math.abs(p.Fz)); }
+    rows.push({ name: 'Lift force: F = I·I_c·dM/dz (energy method) vs. F_z = −2πaIB_s (Lorentz force, slide 7)', err: den > 0 ? num / den : 0 });
+  }
+  // 4. Faraday: EMF used in the circuit vs. numerical -dΦ/dt of the stored flux
+  {
+    let num = 0, den = 0;
+    for (let i = 1; i < o.length - 1; i++) {
+      const trio = [o[i - 1], o[i], o[i + 1]]; // skip the instants of landing / lift-off, where v jumps
+      if (trio.some(q => q.z - A.zRest < 1e-5) && !trio.every(q => q.ground)) continue;
+      const dphi = -(o[i + 1].phiExt - o[i - 1].phiExt) / (o[i + 1].t - o[i - 1].t);
+      num = Math.max(num, Math.abs(dphi - o[i].emf)); den = Math.max(den, Math.abs(o[i].emf));
+    }
+    rows.push({ name: 'Faraday: ℰ = −dΦ/dt (finite difference of Φ(t)) vs. ℰ used in the circuit', err: den > 0 ? num / den : 0 });
+  }
+  // 5. Energy: energy in from changing coil current = magnetic energy + heat + work on ring
+  {
+    let num = 0, den = 0;
+    for (const p of o) { num = Math.max(num, Math.abs(p.Ein - (p.Umag + p.Q + p.Wm))); den = Math.max(den, Math.abs(p.Ein), p.Q, p.Umag); }
+    rows.push({ name: 'Energy: ∫(−M·dI_c/dt)I dt = ½LI² + ∫I²R dt + ∫F·v dt', err: den > 0 ? num / den : 0, skip: rp.cut });
+  }
+  // 6. Mechanics: work done by magnetic force = change in kinetic + gravitational energy (until first landing)
+  {
+    let num = 0, den = 0; const p0 = o[0];
+    for (const p of o) {
+      if (res.landT !== null && p.t >= res.landT) break;
+      const dE = (p.KE + p.PE) - (p0.KE + p0.PE);
+      num = Math.max(num, Math.abs(dE - (p.Wm - p0.Wm))); den = Math.max(den, Math.abs(dE), Math.abs(p.Wm), p.KE, Math.abs(p.PE));
+    }
+    rows.push({ name: 'Work–energy: ∫F·v dt = Δ(½mv² + mgz) while in flight', err: den > 0 ? num / den : 0, skip: den === 0 });
+  }
+  // 7. Circuit ODE vs. exact solution while ring is still at rest (switch-on, resistive ring)
+  if (sc.mode === 'on' && rp.R > 0 && isFinite(rp.R)) {
+    const M = interp(T, T.M, A.zRest);
+    const held = simulate(A, T, sc.ring, Object.assign({}, sc, { hold: true, tEnd: 5 * Math.max(sc.tauC, rp.tau), every: 5 }));
+    let num = 0, den = 0;
+    for (const p of held.out) {
+      const Ia = analyticI_on(M, sc.I0, sc.tauC, rp.R, rp.L, p.t);
+      num = Math.max(num, Math.abs(p.I - Ia)); den = Math.max(den, Math.abs(Ia));
+    }
+    rows.push({ name: 'Ring current (ring held fixed): RK4 solution vs. exact I(t) = −(MI₀/Lτ_c)(e^{−t/τ_c} − e^{−t/τ_R})/(1/τ_R − 1/τ_c)', err: den > 0 ? num / den : 0, skip: den === 0 });
+  }
+  // 8. Superconductor: total flux through ring is conserved
+  if (rp.R === 0) {
+    let num = 0, den = 0; const f0 = o[0].phiTot;
+    for (const p of o) { num = Math.max(num, Math.abs(p.phiTot - f0)); den = Math.max(den, Math.abs(p.phiExt)); }
+    rows.push({ name: 'Superconducting ring: total flux M·I_c + L·I stays constant', err: den > 0 ? num / den : 0 });
+  }
+  return rows;
+}
+
+if (typeof module !== 'undefined') module.exports = { MU0, G, ellipKE, loopB, loopFlux, makeApparatus, extB, extFlux, MATERIALS, ringProps, buildTables, interp, coilDrive, simulate, analyticI_on, solenoidAxisB, verify };
+// =================== END PHYSICS ENGINE ===================
+
+</script>
+<script>
+// ===================== APP / VISUALIZATION =====================
+const $ = id => document.getElementById(id);
+const CSS = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL = { ext: CSS('--ext'), ind: CSS('--ind'), coil: CSS('--coil'), force: CSS('--force'), s1: CSS('--s1'), s2: CSS('--s2'), s3: CSS('--s3'), s4: CSS('--s4'), text: CSS('--text'), text2: CSS('--text2'), line: CSS('--line'), bad: CSS('--bad') };
+
+function fmt(x, unit, digits = 3) {
+  if (!isFinite(x)) return '∞ ' + unit;
+  if (x === 0) return '0 ' + unit;
+  const ax = Math.abs(x);
+  const pre = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'μ'], [1e-9, 'n'], [1e-12, 'p']];
+  for (const [f, p] of pre) if (ax >= f * 0.9995) return parseFloat((x / f).toPrecision(digits)) + ' ' + p + unit;
+  return x.toExponential(2) + ' ' + unit;
+}
+
+// ---------- Global state ----------
+let A = makeApparatus({ coreGain: 10, start: 'top' });
+let T = null;
+let RUN = null;           // { out, rp, sc, qcum, maxes, verify }
+let playT = 0, playing = true, lastFrame = null, idx = 0;
+
+const VIEWS = {
+  ringgrid: { s: 0.08, z0: -0.10, z1: 0.70, nx: 49, nz: 481 },   // fine grid; the "follow the ring" view is a window into it
+  close: { s: 0.18, z0: -0.02, z1: 0.52, nx: 80, nz: 120 },
+  far:   { s: 0.40, z0: -0.02, z1: 1.18, nx: 80, nz: 120 },
+};
+const FOLLOW_H = 0.24; // height of the ring close-up window (m)
+function followView(zr) {
+  const G = VIEWS.ringgrid;
+  let z0 = Math.max(G.z0, zr - 0.45 * FOLLOW_H);
+  let j0 = Math.floor((z0 - G.z0) / G.dz), nz = Math.round(FOLLOW_H / G.dz) + 1;
+  if (j0 + nz > G.nz) j0 = G.nz - nz;
+  const V = { s: G.s, nx: G.nx, ds: G.ds, dz: G.dz, nz, z0: G.z0 + j0 * G.dz, extMax: G.extMax, follow: true };
+  V.z1 = V.z0 + (nz - 1) * G.dz;
+  V.ext = G.ext.subarray(j0 * G.nx, (j0 + nz) * G.nx);
+  V.ring = G.ring.subarray(0, nz * G.nx); V.tot = G.tot.subarray(0, nz * G.nx);
+  return V;
+}
+function buildViewGrid(V) {
+  V.ds = V.s / (V.nx - 1); V.dz = (V.z1 - V.z0) / (V.nz - 1);
+  V.ext = new Float64Array(V.nx * V.nz);
+  let mx = 0;
+  for (let j = 0; j < V.nz; j++) for (let i = 0; i < V.nx; i++) {
+    const s = i * V.ds, z = V.z0 + j * V.dz;
+    const f = extFlux(A, s, z);
+    V.ext[j * V.nx + i] = f;
+    mx = Math.max(mx, Math.abs(f));
+  }
+  V.extMax = mx;
+  V.ring = new Float64Array(V.nx * V.nz);
+  V.tot = new Float64Array(V.nx * V.nz);
+}
+
+// ---------- Controls ----------
+function readScenario() {
+  const mode = $('mode').value, ring = $('ring').value;
+  const sc = { mode, ring, I0: +$('I0').value, tauC: +$('tau').value / 1000, freq: +$('freq').value, dropH: +$('drop').value, dt: 1e-5, every: 10, stopAfterLand: true };
+  sc.tEnd = { on: 2.4, drop: 2.0, off: 0.06, ac: 1.2 }[mode];
+  if (mode === 'off') sc.stopAfterLand = false;
+  return sc;
+}
+function syncLabels() {
+  $('I0v').textContent = $('I0').value + ' A';
+  $('tauv').textContent = $('tau').value + ' ms';
+  $('freqv').textContent = $('freq').value + ' Hz';
+  $('dropv').textContent = (+$('drop').value * 100).toFixed(0) + ' cm';
+  const m = $('mode').value;
+  $('tauBox').style.display = (m === 'on' || m === 'off') ? '' : 'none';
+  $('freqBox').style.display = m === 'ac' ? '' : 'none';
+  $('dropBox').style.display = m === 'drop' ? '' : 'none';
+  $('eq1').innerHTML = {
+    on: 'I<sub>c</sub>(t) = I₀(1 − e<sup>−t/τ<sub>c</sub></sup>)',
+    off: 'I<sub>c</sub>(t) = I₀ e<sup>−t/τ<sub>c</sub></sup>',
+    drop: 'I<sub>c</sub> = I₀ (steady: nothing is switched)',
+    ac: 'I<sub>c</sub>(t) = I₀ sin(2πft)' }[m];
+}
+['I0', 'tau', 'freq', 'drop', 'mode', 'ring'].forEach(id => $(id).addEventListener('input', syncLabels));
+['mode', 'ring'].forEach(id => $(id).addEventListener('change', runSim));
+$('start').addEventListener('change', () => { A.zRest = $('start').value === 'base' ? A.zBase : A.zTop; runSim(); });
+function setup() {
+  T = buildTables(A);
+  for (const k in VIEWS) buildViewGrid(VIEWS[k]);
+}
+$('run').onclick = runSim;
+$('play').onclick = () => { playing = !playing; if (playing && idx >= RUN.out.length - 1) playT = 0; $('play').textContent = playing ? '❚❚ Pause' : '▶ Play'; };
+$('restart').onclick = () => { playT = 0; playing = true; $('play').textContent = '❚❚ Pause'; };
+$('scrub').oninput = () => { playT = (+$('scrub').value / 1000) * RUN.out.at(-1).t; playing = false; $('play').textContent = '▶ Play'; draw(); };
+['fieldMode', 'view', 'showVec'].forEach(id => $(id).addEventListener('input', () => draw()));
+$('win').addEventListener('input', () => drawPlots());
+
+// ---------- Run ----------
+function runSim() {
+  const sc = readScenario();
+  const res = simulate(A, T, sc.ring, sc);
+  const out = res.out;
+  // cumulative charge for the moving-dot animation
+  const qcum = new Float64Array(out.length);
+  for (let i = 1; i < out.length; i++) qcum[i] = qcum[i - 1] + 0.5 * (out[i].I + out[i - 1].I) * (out[i].t - out[i - 1].t);
+  const maxes = {};
+  for (const k of ['Ic', 'dIc', 'phiExt', 'phiTot', 'emf', 'I', 'Bs', 'Bz', 'Fz', 'z', 'v']) maxes[k] = Math.max(1e-30, ...out.map(o => Math.abs(o[k])));
+  maxes.dphi = Math.max(1e-30, ...out.map(o => Math.abs(o.emf)));
+  for (const key of ['phiExt', 'phiTot']) { let m = 1e-30; for (let i = 1; i < out.length; i++) m = Math.max(m, Math.abs((out[i][key] - out[i - 1][key]) / (out[i].t - out[i - 1].t))); maxes['d' + key] = m; }
+  maxes.fs = Math.max(1e-30, ...out.map(o => Math.abs(o.I * o.Bz)));
+  maxes.fz = Math.max(1e-30, ...out.map(o => Math.abs(o.I * o.Bs)));
+  maxes.Bring = Math.max(1e-30, ...out.map(o => Math.hypot(o.Bs, o.Bz)));
+  RUN = { out, rp: res.rp, sc, qcum, maxes, liftT: res.liftT, landT: res.landT };
+  RUN.delta = Math.abs(interp(T, T.M, A.zRest)) * sc.I0 / 12;
+  // time window for "switching" zoom
+  const tr = isFinite(res.rp.tau) ? res.rp.tau : 0.002;
+  RUN.tSwitch = Math.min(out.at(-1).t, { on: Math.max(6 * sc.tauC, 6 * tr, 0.01), off: Math.max(6 * sc.tauC, 6 * tr, 0.01), ac: 5 / sc.freq, drop: out.at(-1).t }[sc.mode]);
+  RUN.verify = verify(A, T, res, sc);
+  playT = 0; playing = true; $('play').textContent = '❚❚ Pause';
+  fillVerification(); fillParams(); buildPlots(); draw();
+}
+
+// ---------- Side view ----------
+const side = $('side'), sctx = side.getContext('2d');
+const topc = $('top'), tctx = topc.getContext('2d');
+function fitCanvas(c) {
+  const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
+  return { w: r.width, h: r.height, d };
+}
+let SV = null, TV = null;
+function resize() { SV = fitCanvas(side); TV = fitCanvas(topc); buildPlots(); draw(); }
+window.addEventListener('resize', () => { if (RUN) resize(); });
+
+function chooseView(z) {
+  const v = $('view').value;
+  if (v === 'follow' || v === 'auto') {
+    if (z < VIEWS.ringgrid.z1 - 0.6 * FOLLOW_H) return 'follow';
+    return 'far';
+  }
+  if (v === 'close' && z > VIEWS.close.z1 - 0.03) return 'far';
+  return v;
+}
+
+function arrow(ctx, x0, y0, x1, y1, color, w = 2, head = 7, dash = null) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1.5) return;
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w;
+  if (dash) ctx.setLineDash(dash);
+  const ux = (x1 - x0) / L, uy = (y1 - y0) / L, h = Math.min(head, L * 0.6);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux * h * 0.8, y1 - uy * h * 0.8); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - ux * h - uy * h * 0.5, y1 - uy * h + ux * h * 0.5); ctx.lineTo(x1 - ux * h + uy * h * 0.5, y1 - uy * h - ux * h * 0.5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function dotCross(ctx, x, y, r, sign, color) { // sign>0: ⊙ (out of page), <0: ⊗ (into page)
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = Math.max(1.2, r / 5);
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke();
+  if (sign > 0) { ctx.beginPath(); ctx.arc(x, y, r * 0.28, 0, 2 * Math.PI); ctx.fill(); }
+  else if (sign < 0) { const q = r * 0.62; ctx.beginPath(); ctx.moveTo(x - q, y - q); ctx.lineTo(x + q, y + q); ctx.moveTo(x + q, y - q); ctx.lineTo(x - q, y + q); ctx.stroke(); }
+  ctx.restore();
+}
+
+// thr = flux through the ring: contour levels between 0 and thr are field lines that thread the ring
+function drawContours(ctx, V, psi, delta, color, X, Y, thr = null, maxPerCell = 4) {
+  const nx = V.nx, nz = V.nz;
+  const hiP = new Path2D(), loP = new Path2D();
+  const arrows = [];
+  for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const v00 = psi[j * nx + i], v10 = psi[j * nx + i + 1], v01 = psi[(j + 1) * nx + i], v11 = psi[(j + 1) * nx + i + 1];
+    const lo = Math.min(v00, v10, v01, v11), hi = Math.max(v00, v10, v01, v11);
+    let k0 = Math.ceil(lo / delta), k1 = Math.floor(hi / delta);
+    if (k1 - k0 + 1 > maxPerCell) { k0 = Math.round((k0 + k1) / 2) - 1; k1 = k0 + maxPerCell - 1; }
+    for (let k = k0; k <= k1; k++) {
+      if (k === 0) continue; // psi = 0 is the axis itself
+      const L = k * delta, pts = [];
+      const threads = thr !== null && L * thr > 0 && Math.abs(L) <= Math.abs(thr);
+      const path = (thr === null || threads) ? hiP : loP;
+      const s0 = i * V.ds, s1 = s0 + V.ds, z0 = V.z0 + j * V.dz, z1 = z0 + V.dz;
+      const edge = (va, vb, sa, za, sb, zb) => { if ((va - L) * (vb - L) < 0) { const f = (L - va) / (vb - va); pts.push([sa + f * (sb - sa), za + f * (zb - za)]); } };
+      edge(v00, v10, s0, z0, s1, z0); edge(v10, v11, s1, z0, s1, z1); edge(v11, v01, s1, z1, s0, z1); edge(v01, v00, s0, z1, s0, z0);
+      for (let p = 0; p + 1 < pts.length; p += 2) {
+        for (const m of [1, -1]) { path.moveTo(X(m * pts[p][0]), Y(pts[p][1])); path.lineTo(X(m * pts[p + 1][0]), Y(pts[p + 1][1])); }
+        if (i % 7 === 3 && j % 9 === 4 && i > 0) arrows.push([i, j, (pts[p][0] + pts[p + 1][0]) / 2, (pts[p][1] + pts[p + 1][1]) / 2]);
+      }
+    }
+  }
+  ctx.save(); ctx.strokeStyle = color;
+  ctx.globalAlpha = 0.35; ctx.lineWidth = 1.1; ctx.stroke(loP);
+  ctx.globalAlpha = 1; ctx.lineWidth = thr === null ? 1.3 : 2.0; ctx.stroke(hiP);
+  ctx.restore();
+  // arrowheads showing B direction: B_s = -(1/2πs)∂ψ/∂z, B_z = (1/2πs)∂ψ/∂s
+  for (const [i, j, s, z] of arrows) {
+    const ip = Math.min(i + 1, nx - 1), jp = Math.min(j + 1, nz - 1);
+    const dpds = (psi[j * nx + ip] - psi[j * nx + i] + psi[jp * nx + ip] - psi[jp * nx + i]) / (2 * V.ds);
+    const dpdz = (psi[jp * nx + i] - psi[j * nx + i] + psi[jp * nx + ip] - psi[j * nx + ip]) / (2 * V.dz);
+    let bs = -dpdz, bz = dpds; const n = Math.hypot(bs, bz); if (n === 0) continue; bs /= n; bz /= n;
+    for (const m of [1, -1]) {
+      const x = X(m * s), y = Y(z), dx = m * bs * 6, dy = -bz * 6;
+      ctx.save(); ctx.fillStyle = color; ctx.beginPath();
+      ctx.moveTo(x + dx, y + dy); ctx.lineTo(x - dx - dy * 0.6, y - dy + dx * 0.6); ctx.lineTo(x - dx + dy * 0.6, y - dy - dx * 0.6); ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  }
+}
+
+function sample() {
+  const out = RUN.out;
+  // index for playT (uniform sample spacing)
+  const dts = out.length > 1 ? out[1].t - out[0].t : 1;
+  idx = Math.max(0, Math.min(out.length - 1, Math.round(playT / dts)));
+  return out[idx];
+}
+
+function draw() {
+  if (!RUN || !SV) return;
+  const p = sample();
+  drawSide(p); drawTop(p); updateChain(p); updateNow(p); drawPlotCursor(p);
+  $('scrub').value = Math.round(1000 * p.t / RUN.out.at(-1).t);
+}
+
+function drawSide(p) {
+  const { w, h, d } = SV, ctx = sctx;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
+  const vname = chooseView(p.z), V = vname === 'follow' ? followView(p.z) : VIEWS[vname];
+  $('viewBadge').textContent = { follow: 'close-up following the ring', close: 'whole magnet', far: 'whole flight' }[vname];
+  const sc = (h - 10) / (V.z1 - V.z0);
+  const X = s => w / 2 + s * sc, Y = z => h - 5 - (z - V.z0) * sc;
+  // grid psi of ring
+  const a = A.ring.a, nx = V.nx, nz = V.nz;
+  const mode = $('fieldMode').value;
+  const needRing = (mode === 'total' || mode === 'ring') && p.I !== 0;
+  if (needRing) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) V.ring[j * nx + i] = loopFlux(a, i * V.ds, V.z0 + j * V.dz - p.z);
+  ctx.fillStyle = '#3a414c'; ctx.fillRect(X(-A.core.b), Y(A.core.z2), 2 * A.core.b * sc, (A.core.z2 - A.core.z1) * sc); // iron core (drawn under the field lines)
+  const delta = RUN.delta; // same flux per line in every view, so "flux = number of lines through the ring"
+  let thr = null;
+  if (mode === 'ext' || mode === 'total') {
+    for (let k = 0; k < V.ext.length; k++) V.tot[k] = V.ext[k] * p.Ic + (needRing ? V.ring[k] * p.I : 0);
+    if (mode === 'ext') for (let k = 0; k < V.ext.length; k++) V.tot[k] = V.ext[k] * p.Ic;
+    thr = mode === 'ext' ? p.phiExt : p.phiTot;
+    drawContours(ctx, V, V.tot, delta, COL.ext, X, Y, thr);
+  } else if (mode === 'ring' && needRing) {
+    for (let k = 0; k < V.ext.length; k++) V.tot[k] = V.ring[k] * p.I;
+    drawContours(ctx, V, V.tot, delta / 2, COL.ind, X, Y);
+  }
+  // core and coil
+  ctx.fillStyle = COL.text2; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+  if (vname !== 'far') { ctx.save(); ctx.translate(X(0), Y(Math.min(0.075, V.z1 - 0.04))); ctx.rotate(-Math.PI / 2); ctx.fillText('iron core', 0, 4); ctx.restore(); }
+  const cw = 0.004, frac = Math.min(1, Math.abs(p.Ic) / RUN.sc.I0);
+  for (const m of [1, -1]) {
+    ctx.fillStyle = `rgba(210,142,5,${0.25 + 0.6 * frac})`; ctx.strokeStyle = COL.coil;
+    const x0 = X(m * A.coil.b - cw / 2);
+    ctx.fillRect(Math.min(x0, X(m * A.coil.b + cw / 2)), Y(A.coil.z2), cw * sc, (A.coil.z2 - A.coil.z1) * sc);
+    const nsym = vname === 'far' ? 4 : vname === 'close' ? 7 : 12;
+    for (let k = 0; k < nsym; k++) {
+      const z = A.coil.z1 + (k + 0.5) * (A.coil.z2 - A.coil.z1) / nsym;
+      // positive coil current = CCW from above: ⊗ on the right (x>0), ⊙ on the left
+      if (p.Ic !== 0) dotCross(ctx, X(m * A.coil.b), Y(z), Math.max(3, cw * sc * 0.42), -m * Math.sign(p.Ic), '#111');
+    }
+  }
+  ctx.fillStyle = COL.coil; ctx.textAlign = 'left';
+  ctx.fillText('coil: I_c = ' + fmt(p.Ic, 'A'), X(A.coil.b) + 12, Y(0) + 0 > h - 20 ? h - 20 : Y(0) + 14);
+  // base line
+  ctx.strokeStyle = COL.line; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.stroke();
+  // ring
+  const rw = Math.max(7, A.ring.w * sc), rh = Math.max(9, A.ring.h * sc);
+  const offTop = Y(p.z) < 18;
+  const zr = offTop ? V.z1 - 0.03 : p.z;
+  const Irel = Math.abs(p.I) / RUN.maxes.I;
+  for (const m of [1, -1]) {
+    ctx.fillStyle = RUN.rp.cut ? '#9aa1ab' : '#b8bec7'; ctx.globalAlpha = offTop ? 0.35 : 1;
+    ctx.fillRect(X(m * a) - rw / 2, Y(zr) - rh / 2, rw, rh); ctx.globalAlpha = 1;
+    if (!offTop && Irel > 0.01) dotCross(ctx, X(m * a), Y(zr), Math.max(3, Math.min(rw, rh) * 0.38), -m * Math.sign(p.I), '#111');
+  }
+  if (!offTop && thr !== null) { // the surface the flux goes through
+    const n = Math.floor(Math.abs(thr) / delta + 1e-9);
+    ctx.save(); ctx.fillStyle = COL.ext; ctx.globalAlpha = 0.18; ctx.fillRect(X(-a), Y(p.z) - 2, 2 * a * sc, 4); ctx.restore();
+    const key = mode === 'ext' ? 'phiExt' : 'phiTot', o = RUN.out, i0 = Math.max(0, idx - 1), i1 = Math.min(o.length - 1, idx + 1);
+    const rate = (o[i1][key] - o[i0][key]) / Math.max(1e-12, o[i1].t - o[i0].t), rmax = RUN.maxes['d' + key] || 1;
+    const trend = Math.abs(rate) > 0.03 * rmax ? (rate * thr > 0 ? '▲ increasing' : '▼ decreasing') : 'steady';
+    const bx = w < 500 ? 4 : w - 218, by = w < 500 ? 102 : 8;
+    ctx.fillStyle = '#0d0f12e6'; ctx.strokeStyle = COL.ext; ctx.lineWidth = 1; ctx.fillRect(bx, by, 210, 58); ctx.strokeRect(bx, by, 210, 58);
+    ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = COL.text;
+    ctx.fillText(`${n} field line${n === 1 ? '' : 's'} through the ring`, bx + 8, by + 18);
+    ctx.fillStyle = trend[0] === '▲' ? COL.ext : trend[0] === '▼' ? COL.s1 : COL.text2; ctx.fillText(`flux ${trend}`, bx + 8, by + 34);
+    ctx.font = '11px system-ui'; ctx.fillStyle = COL.text2;
+    ctx.fillText(mode === 'ext' ? `Φ = ${fmt(p.phiExt, 'Wb')} (magnet)` : `Φ total ${fmt(p.phiTot, 'Wb')}, magnet ${fmt(p.phiExt, 'Wb')}`, bx + 8, by + 50);
+  }
+  if (offTop) {
+    ctx.fillStyle = COL.text; ctx.textAlign = 'center';
+    ctx.fillText('↑ ring above the view: height ' + fmt(p.z - A.zRest, 'm'), X(0), 14);
+  }
+  // vectors at the ring
+  if ($('showVec').checked && !offTop) {
+    const Lmax = vname === 'far' ? 45 : 70;
+    const Bmag = Math.hypot(p.Bs, p.Bz);
+    for (const m of [1, -1]) {
+      const x = X(m * a), y = Y(p.z);
+      if (Bmag > 1e-6 * RUN.maxes.Bring) {
+        const L = Lmax * Math.sqrt(Bmag / RUN.maxes.Bring), ux = m * p.Bs / Bmag, uz = p.Bz / Bmag;
+        arrow(ctx, x, y, x + ux * L, y - uz * L, COL.ext, 2.2, 8);
+        arrow(ctx, x, y, x + ux * L, y, COL.ext, 1.2, 6, [4, 3]);
+        arrow(ctx, x, y, x, y - uz * L, COL.ext, 1.2, 6, [4, 3]);
+      }
+      // force per unit length components: f_s = I B_z (radial), f_z = -I B_s
+      const fs = p.I * p.Bz, fz = -p.I * p.Bs, fm = Math.max(RUN.maxes.fs, RUN.maxes.fz);
+      if (Math.abs(fs) > 1e-4 * fm) arrow(ctx, x, y, x + m * Math.sign(fs) * Lmax * 0.9 * Math.sqrt(Math.abs(fs) / fm), y, COL.force, 3, 9);
+      if (Math.abs(fz) > 1e-4 * fm) arrow(ctx, x, y, x, y - Math.sign(fz) * Lmax * 0.9 * Math.sqrt(Math.abs(fz) / fm), COL.force, 3, 9);
+    }
+    // net force and weight at center
+    const mg = RUN.rp.m * G, fref = Math.max(RUN.maxes.Fz, mg);
+    const x = X(0), y = Y(p.z);
+    const Lf = 1.4 * Lmax * Math.sqrt(Math.abs(p.Fz) / fref), Lg = 1.4 * Lmax * Math.sqrt(mg / fref);
+    arrow(ctx, x + 7, y, x + 7, y + Lg, '#9ca3af', 3, 9);
+    if (Math.abs(p.Fz) > 1e-4 * fref) arrow(ctx, x - 7, y, x - 7, y - Math.sign(p.Fz) * Lf, p.Fz > 0 ? COL.ind : COL.bad, 4, 11);
+    ctx.font = '11px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = '#9ca3af';
+    ctx.fillText('mg', x + 12, y + Lg);
+    ctx.textAlign = 'right'; ctx.fillStyle = p.Fz >= 0 ? COL.ind : COL.bad;
+    ctx.fillText('F_z = ' + fmt(p.Fz, 'N'), x - 12, y - Math.sign(p.Fz || 1) * Math.max(14, Lf));
+  }
+  // legend
+  ctx.font = '11px system-ui'; ctx.textAlign = 'left';
+  const lg = [[COL.ext, mode === 'ring' ? 'ring\'s induced B (green lines)' : 'B field lines (density ∝ |B|)'], [COL.ext, 'B at ring + its B_s, B_z parts (dashed)'], [COL.force, 'force on ring per length: I·B_z (radial), −I·B_s (vertical)'], [COL.ind, 'net magnetic force F_z (red if downward)'], ['#9ca3af', 'weight mg']];
+  if (mode === 'ring') lg[0][0] = COL.ind;
+  ctx.fillStyle = '#0d0f12d0'; ctx.fillRect(4, 3, 262, 18 + lg.length * 15);
+  lg.forEach(([c, t], k) => { ctx.fillStyle = c; ctx.fillRect(8, 10 + k * 15, 14, 3); ctx.fillStyle = COL.text2; ctx.fillText(t, 27, 14 + k * 15); });
+  ctx.fillStyle = COL.text2; ctx.fillText('⊙ current out of page   ⊗ into page', 8, 14 + lg.length * 15);
+  // scale bar
+  const sb = vname === 'far' ? 0.2 : vname === 'close' ? 0.05 : 0.02;
+  ctx.strokeStyle = COL.text2; ctx.beginPath(); ctx.moveTo(w - 15 - sb * sc, h - 15); ctx.lineTo(w - 15, h - 15); ctx.stroke();
+  ctx.textAlign = 'right'; ctx.fillText((sb * 100) + ' cm', w - 15, h - 20);
+}
+
+function drawTop(p) {
+  const { w, h, d } = TV, ctx = tctx;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2, R = w * 0.30, Rc = R * A.coil.b / A.ring.a;
+  // coil below (dashed)
+  ctx.strokeStyle = COL.coil; ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Rc, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  // ring
+  const cut = RUN.rp.cut, gap = 0.12;
+  ctx.strokeStyle = '#b8bec7'; ctx.lineWidth = 9; ctx.beginPath();
+  if (cut) ctx.arc(cx, cy, R, gap, 2 * Math.PI - gap); else ctx.arc(cx, cy, R, 0, 2 * Math.PI);
+  ctx.stroke();
+  // B symbols at center: magnet (Bz at ring ~ sign of flux) and ring's own field
+  const phiSign = Math.sign(p.phiExt);
+  if (Math.abs(p.Ic) > 1e-3 * RUN.maxes.Ic) dotCross(ctx, cx - 16, cy, 6 + 10 * Math.min(1, Math.abs(p.phiExt) / RUN.maxes.phiExt), phiSign, COL.ext);
+  const Irel = Math.abs(p.I) / RUN.maxes.I;
+  if (Irel > 0.01) dotCross(ctx, cx + 16, cy, 6 + 10 * Irel, Math.sign(p.I), COL.ind);
+  // current dots (positive = counter-clockwise from above). Canvas y is down so CCW means decreasing screen angle.
+  if (!cut && RUN.maxes.I > 1e-9) {
+    const q = RUN.qcum[idx] / (RUN.maxes.I * 0.002); // ~ one sixth turn per 2 ms of peak current
+    ctx.fillStyle = '#fff';
+    for (let k = 0; k < 16; k++) {
+      const th = k * 2 * Math.PI / 16 + q * 0.35;
+      ctx.beginPath(); ctx.arc(cx + R * Math.cos(th), cy - R * Math.sin(th), 2.6, 0, 2 * Math.PI); ctx.fill();
+    }
+    if (Irel > 0.02) { // direction arrow on ring
+      const s = Math.sign(p.I), th0 = Math.PI / 2;
+      const th1 = th0 + s * 0.5;
+      arrow(ctx, cx + (R + 14) * Math.cos(th0), cy - (R + 14) * Math.sin(th0), cx + (R + 14) * Math.cos(th1), cy - (R + 14) * Math.sin(th1), '#fff', 2, 8);
+    }
+  }
+  // induced E arrows (from the magnet's changing flux), radius slightly outside ring
+  const Eph = p.emf / (2 * Math.PI * A.ring.a), Emax = RUN.maxes.emf / (2 * Math.PI * A.ring.a);
+  if (Math.abs(Eph) > 1e-3 * Emax) {
+    const Lr = 0.45 * Math.sqrt(Math.abs(Eph) / Emax), Re = R + 30;
+    for (let k = 0; k < 12; k++) {
+      const th = k * 2 * Math.PI / 12 + 0.26, s = Math.sign(Eph);
+      const t0 = th - s * Lr / 2, t1 = th + s * Lr / 2;
+      arrow(ctx, cx + Re * Math.cos(t0), cy - Re * Math.sin(t0), cx + Re * Math.cos(t1), cy - Re * Math.sin(t1), COL.s4, 2, 7);
+    }
+  }
+  // charges at the gap of a cut ring: E_phi>0 pushes + charge toward phi = 2π−gap (just clockwise of the gap... i.e. below it in this view)
+  if (cut) {
+    const ratio = Math.abs(p.emf) / RUN.maxes.emf, n = ratio > 0.005 ? Math.ceil(6 * Math.sqrt(Math.min(1, ratio))) : 0;
+    const sP = Math.sign(p.emf);
+    const endPlus = sP >= 0 ? -gap : gap, endMinus = -endPlus;
+    ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let k = 0; k < n; k++) {
+      const rr = R + ((k % 3) - 1) * 9, row = Math.floor(k / 3);
+      for (const [end, ch, c] of [[endPlus, '+', '#ff6b6b'], [endMinus, '−', '#6bb6ff']]) {
+        const th = end + Math.sign(end) * (0.1 + row * 0.13);
+        ctx.fillStyle = c; ctx.fillText(ch, cx + rr * Math.cos(th), cy - rr * Math.sin(th));
+      }
+    }
+    if (n) { ctx.font = '11px system-ui'; ctx.fillStyle = COL.text2; ctx.textAlign = 'left'; ctx.fillText('gap: V = ℰ', cx + R + 14, cy + 4); }
+    ctx.textBaseline = 'alphabetic';
+  }
+  ctx.fillStyle = COL.text2; ctx.font = '11px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText('viewed from above', 6, 14);
+  let txt;
+  if (cut) txt = `Cut ring: no current can flow. Charge builds up at the gap until its field cancels the induced E inside the metal, so the gap voltage equals the EMF: <b>${fmt(p.emf, 'V')}</b>.`;
+  else if (Irel < 0.01) txt = 'No significant ring current right now.';
+  else txt = `Ring current is <b>${p.I < 0 ? 'clockwise' : 'counter-clockwise'}</b> seen from above (${fmt(p.I, 'A')}), so its own field points <b style="color:var(--ind)">${p.I < 0 ? 'down' : 'up'}</b> through the ring. The magnet's flux is <b>${p.emf > 0 ? 'decreasing' : p.emf < 0 ? 'increasing' : 'steady'}</b>.` + (RUN.rp.R > 0 ? ' A closed ring needs no charge build-up: the induced E is the same all the way round, so it drives current uniformly (ρ = 0 everywhere).' : '');
+  $('topText').innerHTML = txt;
+}
+
+function act(x, mx) { return Math.abs(x) > 0.03 * mx; }
+function updateChain(p) {
+  const M = RUN.maxes, mg = RUN.rp.m * G;
+  const rows = [
+    [act(p.dIc, M.dIc), `I<sub>c</sub> = ${fmt(p.Ic, 'A')}<br>dI<sub>c</sub>/dt = ${fmt(p.dIc, 'A/s')}`],
+    [act(p.emf, M.dphi), `Φ<sub>ext</sub> = ${fmt(p.phiExt, 'Wb')}<br>M = ${fmt(p.M, 'H')}`],
+    [act(p.emf, M.emf), `ℰ = ${fmt(p.emf, 'V')}<br><span class="legendmini">motional: ${fmt(-p.Mp * p.v * p.Ic, 'V')}</span>`],
+    [act(p.emf, M.emf), `E<sub>φ</sub> = ${fmt(p.emf / (2 * Math.PI * A.ring.a), 'V/m')}`],
+    [act(p.I, M.I), RUN.rp.cut ? 'I = 0 (open circuit)' : `I = ${fmt(p.I, 'A')}<br>B<sub>ind</sub> = ${fmt(MU0 * p.I / (2 * A.ring.a), 'T')}`],
+  ];
+  rows.forEach(([on, html], k) => { $('st' + (k + 1)).classList.toggle('active', on); $('lv' + (k + 1)).innerHTML = html; });
+  const fl = $('fringeLive');
+  if (RUN.rp.cut || !act(p.I, M.I)) fl.innerHTML = `<b>Right now:</b> ${RUN.rp.cut ? 'no current can flow in the cut ring' : 'no significant ring current'}, so there is no magnetic force on the ring. Fringing field at the ring: B<sub>s</sub> = ${fmt(p.Bs, 'T')} (${p.Bs >= 0 ? 'outward' : 'inward'}).`;
+  else fl.innerHTML = `<b>Right now:</b> the field at the ring tilts <b>${p.Bs >= 0 ? 'outward' : 'inward'}</b> (B<sub>s</sub> = ${fmt(p.Bs, 'T')}, B<sub>z</sub> = ${fmt(p.Bz, 'T')}). The ring current is <b>${p.I < 0 ? 'clockwise' : 'counter-clockwise'}</b> from above, so I dℓ × B<sub>s</sub> points <b>${p.Fz >= 0 ? 'up' : 'down'}</b> on every piece of the ring. Net force: <b>${fmt(Math.abs(p.Fz), 'N')} ${p.Fz >= 0 ? 'up' : 'down'}</b>, compared with the ring's weight of ${fmt(RUN.rp.m * G, 'N')}.`;
+}
+
+function updateNow(p) {
+  const rp = RUN.rp, mg = rp.m * G, M = RUN.maxes;
+  const parts = [];
+  const t = `<span class="badge">t = ${fmt(p.t, 's')}</span> `;
+  if (rp.cut) {
+    parts.push(act(p.emf, M.emf) ? `The magnet's flux through the ring is ${p.emf < 0 ? 'increasing' : 'decreasing'}, so there is an EMF of ${fmt(p.emf, 'V')} around the ring. But the ring is cut: charge piles up on the faces of the gap and stops any current. With I = 0 there is no force, so the ring just sits there (or falls freely).` : 'The ring is cut, so whatever the flux does, no current flows and there is no magnetic force.');
+  } else {
+    const changing = act(p.emf, M.emf), hasI = act(p.I, M.I);
+    if (!changing && !hasI) parts.push(p.Ic !== 0 && RUN.sc.mode !== 'ac' ? 'The magnet is on but nothing is changing, so there is no EMF, no ring current and no magnetic force. A steady field cannot lift a resistive ring.' : 'Nothing is changing: no EMF, no ring current, no force.');
+    else {
+      if (changing) {
+        const why = Math.abs(p.Mp * p.v * p.Ic) > 0.5 * Math.abs(p.M * p.dIc) ? (p.v < 0 ? 'because the ring is falling into the stronger field' : 'because the ring is moving away from the magnet') : (p.dIc * p.Ic > 0 ? 'because the coil current is growing' : 'because the coil current is shrinking');
+        parts.push(`The magnet's flux through the ring is <b>${p.emf < 0 ? 'increasing' : 'decreasing'}</b> ${why}, inducing ℰ = ${fmt(p.emf, 'V')}.`);
+      } else if (rp.R === 0) parts.push('The flux is no longer changing, but the superconducting ring keeps its current (R = 0), so the flux through it stays trapped.');
+      else parts.push('The flux has stopped changing; the ring current is dying away on the time scale L/R = ' + fmt(rp.tau, 's') + '.');
+      if (hasI) {
+        parts.push(`The ring current flows <b>${p.I < 0 ? 'clockwise' : 'counter-clockwise'}</b> from above, so the ring acts like a magnet pointing <b>${p.I < 0 ? 'down' : 'up'}</b>, ${(p.I < 0) === (p.Ic > 0) ? 'opposite to' : 'in the same direction as'} the electromagnet. Lenz: it opposes the <i>change</i> in flux.`);
+        parts.push(`The fringing field at the ring tilts ${p.Bs > 0 ? 'outward' : 'inward'}, and that radial part of B acting on this current gives a force of <b>${fmt(Math.abs(p.Fz), 'N')} ${p.Fz > 0 ? 'up' : 'down'}</b> (the ring weighs ${fmt(mg, 'N')}).`);
+        if (p.ground) parts.push(p.Fz > mg ? 'That beats gravity, so the ring lifts off.' : (p.Fz < 0 ? 'The ring is pulled down onto the magnet: the coil pushes back with N = ' + fmt(mg - p.Fz, 'N') + '.' : 'Not enough to beat gravity yet.'));
+        else parts.push(p.v > 0 ? 'The ring is flying upward.' : 'The ring is falling, and the magnetic force is braking it.');
+      }
+    }
+  }
+  if (!p.ground && !act(p.Fz, M.Fz)) parts.push(p.v > 0 ? 'Out of the fringing field the force is negligible: the ring coasts up under gravity alone.' : 'The ring is in free fall.');
+  $('now').innerHTML = t + parts.join(' ');
+  const rate = playRate(p);
+  $('clock').textContent = `t = ${fmt(p.t, 's')}   ·   playback ${rate >= 1 ? 'real time' : '1/' + Math.round(1 / rate) + '× slow-motion'}`;
+}
+
+// ---------- Plots (small multiples, one quantity per chart) ----------
+const PLOTS = [
+  { key: 'Ic', title: 'Coil current I<sub>c</sub>', unit: 'A', series: [['Ic', COL.s1]] },
+  { key: 'phi', title: 'Flux through ring: magnet only vs. total (incl. ring\'s own)', unit: 'Wb', series: [['phiExt', COL.ext, 'magnet Φ_ext'], ['phiTot', COL.s1, 'total Φ']] },
+  { key: 'emf', title: 'EMF ℰ = −dΦ<sub>ext</sub>/dt', unit: 'V', series: [['emf', COL.s4]] },
+  { key: 'I', title: 'Ring current I (+ = counter-clockwise from above)', unit: 'A', series: [['I', COL.s1]] },
+  { key: 'Bs', title: 'Radial (fringing) field at ring B<sub>s</sub>', unit: 'T', series: [['Bs', COL.ext]] },
+  { key: 'Fz', title: 'Vertical force F<sub>z</sub> (dashed: weight mg)', unit: 'N', series: [['Fz', COL.force]], ref: () => RUN.rp.m * G },
+  { key: 'z', title: 'Height above resting position', unit: 'm', series: [['h', COL.s1]] },
+  { key: 'E', title: 'Where the energy went (cumulative)', unit: 'J', series: [['Q', COL.s2, 'heat ∫I²R dt'], ['Wm', COL.ind, 'work on ring ∫F·v dt'], ['Umag', COL.s4, 'magnetic ½LI²']] },
+];
+let plotEls = [];
+function buildPlots() {
+  if (!RUN) return;
+  const host = $('plots'); host.innerHTML = ''; plotEls = [];
+  for (const P of PLOTS) {
+    const div = document.createElement('div'); div.className = 'plot';
+    const leg = P.series.length > 1 ? P.series.map(s => `<span><span class="sw" style="background:${s[1]}"></span>${s[2]}</span>`).join(' ') : '';
+    div.innerHTML = `<div class="pt"><span>${P.title} <span class="legendmini">[${P.unit}]</span></span><b class="pv"></b></div>${leg ? `<div class="legendmini">${leg}</div>` : ''}<canvas></canvas><div class="tip"></div>`;
+    host.appendChild(div);
+    const c = div.querySelector('canvas');
+    plotEls.push({ P, div, c, tip: div.querySelector('.tip'), pv: div.querySelector('.pv') });
+  }
+  drawPlots();
+}
+function plotRange() {
+  const tmax = $('win').value === 'full' ? RUN.out.at(-1).t : RUN.tSwitch;
+  return [0, tmax];
+}
+function getVal(o, k) { return k === 'h' ? o.z - A.zRest : o[k]; }
+function drawPlots() {
+  if (!RUN) return;
+  const [t0, t1] = plotRange(), out = RUN.out;
+  for (const el of plotEls) {
+    const v = fitCanvas(el.c), ctx = el.c.getContext('2d');
+    el.v = v;
+    ctx.setTransform(v.d, 0, 0, v.d, 0, 0); ctx.clearRect(0, 0, v.w, v.h);
+    const padL = 46, padR = 6, padT = 6, padB = 18;
+    let lo = 0, hi = 0;
+    const pts = out.filter(o => o.t >= t0 && o.t <= t1);
+    const step = Math.max(1, Math.floor(pts.length / 800));
+    for (const o of pts) for (const [k] of el.P.series) { const y = getVal(o, k); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    if (el.P.ref) { hi = Math.max(hi, el.P.ref()); }
+    if (hi === lo) { hi = lo + 1; }
+    const padv = 0.08 * (hi - lo); lo -= (lo < 0 ? padv : 0); hi += padv;
+    const X = t => padL + (t - t0) / (t1 - t0) * (v.w - padL - padR), Y = y => padT + (hi - y) / (hi - lo) * (v.h - padT - padB);
+    el.X = X; el.Y = Y; el.t0 = t0; el.t1 = t1; el.padL = padL; el.padR = padR;
+    // axes
+    ctx.strokeStyle = COL.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(v.w - padR, Y(0)); ctx.stroke();
+    ctx.fillStyle = COL.text2; ctx.font = '10px system-ui'; ctx.textAlign = 'right';
+    ctx.fillText(fmt(hi, '', 2), padL - 4, padT + 8); ctx.fillText(fmt(lo, '', 2), padL - 4, v.h - padB);
+    ctx.textAlign = 'left'; ctx.fillText(fmt(t0, 's', 2), padL, v.h - 4); ctx.textAlign = 'right'; ctx.fillText(fmt(t1, 's', 2), v.w - padR, v.h - 4);
+    if (el.P.ref) { ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#9ca3af'; ctx.beginPath(); ctx.moveTo(padL, Y(el.P.ref())); ctx.lineTo(v.w - padR, Y(el.P.ref())); ctx.stroke(); ctx.restore(); }
+    for (const [k, c] of el.P.series) {
+      ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath();
+      pts.forEach((o, i) => { if (i % step && i !== pts.length - 1) return; const x = X(o.t), y = Y(getVal(o, k)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke();
+    }
+    el.base = ctx.getImageData(0, 0, el.c.width, el.c.height);
+    // interaction
+    el.c.onmousemove = e => {
+      const r = el.c.getBoundingClientRect(), mx = e.clientX - r.left;
+      const t = el.t0 + (mx - el.padL) / (r.width - el.padL - el.padR) * (el.t1 - el.t0);
+      const o = RUN.out[Math.max(0, Math.min(RUN.out.length - 1, Math.round(t / (RUN.out[1].t - RUN.out[0].t))))];
+      el.tip.style.display = 'block'; el.tip.style.left = Math.min(mx + 10, r.width - 150) + 'px'; el.tip.style.top = '30px';
+      el.tip.innerHTML = `t = ${fmt(o.t, 's')}<br>` + el.P.series.map(([k, c, n]) => `${n || ''} ${fmt(getVal(o, k), el.P.unit)}`).join('<br>');
+    };
+    el.c.onmouseleave = () => { el.tip.style.display = 'none'; };
+    el.c.onclick = e => {
+      const r = el.c.getBoundingClientRect(), mx = e.clientX - r.left;
+      playT = Math.max(0, el.t0 + (mx - el.padL) / (r.width - el.padL - el.padR) * (el.t1 - el.t0));
+      playing = false; $('play').textContent = '▶ Play'; draw();
+    };
+  }
+}
+function drawPlotCursor(p) {
+  for (const el of plotEls) {
+    if (!el.base) continue;
+    const ctx = el.c.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.putImageData(el.base, 0, 0);
+    ctx.setTransform(el.v.d, 0, 0, el.v.d, 0, 0);
+    if (p.t >= el.t0 && p.t <= el.t1) {
+      const x = el.X(p.t);
+      ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x, el.v.h - 18); ctx.stroke();
+      for (const [k, c] of el.P.series) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, el.Y(getVal(p, k)), 4, 0, 2 * Math.PI); ctx.fill(); }
+    }
+    el.pv.textContent = el.P.series.length === 1 ? fmt(getVal(p, el.P.series[0][0]), el.P.unit) : '';
+  }
+}
+
+// ---------- Tables ----------
+function fillVerification() {
+  const tb = $('ver').querySelector('tbody'); tb.innerHTML = '';
+  for (const r of RUN.verify) {
+    const tr = document.createElement('tr');
+    const pass = r.err < 1e-2;
+    tr.innerHTML = `<td>${r.name}</td><td class="num">${r.skip ? 'n/a for this case' : (r.err * 100).toPrecision(2) + ' %'}</td><td class="${r.skip ? '' : pass ? 'ok' : 'no'}">${r.skip ? '' : pass ? '✓ agree' : '✗'}</td>`;
+    tb.appendChild(tr);
+  }
+}
+function fillParams() {
+  const rp = RUN.rp, tb = $('params').querySelector('tbody');
+  const Mrest = interp(T, T.M, A.zRest), Mp = interp(T, T.Mp, A.zRest);
+  const rows = [
+    ['Ring material', rp.mat.name],
+    ['Ring radius a, cross-section', '4.0 cm, 6 mm × 12 mm'],
+    ['Ring mass m', fmt(rp.m, 'kg') + ` (weight ${fmt(rp.m * G, 'N')})`],
+    ['Ring resistance R = ρ·2πa/A', rp.cut ? '∞ (cut)' : fmt(rp.R, 'Ω')],
+    ['Ring self-inductance L', fmt(rp.L, 'H')],
+    ['Current decay time τ = L/R', rp.cut ? '0' : isFinite(rp.tau) ? fmt(rp.tau, 's') : '∞ (persists)'],
+    ['B at coil center (I_c = I₀)', fmt(extB(A, 0, 0.075)[1] * RUN.sc.I0, 'T')],
+    ['M(z) at rest (flux per amp)', fmt(Mrest, 'Wb/A')],
+    ['dM/dz at rest = −2πa·B_s/I_c', fmt(Mp, 'Wb/(A·m)')],
+    ['Lift-off', RUN.sc.mode === 'drop' ? 'n/a (dropped)' : RUN.liftT === null ? 'never' : 't = ' + fmt(RUN.liftT, 's')],
+    ['Maximum height above rest', fmt(Math.max(...RUN.out.map(o => o.z)) - A.zRest, 'm')],
+  ];
+  if (RUN.sc.mode === 'ac') {
+    const w = 2 * Math.PI * RUN.sc.freq;
+    rows.push(['Ring phase lag arctan(ωL/R)', rp.cut ? 'n/a' : (Math.atan(w * rp.L / rp.R) * 180 / Math.PI).toFixed(1) + '° beyond the 90° from dΦ/dt']);
+  }
+  tb.innerHTML = rows.map(r => `<tr><th>${r[0]}</th><td class="num">${r[1]}</td></tr>`).join('');
+}
+
+// ---------- Animation loop ----------
+function playRate(p) {
+  const s = $('speed').value;
+  if (s !== 'auto') return +s;
+  const M = RUN.maxes;
+  const busy = act(p.I, M.I) || act(p.emf, M.emf) || act(p.Fz, M.Fz);
+  if (!busy) return 0.5;
+  return RUN.sc.mode === 'ac' ? 0.02 : 0.004;
+}
+function frame(ts) {
+  if (lastFrame === null) lastFrame = ts;
+  const dtReal = Math.min(0.05, (ts - lastFrame) / 1000); lastFrame = ts;
+  if (RUN && playing) {
+    const p = RUN.out[idx];
+    playT += dtReal * playRate(p);
+    const tEnd = RUN.out.at(-1).t;
+    if (playT >= tEnd) { playT = tEnd; playing = false; $('play').textContent = '▶ Play'; }
+    draw();
+  }
+  if (typeof slideFrame === 'function') slideFrame(ts);
+  requestAnimationFrame(frame);
+}
+
+// ---------- Start ----------
+setTimeout(() => {
+  setup();
+  syncLabels();
+  SV = fitCanvas(side); TV = fitCanvas(topc);
+  runSim();
+  prepSlides();
+  $('busy').style.display = 'none';
+  requestAnimationFrame(frame);
+}, 30);
+
+</script>
+<script>
+// ===================== STEP-BY-STEP SLIDES =====================
+// Every picture on the slides is drawn from the same physics engine as the live simulation
+// (aluminum ring, I0 = 20 A, tau_c = 3 ms), just slowed down and taken one idea at a time.
+const SLIDE_SC = { mode: 'on', ring: 'al', I0: 20, tauC: 0.003, dt: 1e-5, every: 10 };
+let SL = null, slideIdx = 0, slideT0 = null;
+
+function windowView(zc, H) {
+  const G = VIEWS.ringgrid;
+  let j0 = Math.max(0, Math.floor((zc - 0.45 * H - G.z0) / G.dz)), nz = Math.round(H / G.dz) + 1;
+  if (j0 + nz > G.nz) j0 = G.nz - nz;
+  const V = { s: G.s, nx: G.nx, ds: G.ds, dz: G.dz, nz, z0: G.z0 + j0 * G.dz, extMax: G.extMax };
+  V.z1 = V.z0 + (nz - 1) * G.dz;
+  V.ext = G.ext.subarray(j0 * G.nx, (j0 + nz) * G.nx);
+  V.ring = G.ring.subarray(0, nz * G.nx); V.tot = G.tot.subarray(0, nz * G.nx);
+  return V;
+}
+
+function prepSlides() {
+  const zr = A.zRest; A.zRest = A.zTop;
+  const mk = (ring, extra) => {
+    const sc = Object.assign({}, SLIDE_SC, { ring }, extra);
+    const r = simulate(A, T, ring, sc);
+    const out = r.out, q = new Float64Array(out.length);
+    for (let i = 1; i < out.length; i++) q[i] = q[i - 1] + 0.5 * (out[i].I + out[i - 1].I) * (out[i].t - out[i - 1].t);
+    const mx = k => Math.max(1e-30, ...out.map(o => Math.abs(o[k])));
+    return { out, q, rp: r.rp, max: { I: mx('I'), emf: mx('emf'), Fz: mx('Fz'), phiExt: mx('phiExt'), Bring: Math.max(...out.map(o => Math.hypot(o.Bs, o.Bz))), fs: Math.max(...out.map(o => Math.abs(o.I * o.Bz))), fz: Math.max(...out.map(o => Math.abs(o.I * o.Bs))) } };
+  };
+  SL = {
+    held: mk('al', { hold: true, tEnd: 0.012 }),
+    free: mk('al', { tEnd: 0.5, stopAfterLand: true }),
+    cut: mk('cut', { hold: true, tEnd: 0.012 }),
+    off: mk('al', { mode: 'off', hold: true, tEnd: 0.012 }),
+    delta: Math.abs(interp(T, T.M, A.zTop)) * SLIDE_SC.I0 / 12,
+  };
+  A.zRest = zr;
+  buildSlideDots();
+  showSlide(0);
+}
+
+// ---------- slide content ----------
+const SLIDES = [
+  { title: '1. The setup', run: null,
+    flags: {},
+    text: `<p>An electromagnet: a coil wrapped around an iron core that sticks up above it. An <b>aluminum ring</b> sits at the base of the core, resting on the coil.</p>
+<p>The coil is off. There is no current, no magnetic field, no flux through the ring, so nothing happens.</p>
+<p class="key">Question to keep in mind: the ring is not magnetic (aluminum doesn't stick to magnets). So how can a magnet throw it?</p>` },
+  { title: '2. Switch on: the magnet\'s flux through the ring grows', run: 'held', t: [0, 0.012],
+    flags: { ext: true, thread: true, counter: 'ext', Bsym: 'ext', coil: true },
+    text: `<p>Closing the switch makes the coil current I<sub>c</sub> rise over a few milliseconds. The iron core strengthens the field, and the field lines run up through the core.</p>
+<p>The <b>flux</b> through the ring counts the field lines passing through it (bold lines; faded ones miss the ring):</p>
+<div class="eqb">Φ = ∫ B · dA</div>
+<p>As I<sub>c</sub> grows, more lines thread the ring, so <b>Φ increases</b>. Watch the counter.</p>` },
+  { title: '3. Faraday\'s law: changing flux makes a circulating E field', run: 'held', t: [0, 0.012],
+    flags: { ext: true, thread: true, faded: true, E: true, counter: 'ext', coil: true },
+    text: `<p>A changing magnetic flux creates an <b>induced electric field</b> that curls around it (purple arrows in the top view):</p>
+<div class="eqb">ℰ = ∮ E · dℓ = − dΦ/dt</div>
+<p>The minus sign means that with B pointing up and increasing, E circulates <b>clockwise seen from above</b> (the example from the lecture).</p>
+<p>This E is not made by charges, and it is there whether or not the ring is. It is strongest while Φ is changing fastest, right after the switch closes, and fades as I<sub>c</sub> levels off.</p>` },
+  { title: '4. The E field pushes charges around the ring: a current', run: 'held', t: [0, 0.012],
+    flags: { ext: true, faded: true, E: true, I: true, coil: true },
+    text: `<p>The ring is a conductor, so the induced E drives its free electrons around it. That makes a current I in the ring (moving dots, and ⊙ / ⊗ in the side view).</p>
+<p>It flows <b>clockwise from above</b>, the same way as E. That is opposite to the coil's current (counter-clockwise).</p>
+<p>No charge needs to pile up anywhere. By symmetry, E is the same all the way around a closed ring, so the current is the same everywhere.</p>
+<p>The current is large (kiloamps) because aluminum has very little resistance. It lags E slightly because of the ring's own inductance.</p>` },
+  { title: '5. Lenz\'s law: the ring becomes an opposite magnet', run: 'held', t: [0, 0.012],
+    flags: { ext: true, ringField: true, faded: true, I: true, Bsym: 'both', counter: 'both', coil: true },
+    text: `<p>A current loop is a magnet. The ring's clockwise current makes its own field (<b style="color:var(--ind)">green</b>), which points <b>down</b> through the ring, opposite to the magnet's field.</p>
+<p>So the induced current <b>opposes the change in flux</b> that created it. That is Lenz's law. The counter shows it: the total flux through the ring rises more slowly than the magnet's flux alone.</p>
+<p>Two magnets facing each other north to north repel. But "repel" alone doesn't tell us which way the force points or how big it is. For that we need the shape of the field.</p>` },
+  { title: '6. Fringing: the field tilts where the ring is', run: 'held', t: [0.0035, 0.0035],
+    flags: { ext: true, thread: false, vecB: true, I: true, coil: true },
+    text: `<p>Inside the coil the field lines run straight up. Above the coil they <b>leak out of the side of the iron core and spread outward</b>. This is the <b>fringing</b> field.</p>
+<p>So at the ring, B is tilted (solid pink arrow). Split it into two parts (dashed):</p>
+<div class="eqb">B = B<sub>s</sub> ŝ (radial) + B<sub>z</sub> ẑ (vertical)</div>
+<p>Here B<sub>s</sub> points <b>outward</b> and is the larger part. B<sub>z</sub> is small and even points slightly down, because the ring sits just outside the coil, where field lines are already curving back.</p>
+<p>B<sub>s</sub> exists <i>only</i> because the field spreads out. In a perfectly uniform straight field it would be zero.</p>` },
+  { title: '7. Which part of B pushes the ring up?', run: 'held', t: [0.0035, 0.0035],
+    flags: { ext: true, faded: true, vecB: true, vecF: true, I: true, topForce: true, coil: true },
+    text: `<p>Each little piece of the ring carries current through B, so it feels a force <b>dF = I dℓ × B</b>. Take the two parts of B separately:</p>
+<ul><li><b>B<sub>z</sub> (vertical):</b> pushes each piece <b>sideways</b>, along the radius (teal arrows, also shown in the top view; here slightly outward). Pieces on opposite sides are pushed in opposite directions, so around the loop these <b>cancel</b>. They only stretch or squeeze the ring.</li>
+<li><b>B<sub>s</sub> (fringing):</b> pushes <b>every piece upward</b>. These all point the same way, so they <b>add up</b>.</li></ul>
+<p class="key">The net force on the ring comes entirely from the fringing field.</p>` },
+  { title: '8. Lift-off', run: 'free', t: [0, 0.42], warp: 3,
+    flags: { ext: true, thread: true, faded: false, I: true, Fnet: true, counter: 'ext', coil: true, follow: true },
+    text: `<p>The upward force is tens of newtons. The ring weighs about half a newton, so it shoots off within a fraction of a millisecond.</p>
+<p>The push only lasts a few milliseconds:</p>
+<ul><li>once I<sub>c</sub> stops changing, there is no more EMF, and the ring current dies away (time scale L/R ≈ 1.4 ms);</li>
+<li>as the ring rises, fewer lines go through it, so the flux <i>decreases</i>. The current briefly <b>reverses</b> and the force pulls back: Lenz's law again, now opposing the ring's own motion.</li></ul>
+<p>After that the ring coasts up and falls back like a ball thrown upward. (The animation speeds up as time goes on.)</p>` },
+  { title: '9. Test: cut the ring', run: 'cut', t: [0, 0.012],
+    flags: { ext: true, faded: true, E: true, charges: true, coil: true },
+    text: `<p>Saw a gap in the ring and repeat. The changing flux still makes the same circulating E and the same EMF.</p>
+<p>But now charge can't go all the way around. Electrons pile up on one face of the gap, leaving + on the other. They build up until their field cancels E inside the metal. The gap then has a voltage equal to ℰ.</p>
+<p class="key">No current means no I dℓ × B force. The cut ring doesn't move. The current is essential, not the metal itself.</p>` },
+  { title: '10. Test: switch the magnet off', run: 'off', t: [0, 0.012],
+    flags: { ext: true, thread: true, faded: true, E: true, I: true, vecF: true, Fnet: true, counter: 'ext', Bsym: 'both', coil: true },
+    text: `<p>Start with the magnet on and the ring resting on it, then switch off. Now the flux through the ring <b>decreases</b>.</p>
+<p>Lenz: the induced current tries to keep the flux. It flows <b>counter-clockwise</b>, the same way as the coil, so the ring's field points up, along the magnet's field.</p>
+<p>With the current reversed, the force from B<sub>s</sub> reverses too: the ring is pulled <b>down</b> onto the magnet. Lenz's law opposes the <i>change</i> in flux, not the field itself.</p>
+<p class="key">Now try it yourself in the live simulation below.</p>` },
+];
+
+function buildSlideDots() {
+  const host = $('slideDots'); host.innerHTML = '';
+  SLIDES.forEach((s, k) => { const b = document.createElement('button'); b.textContent = k + 1; b.title = s.title; b.onclick = () => showSlide(k); host.appendChild(b); });
+}
+function showSlide(k) {
+  slideIdx = Math.max(0, Math.min(SLIDES.length - 1, k));
+  const S = SLIDES[slideIdx];
+  $('slideTitle').textContent = S.title;
+  $('slideText').innerHTML = S.text;
+  [...$('slideDots').children].forEach((b, i) => b.classList.toggle('on', i === slideIdx));
+  $('slidePrev').disabled = slideIdx === 0; $('slideNext').disabled = slideIdx === SLIDES.length - 1;
+  slideT0 = null;
+}
+$('slidePrev').onclick = () => showSlide(slideIdx - 1);
+$('slideNext').onclick = () => showSlide(slideIdx + 1);
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const r = $('slides').getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  if (e.key === 'ArrowRight') showSlide(slideIdx + 1);
+  if (e.key === 'ArrowLeft') showSlide(slideIdx - 1);
+});
+
+// ---------- slide drawing ----------
+const SLOOP = 6.0, SHOLD = 1.2; // seconds per animation loop, pause at end
+function slideFrame(ts) {
+  if (!SL) return;
+  if (slideT0 === null) slideT0 = ts;
+  const S = SLIDES[slideIdx];
+  let st, R = null, qv = 0, u = 0;
+  if (S.run) {
+    R = SL[S.run];
+    const el = ((ts - slideT0) / 1000) % (SLOOP + SHOLD);
+    u = Math.min(1, el / SLOOP);
+    if (S.warp) u = Math.pow(u, S.warp);
+    const t = S.t[0] + (S.t[1] - S.t[0]) * u;
+    const dts = R.out[1].t - R.out[0].t;
+    const i = Math.max(0, Math.min(R.out.length - 1, Math.round(t / dts)));
+    st = R.out[i]; qv = R.q[i];
+  } else st = { t: 0, z: A.zTop, Ic: 0, I: 0, phiExt: 0, phiTot: 0, emf: 0, Bs: 0, Bz: 0, Fz: 0, v: 0 };
+  const cs = $('slideSide'), ct = $('slideTop');
+  const vs = fitCanvas(cs), vt = fitCanvas(ct);
+  drawSlideSide(cs.getContext('2d'), vs, S, st, R);
+  drawSlideTop(ct.getContext('2d'), vt, S, st, R, qv);
+  $('slideClock').textContent = S.run ? `t = ${fmt(st.t, 's')} after the switch` + (S.t[0] === S.t[1] ? ' (frozen)' : '') : 'switch open';
+  let vals = [];
+  if (S.run) {
+    vals.push(`coil current I<sub>c</sub> = ${fmt(st.Ic, 'A')}`);
+    if (S.flags.counter || S.flags.E) vals.push(`flux Φ = ${fmt(st.phiExt, 'Wb')}`);
+    if (S.flags.E) vals.push(`EMF ℰ = ${fmt(st.emf, 'V')}`);
+    if (S.flags.I && !R.rp.cut) vals.push(`ring current I = ${fmt(Math.abs(st.I), 'A')} ${st.I < 0 ? 'clockwise' : st.I > 0 ? 'counter-clockwise' : ''}`);
+    if (S.flags.vecB) vals.push(`B<sub>s</sub> = ${fmt(st.Bs, 'T')}, B<sub>z</sub> = ${fmt(st.Bz, 'T')}`);
+    if (S.flags.Fnet || S.flags.vecF) vals.push(`net force ${fmt(Math.abs(st.Fz), 'N')} ${st.Fz >= 0 ? 'up' : 'down'} (weight ${fmt(R.rp.m * G, 'N')})`);
+    if (S.run === 'free') vals.push(`height ${fmt(st.z - A.zTop, 'm')}`);
+  }
+  $('slideVals').innerHTML = vals.join('<br>');
+}
+
+function drawSlideSide(ctx, v, S, p, R) {
+  const { w, h, d } = v, F = S.flags;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
+  const H = 0.24;
+  const V = windowView(F.follow ? Math.min(p.z, VIEWS.ringgrid.z1 - 0.55 * H) : A.zTop - 0.02, H);
+  const sc = (h - 6) / (V.z1 - V.z0);
+  const X = s => w / 2 + s * sc, Y = z => h - 3 - (z - V.z0) * sc;
+  const a = A.ring.a, nx = V.nx, nz = V.nz, delta = SL.delta;
+  ctx.fillStyle = '#3a414c'; ctx.fillRect(X(-A.core.b), Y(A.core.z2), 2 * A.core.b * sc, (A.core.z2 - A.core.z1) * sc);
+  if (p.Ic !== 0 && F.ext) {
+    for (let k = 0; k < V.ext.length; k++) V.tot[k] = V.ext[k] * p.Ic;
+    if (F.faded && !F.thread) { ctx.save(); ctx.globalAlpha = 0.35; drawContours(ctx, V, V.tot, delta, COL.ext, X, Y); ctx.restore(); }
+    else drawContours(ctx, V, V.tot, delta, COL.ext, X, Y, F.thread ? p.phiExt : null);
+  }
+  if (F.ringField && p.I !== 0) {
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) V.ring[j * nx + i] = loopFlux(a, i * V.ds, V.z0 + j * V.dz - p.z) * p.I;
+    drawContours(ctx, V, V.ring, delta / 3, COL.ind, X, Y);
+  }
+  ctx.fillStyle = COL.text2; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+  if (Y(A.core.z2) < h - 20) { ctx.save(); ctx.translate(X(0), Math.max(Y(A.core.z2) + 40, 40)); ctx.rotate(-Math.PI / 2); ctx.fillText('iron core', 0, 4); ctx.restore(); }
+  // coil
+  const cw = 0.004;
+  for (const m of [1, -1]) {
+    ctx.fillStyle = `rgba(210,142,5,${0.3 + 0.6 * Math.min(1, Math.abs(p.Ic) / SLIDE_SC.I0)})`;
+    ctx.fillRect(X(m * A.coil.b) - cw * sc / 2, Y(A.coil.z2), cw * sc, (A.coil.z2 - A.coil.z1) * sc);
+    for (let k = 0; k < 14; k++) {
+      const z = A.coil.z2 - (k + 0.5) * 0.009;
+      if (p.Ic !== 0 && Y(z) < h) dotCross(ctx, X(m * A.coil.b), Y(z), Math.max(3, cw * sc * 0.4), -m * Math.sign(p.Ic), '#111');
+    }
+  }
+  ctx.fillStyle = COL.coil; ctx.textAlign = 'left'; ctx.font = '11px system-ui';
+  ctx.fillText('coil', X(A.coil.b) + 10, Math.min(h - 8, Y(A.coil.z2) + 30));
+  // ring
+  const rw = Math.max(8, A.ring.w * sc), rh = Math.max(10, A.ring.h * sc);
+  const Imax = R ? R.max.I : 1;
+  for (const m of [1, -1]) {
+    ctx.fillStyle = '#b8bec7'; ctx.fillRect(X(m * a) - rw / 2, Y(p.z) - rh / 2, rw, rh);
+    if (F.I && Math.abs(p.I) > 0.01 * Imax) dotCross(ctx, X(m * a), Y(p.z), Math.min(rw, rh) * 0.38, -m * Math.sign(p.I), '#111');
+  }
+  ctx.fillStyle = COL.text; ctx.font = '11px system-ui'; ctx.textAlign = 'left';
+  if (!S.run) ctx.fillText('ring', X(a) + rw, Y(p.z) + 4);
+  // B decomposition / force pieces at both cross-sections
+  const L = 62;
+  for (const m of [1, -1]) {
+    const x = X(m * a), y = Y(p.z);
+    if (F.vecB && R) {
+      const Bm = Math.hypot(p.Bs, p.Bz), Ln = L * Math.sqrt(Bm / R.max.Bring);
+      if (Bm > 0) {
+        arrow(ctx, x, y, x + m * p.Bs / Bm * Ln, y - p.Bz / Bm * Ln, COL.ext, 2.5, 9);
+        arrow(ctx, x, y, x + m * p.Bs / Bm * Ln, y, COL.ext, 1.5, 7, [4, 3]);
+        arrow(ctx, x, y, x, y - p.Bz / Bm * Ln, COL.ext, 1.5, 7, [4, 3]);
+        ctx.fillStyle = COL.ext; ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('B_s', x + m * p.Bs / Bm * Ln + m * 14, y + 4);
+        ctx.fillText('B_z', x - m * 12, y - p.Bz / Bm * Ln);
+      }
+    }
+    if (F.vecF && R) {
+      const fs = p.I * p.Bz, fz = -p.I * p.Bs, fm = Math.max(R.max.fs, R.max.fz);
+      if (Math.abs(fs) > 1e-3 * fm) arrow(ctx, x, y + rh, x + m * Math.sign(fs) * L * 0.8 * Math.sqrt(Math.abs(fs) / fm), y + rh, COL.force, 3, 9);
+      if (Math.abs(fz) > 1e-3 * fm) arrow(ctx, x + m * rw, y, x + m * rw, y - Math.sign(fz) * L * 0.8 * Math.sqrt(Math.abs(fz) / fm), COL.force, 3, 9);
+    }
+  }
+  if (F.vecF) {
+    ctx.fillStyle = COL.force; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('from B_z: sideways, cancels', X(0), Y(p.z) + rh + 22);
+    ctx.fillText('from B_s: vertical, adds', X(0), Y(p.z) - 50);
+  }
+  if (F.Fnet && R) {
+    const mg = R.rp.m * G, fref = Math.max(R.max.Fz, mg), x = X(0), y = Y(p.z);
+    const Lf = 80 * Math.sqrt(Math.abs(p.Fz) / fref), Lg = 80 * Math.sqrt(mg / fref);
+    if (Math.abs(p.Fz) > 1e-3 * fref) arrow(ctx, x - 8, y, x - 8, y - Math.sign(p.Fz) * Lf, p.Fz > 0 ? COL.ind : COL.bad, 5, 12);
+    arrow(ctx, x + 8, y, x + 8, y + Lg, '#9ca3af', 3, 9);
+    ctx.font = '11px system-ui'; ctx.fillStyle = '#9ca3af'; ctx.textAlign = 'left'; ctx.fillText('mg', x + 14, y + Lg);
+  }
+  if (F.counter && p.Ic !== 0) {
+    const n = Math.floor(Math.abs(p.phiExt) / delta + 1e-9);
+    ctx.fillStyle = '#0d0f12e6'; ctx.strokeStyle = COL.ext; ctx.fillRect(6, 6, 200, F.counter === 'both' ? 50 : 34); ctx.strokeRect(6, 6, 200, F.counter === 'both' ? 50 : 34);
+    ctx.font = 'bold 12px system-ui'; ctx.fillStyle = COL.text; ctx.textAlign = 'left';
+    ctx.fillText(`${n} magnet line${n === 1 ? '' : 's'} through ring`, 14, 26);
+    if (F.counter === 'both') { ctx.font = '11px system-ui'; ctx.fillStyle = COL.text2; ctx.fillText(`total flux is ${(100 * p.phiTot / p.phiExt).toFixed(0)}% of the magnet's alone`, 14, 46); }
+  }
+  ctx.fillStyle = COL.text2; ctx.font = '11px system-ui'; ctx.textAlign = 'right'; ctx.fillText('side view', w - 6, h - 8);
+}
+
+function drawSlideTop(ctx, v, S, p, R, qv) {
+  const { w, h, d } = v, F = S.flags;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2, Rr = w * 0.29, Rc = Rr * A.coil.b / A.ring.a;
+  ctx.strokeStyle = COL.coil; ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Rc, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  if (p.Ic !== 0 && F.coil) { // coil current direction: counter-clockwise from above
+    const s = Math.sign(p.Ic), th0 = -Math.PI / 2;
+    arrow(ctx, cx + Rc * 0.82 * Math.cos(th0 - s * 0.35), cy - Rc * 0.82 * Math.sin(th0 - s * 0.35), cx + Rc * 0.82 * Math.cos(th0 + s * 0.35), cy - Rc * 0.82 * Math.sin(th0 + s * 0.35), COL.coil, 2, 7);
+    ctx.fillStyle = COL.coil; ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('coil current', cx, cy + Rc * 0.82 + 16);
+  }
+  const cut = R && R.rp.cut, gap = 0.12;
+  ctx.strokeStyle = '#b8bec7'; ctx.lineWidth = 9; ctx.beginPath();
+  if (cut) ctx.arc(cx, cy, Rr, gap, 2 * Math.PI - gap); else ctx.arc(cx, cy, Rr, 0, 2 * Math.PI);
+  ctx.stroke();
+  if (!R) { ctx.fillStyle = COL.text2; ctx.font = '11px system-ui'; ctx.fillText('top view', 6, 14); return; }
+  if (F.Bsym && p.Ic !== 0) dotCross(ctx, cx - (F.Bsym === 'both' ? 15 : 0), cy, 6 + 9 * Math.min(1, Math.abs(p.phiExt) / R.max.phiExt), Math.sign(p.phiExt), COL.ext);
+  if (F.Bsym === 'both' && Math.abs(p.I) > 0.01 * R.max.I) dotCross(ctx, cx + 15, cy, 6 + 9 * Math.abs(p.I) / R.max.I, Math.sign(p.I), COL.ind);
+  if (F.I && !cut) {
+    ctx.fillStyle = '#fff';
+    const q = qv / (R.max.I * 0.002);
+    for (let k = 0; k < 16; k++) { const th = k * 2 * Math.PI / 16 + q * 0.35; ctx.beginPath(); ctx.arc(cx + Rr * Math.cos(th), cy - Rr * Math.sin(th), 2.6, 0, 2 * Math.PI); ctx.fill(); }
+    if (Math.abs(p.I) > 0.02 * R.max.I) { const s = Math.sign(p.I), th0 = Math.PI / 2; arrow(ctx, cx + (Rr + 13) * Math.cos(th0 - s * 0.25), cy - (Rr + 13) * Math.sin(th0 - s * 0.25), cx + (Rr + 13) * Math.cos(th0 + s * 0.25), cy - (Rr + 13) * Math.sin(th0 + s * 0.25), '#fff', 2, 8);
+      ctx.fillStyle = '#fff'; ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('I', cx, cy - Rr - 22); }
+  }
+  if (F.E && Math.abs(p.emf) > 1e-3 * R.max.emf) {
+    const Lr = 0.5 * Math.sqrt(Math.abs(p.emf) / R.max.emf), Re = Rr + 30, s = Math.sign(p.emf);
+    for (let k = 0; k < 12; k++) { const th = k * Math.PI / 6 + 0.26; arrow(ctx, cx + Re * Math.cos(th - s * Lr / 2), cy - Re * Math.sin(th - s * Lr / 2), cx + Re * Math.cos(th + s * Lr / 2), cy - Re * Math.sin(th + s * Lr / 2), COL.s4, 2, 7); }
+    ctx.fillStyle = COL.s4; ctx.font = '11px system-ui'; ctx.textAlign = 'left'; ctx.fillText('induced E', 6, h - 8);
+  }
+  if (F.charges && cut) {
+    const ratio = Math.abs(p.emf) / R.max.emf, n = ratio > 0.005 ? Math.ceil(6 * Math.sqrt(Math.min(1, ratio))) : 0;
+    const endPlus = p.emf >= 0 ? -gap : gap;
+    ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let k = 0; k < n; k++) { const rr = Rr + ((k % 3) - 1) * 9, row = Math.floor(k / 3);
+      for (const [end, ch, c] of [[endPlus, '+', '#ff6b6b'], [-endPlus, '−', '#6bb6ff']]) { const th = end + Math.sign(end) * (0.1 + row * 0.13); ctx.fillStyle = c; ctx.fillText(ch, cx + rr * Math.cos(th), cy - rr * Math.sin(th)); } }
+    ctx.textBaseline = 'alphabetic';
+  }
+  if (F.topForce && Math.abs(p.I) > 0.01 * R.max.I) { // radial pieces from B_z: all inward (or outward) -> cancel
+    const s = Math.sign(p.I * p.Bz);
+    for (let k = 0; k < 8; k++) { const th = k * Math.PI / 4; const r0 = Rr - 6, r1 = Rr - 6 + s * 30;
+      arrow(ctx, cx + r0 * Math.cos(th), cy - r0 * Math.sin(th), cx + r1 * Math.cos(th), cy - r1 * Math.sin(th), COL.force, 2.5, 8); }
+    ctx.fillStyle = COL.force; ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('sideways pushes cancel', cx, cy + 4);
+  }
+  ctx.fillStyle = COL.text2; ctx.font = '11px system-ui'; ctx.textAlign = 'left'; ctx.fillText('top view (from above)', 6, 14);
+}
+// =================== END SLIDES ===================
+
+</script>
+</body>
+</html>

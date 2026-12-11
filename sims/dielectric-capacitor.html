@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dielectric in a Parallel-Plate Capacitor — Interactive Physics Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1020;--card:#121d32;--card2:#17243a;--edge:#2a3d58;--text:#eaf2ff;--muted:#a8b9d0;--blue:#64b5ff;--orange:#ffbc75;--green:#66dfc2;--purple:#ba9bff;--red:#ff7795}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#16284a,#0a1020 55%);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text)}
+.shell{width:min(1300px,calc(100% - 36px));margin:0 auto;padding:28px 0 50px}h1{font-size:clamp(25px,3.2vw,40px);line-height:1.16;letter-spacing:-.04em;margin:0 0 7px}h2{font-size:16px;letter-spacing:.015em;margin:0 0 14px}p{margin:0}.sub{color:var(--muted);margin-bottom:24px}.eyebrow{text-transform:uppercase;color:var(--green);font-weight:800;font-size:11px;letter-spacing:.16em;margin-bottom:10px}
+.layout{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(290px,1fr);gap:16px}.card{background:linear-gradient(165deg,rgba(26,40,64,.96),rgba(16,27,46,.97));border:1px solid var(--edge);border-radius:16px;box-shadow:0 12px 35px #02091425;padding:20px;min-width:0}.main{display:flex;flex-direction:column;gap:16px}.visual{padding:19px}.headrow,.flex{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.hint{font-size:12px;color:var(--muted)}canvas{width:100%;height:auto;display:block;border-radius:11px;background:linear-gradient(120deg,#0d192d,#101e32);border:1px solid #2e425f}.legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 0;font-size:12px;color:var(--muted)}.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:5px}.bar{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.btn{background:#21334c;border:1px solid #354c69;border-radius:9px;color:var(--text);padding:10px 12px;font-weight:700;cursor:pointer;transition:.15s}.btn:hover{background:#2c4465}.btn.active{background:#164c67;border-color:#40c4d9;color:#d4fff8}.btn:focus-visible,input:focus-visible{outline:2px solid #85f1dc;outline-offset:3px}.full{width:100%}.range{width:100%;accent-color:#66dfc2;cursor:pointer}.rangeRow{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}.sliderLabel{font-weight:750;color:var(--text)}.status{font-size:12px;color:var(--green);margin-top:8px;min-height:17px}
+.segment{display:flex;background:#0c182c;padding:4px;border-radius:10px;gap:4px}.segment button{flex:1;border:0;background:transparent;color:var(--muted);border-radius:7px;padding:10px 8px;font-weight:750;cursor:pointer}.segment button.on{background:#2b4564;color:#fff;box-shadow:0 2px 7px #0005}.control{margin-top:18px}.control header{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;gap:10px;font-weight:650}.control output{color:var(--green);font-variant-numeric:tabular-nums}.small{font-size:12px;color:var(--muted);line-height:1.5}.divider{height:1px;background:var(--edge);margin:20px 0}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{padding:13px;border-radius:10px;border:1px solid #334661;background:#0f1b30}.metric label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}.metric strong{font-size:clamp(16px,2vw,23px);font-variant-numeric:tabular-nums;font-weight:750;letter-spacing:-.025em}.metric small{display:block;color:var(--muted);font-size:11px}.graphgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.graphBox{border:1px solid #30435c;background:#0e192d;border-radius:12px;padding:12px 12px 8px}.graphTitle{font-size:13px;font-weight:750}.graphVal{font-size:12px;color:var(--muted);margin-left:4px}.graphBox svg{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}.foot{color:var(--muted);font-size:11px;text-align:right;margin-top:10px}.eq{background:#0d192b;border:1px solid #2a3e59;padding:13px 15px;border-radius:10px;font-size:14px;overflow:auto;line-height:1.9}.explain{font-size:13px;color:#c7d6ea}.explain p+p{margin-top:10px}.note{border-left:3px solid var(--orange);padding-left:11px;color:#f3d9bf;font-size:12px;line-height:1.6}.switchrow{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted);margin-top:13px}.switchrow input{accent-color:var(--green)}.actionrow{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.play{background:#256e71;border-color:#329a92}.valueLine{color:var(--muted);font-size:12px}.valueLine b{color:var(--text)}
+@media(max-width:880px){.layout{grid-template-columns:1fr}.shell{width:min(760px,calc(100% - 24px));padding-top:20px}}@media(max-width:520px){.graphgrid{grid-template-columns:1fr}.card{padding:15px}.visual{padding:12px}.btn{padding:8px 3px;font-size:12px}.metrics{gap:7px}.metric{padding:10px}}
+
+.tabs{display:flex;gap:8px;margin:0 0 18px;border-bottom:1px solid var(--edge);padding-bottom:10px}.tabs button{flex:1;font-size:16px;padding:14px}.tabs button.on{background:#164c67;border-color:#40c4d9;color:#d4fff8}.visual .metrics{grid-template-columns:repeat(5,minmax(0,1fr));margin:10px 0 14px}.visual .metric{padding:10px}.visual .metric strong{font-size:clamp(15px,1.8vw,24px)}.visual .metric small{margin-top:4px}.visual .metric:nth-child(1){border-top:3px solid var(--orange)}.visual .metric:nth-child(2){border-top:3px solid var(--green)}.visual .metric:nth-child(3){border-top:3px solid var(--blue)}.visual .metric:nth-child(4){border-top:3px solid var(--purple)}.visual .metric:nth-child(5){border-top:3px solid #f5d67a}@media(max-width:650px){.visual .metrics{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <div class="eyebrow">PY 405 · Electromagnetic fields & waves</div>
+  <h1>A dielectric enters a capacitor</h1>
+  <p class="sub">Watch microscopic charge displacement and macroscopic electrical quantities change together.</p>
+  <div class="tabs" role="tablist" aria-label="Separate capacitor experiments"><button class="btn on" role="tab" aria-selected="true" id="fixedQ" aria-controls="experiment">Experiment 1 · Fixed Q (isolated)</button><button class="btn" role="tab" aria-selected="false" id="fixedV" aria-controls="experiment">Experiment 2 · Fixed V (battery)</button></div><div class="layout" id="experiment" role="tabpanel" aria-labelledby="fixedQ">
+    <div class="main">
+      <section class="card visual">
+        <div class="headrow"><h2>Capacitor cross-section</h2><span class="hint">Schematic, not to scale · fringing fields neglected</span></div>
+        <h2 style="margin:0">Live values during insertion</h2>
+        <div class="metrics"><div class="metric"><label>Potential difference, ΔV</label><strong id="voltageMetric"></strong><small>upper minus lower plate</small></div><div class="metric"><label>Electric field, |E|</label><strong id="fieldMetric"></strong><small>uniform, downward</small></div><div class="metric"><label>Capacitance, C</label><strong id="capMetric"></strong><small>parallel combination</small></div><div class="metric"><label>Stored field energy, U</label><strong id="energyMetric"></strong><small>energy inside capacitor</small></div><div class="metric"><label>Free plate charge, |Q|</label><strong id="mainChargeMetric"></strong><small id="chargeTrend">fixed charge</small></div></div>
+        <canvas id="scene" width="800" height="440" aria-label="Animated cross-sectional diagram of positive upper plate, negative lower plate, and dielectric inserted horizontally. Bound charges and molecular dipoles are shown in the dielectric."></canvas>
+        <div class="legend"><span><i class="swatch" style="background:#ffbc75"></i>Positive free charge</span><span><i class="swatch" style="background:#64b5ff"></i>Negative free charge</span><span><i class="swatch" style="background:#ba9bff"></i>Bound charge / polarization</span><span><i class="swatch" style="background:#66dfc2"></i>Electric field</span></div>
+        <div class="bar" role="group" aria-label="Dielectric position presets">
+          <button class="btn active" data-preset="0">Vacuum · 0%</button>
+          <button class="btn" data-preset="0.5">Halfway · 50%</button>
+          <button class="btn" data-preset="1">Fully in · 100%</button>
+        </div>
+        <input id="fraction" class="range" type="range" min="0" max="100" value="0" step="1" aria-label="Fraction of capacitor filled with dielectric"/>
+        <div class="rangeRow"><span>0% inserted</span><span class="sliderLabel" id="fractionLabel">0% inserted</span><span>100% inserted</span></div>
+        <div class="actionrow" style="margin-top:14px"><button class="btn play" id="play">▶ Animate insertion</button><button class="btn" id="reset">↺ Reset</button><span class="hint">Drag the slider or animate</span></div>
+        <div class="status" id="status" aria-live="polite">Vacuum: no bound charges.</div>
+      </section>
+      <section class="card">
+        <div class="headrow"><h2>Live quantities vs. insertion fraction</h2><span class="hint">The dot marks the current state</span></div>
+        <div class="graphgrid" id="graphs"></div>
+        <div class="foot">Each experiment retains its own insertion position and dielectric constant. Graphs rescale when changing experiments or permittivity.</div>
+      </section>
+      <section class="card"><h2>What happens to the charges?</h2><div class="explain">
+        <p><b>Inside the dielectric:</b> the electric field slightly shifts negative and positive charges in opposite directions within each molecule. The resulting <b>dipoles</b> point downward, along the field. Their interior charges cancel in the bulk, while uncompensated <b>negative bound charge</b> appears at the top surface and <b>positive bound charge</b> at the bottom surface.</p>
+        <p><b>On the conducting plates:</b> free charge redistributes. The portion of each plate facing the dielectric carries <b>κ times as much free charge per area</b> as the portion facing vacuum (in this idealized, edge-free model).</p>
+        <p><b>Why this is two capacitors:</b> the vacuum-filled and dielectric-filled portions are side-by-side, so they have the <b>same voltage</b> and their capacitances add in parallel.</p>
+      </div></section>
+    </div>
+    <aside class="main">
+      <section class="card"><h2>Electrical constraint</h2>
+        
+        <p class="small" style="margin-top:12px" id="constraintText">After charging, the capacitor is disconnected. Its total plate charge stays constant; inserting dielectric lowers the field and voltage.</p>
+        <div class="control"><header><label for="kappa">Relative permittivity, κ</label><output id="kappaOut">4.0</output></header><input class="range" id="kappa" type="range" min="1" max="8" value="4" step="0.1"/><div class="rangeRow"><span>Vacuum-like · 1</span><span>Strong polarization · 8</span></div></div>
+        <div class="divider"></div>
+        <div class="divider"></div><div class="valueLine">Plate charge magnitude: <b id="chargeMetric"></b></div><div class="valueLine">Polarization in dielectric: <b id="pMetric"></b></div>
+        <label class="switchrow"><input type="checkbox" id="showField" checked/> Show electric field arrows</label>
+        <label class="switchrow"><input type="checkbox" id="showDipoles" checked/> Show molecular charge displacement</label>
+        <label class="switchrow"><input type="checkbox" id="showBound" checked/> Show bound surface charges</label>
+      </section>
+      <section class="card"><h2>Model & equations</h2><div class="small">Ideal parallel plates; a linear, homogeneous, isotropic dielectric fills a fraction <b>f</b> of the plate area. It spans the entire plate separation <b>d</b>.</div>
+        <div class="eq" style="margin-top:12px">C₀ = ε₀ A/d<br/>C(f) = C₀[(1 − f) + κf]<br/>E = V/d<br/>P = ε₀(κ − 1)E<br/>σ<sub>b,top</sub> = −P; &nbsp;σ<sub>b,bottom</sub> = +P</div>
+        <div class="eq" id="conditionEquation" style="margin-top:10px">Fixed Q:<br/>V = Q/C(f)<br/>U = Q²/[2C(f)]</div>
+        <div class="small" style="margin-top:12px">Illustrative parameters: A = 0.020 m², d = 5.0 mm; initial vacuum voltage V₀ = 100 V. The initial charge Q₀ = C₀V₀. The same starting vacuum state is used for both modes.</div>
+      </section>
+      <section class="card"><h2>Interpret the energy correctly</h2><p class="explain" id="energyInterpretation">With fixed Q, the stored electrical energy falls as the dielectric is inserted. The electric field does work pulling the dielectric inward (in the ideal quasistatic case).</p><div class="note" style="margin-top:12px">Important: For a battery-connected capacitor, stored field energy <i>increases</i>. The battery supplies charge and energy; the energy accounting must include work done by the battery. The graph shows <i>field energy</i>, not total energy of capacitor + battery.</div></section>
+    </aside>
+  </div>
+</main>
+<script>
+(()=>{'use strict';
+const eps0=8.8541878128e-12,A=.020,d=.005,V0=100,C0=eps0*A/d,Q0=C0*V0;
+const $=id=>document.getElementById(id);
+const canvas=$('scene'),ctx=canvas.getContext('2d');
+const s={f:0,target:0,k:4,mode:'Q',playing:false,phase:0,last:0,showField:true,showDipoles:true,showBound:true};
+const experiments={Q:{f:0,target:0,k:4},V:{f:0,target:0,k:4}};
+const colors={pos:'#ffbc75',neg:'#64b5ff',bound:'#ba9bff',field:'#66dfc2',plate:'#899eb8'};
+const fmt=(x,unit)=>{let y=Math.abs(x);if(unit==='F')return (x*1e12).toFixed(1)+' pF';if(unit==='J')return (x*1e9).toFixed(1)+' nJ';if(unit==='C')return (x*1e9).toFixed(2)+' nC';if(unit==='P')return (x*1e6).toFixed(2)+' μC/m²';if(unit==='V')return x.toFixed(1)+' V';if(unit==='E')return (x/1000).toFixed(2)+' kV/m';return x.toFixed(2)};
+function physics(f){const C=C0*(1+(s.k-1)*f),V=s.mode==='Q'?Q0/C:V0,Q=s.mode==='Q'?Q0:C*V,E=V/d,U=.5*C*V*V,P=eps0*(s.k-1)*E;return{C,V,Q,E,U,P}}
+function setFraction(f){s.target=Math.max(0,Math.min(1,f));$('fraction').value=Math.round(s.target*100);$('fractionLabel').textContent=Math.round(s.f*100)+'% inserted';document.querySelectorAll('[data-preset]').forEach(b=>b.classList.toggle('active',Math.abs(parseFloat(b.dataset.preset)-s.target)<.005));updateGraphsAndText()}
+function stop(){s.playing=false;$('play').textContent='▶ Animate insertion'}
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{stop();setFraction(+b.dataset.preset)}));
+$('fraction').addEventListener('input',e=>{stop();setFraction(+e.target.value/100)});
+$('play').addEventListener('click',()=>{if(s.playing){stop();setFraction(s.f)}else{if(s.f>.99){s.f=0;setFraction(0)}s.playing=true;$('play').textContent='❚❚ Pause animation'}});
+$('reset').addEventListener('click',()=>{stop();setFraction(0)});
+$('kappa').addEventListener('input',e=>{s.k=+e.target.value;$('kappaOut').textContent=s.k.toFixed(1);updateGraphsAndText()});
+function setMode(mode){stop(); if(mode!==s.mode){experiments[s.mode]={f:s.f,target:s.target,k:s.k}; Object.assign(s,experiments[mode]);s.mode=mode; $('kappa').value=s.k;$('kappaOut').textContent=s.k.toFixed(1);setFraction(s.target);} $('fixedQ').setAttribute('aria-selected',mode==='Q');$('fixedV').setAttribute('aria-selected',mode==='V');$('experiment').setAttribute('aria-labelledby',mode==='Q'?'fixedQ':'fixedV');$('fixedQ').classList.toggle('on',mode==='Q');$('fixedV').classList.toggle('on',mode==='V');$('constraintText').textContent=mode==='Q'?'After charging, the capacitor is disconnected. Its total plate charge stays constant; inserting dielectric lowers the field and voltage.':'The battery holds the voltage constant. Additional free charge flows onto the plates as dielectric enters; the field stays constant.';$('conditionEquation').innerHTML=mode==='Q'?'Fixed Q:<br/>V = Q/C(f)<br/>U = Q²/[2C(f)]':'Fixed V:<br/>Q = C(f)V<br/>U = ½C(f)V²';$('energyInterpretation').textContent=mode==='Q'?'With fixed Q, the stored electrical energy falls as the dielectric is inserted. The electric field does work pulling the dielectric inward (in the ideal quasistatic case).':'With fixed V, the stored electrical energy rises as the dielectric is inserted. Extra charge enters from the battery, which supplies the necessary energy; the dielectric is still drawn inward.';updateGraphsAndText()}
+$('fixedQ').addEventListener('click',()=>setMode('Q'));$('fixedV').addEventListener('click',()=>setMode('V'));
+['showField','showDipoles','showBound'].forEach(id=>$(id).addEventListener('change',e=>{s[id]=e.target.checked}));
+const graphSpecs=[{key:'V',name:'Potential difference',color:colors.pos,unit:'V'},{key:'E',name:'Electric field',color:colors.field,unit:'E'},{key:'C',name:'Capacitance',color:colors.neg,unit:'F'},{key:'U',name:'Stored energy',color:colors.bound,unit:'J'},{key:'Q',name:'Free plate charge (nC)',color:'#f5d67a',unit:'C'}];
+$('graphs').innerHTML=graphSpecs.map((g,i)=>`<div class="graphBox"><div class="graphTitle">${g.name}<span class="graphVal" id="glabel${i}"></span></div><svg viewBox="0 0 300 140" role="img" aria-label="Graph of ${g.name} against fraction inserted"><line x1="33" y1="10" x2="33" y2="116" stroke="#506782"/><line x1="33" y1="116" x2="285" y2="116" stroke="#506782"/><line x1="33" y1="61" x2="285" y2="61" stroke="#263d56" stroke-dasharray="3 4"/><text x="33" y="133" font-size="10" fill="#8fa5bf">0%</text><text x="265" y="133" font-size="10" fill="#8fa5bf">100%</text><text x="142" y="133" font-size="10" fill="#8fa5bf">insertion →</text><text id="gtop${i}" x="29" y="12" text-anchor="end" font-size="9" fill="#91a8c0"></text><text id="gbot${i}" x="29" y="114" text-anchor="end" font-size="9" fill="#91a8c0"></text><path id="gpath${i}" fill="none" stroke="${g.color}" stroke-width="2.8" stroke-linecap="round"/><line id="gmarker${i}" x1="33" x2="33" y1="10" y2="116" stroke="#9cacc3" stroke-dasharray="3 3" opacity=".7"/><circle id="gdot${i}" cx="33" cy="116" r="5" fill="${g.color}" stroke="#0e192d" stroke-width="2"/></svg></div>`).join('');
+function updateGraphsAndText(){$('fractionLabel').textContent=Math.round(s.f*100)+'% inserted';const p=physics(s.f);$('voltageMetric').textContent=fmt(p.V,'V');$('fieldMetric').textContent=fmt(p.E,'E');$('capMetric').textContent=fmt(p.C,'F');$('energyMetric').textContent=fmt(p.U,'J');$('chargeMetric').textContent=fmt(p.Q,'C');$('mainChargeMetric').textContent=fmt(p.Q,'C');$('chargeTrend').textContent=s.mode==='Q'?'constant (±Q on plates)':'increases (±Q on plates)';$('pMetric').textContent=(s.f<.001?'— (no dielectric inside)':fmt(p.P,'P'));$('status').textContent=s.f<.001?'Vacuum: no bound charges.':s.f>.999?'Fully inserted: bound charges appear on the dielectric’s top and bottom faces.':'Partly inserted: the two side-by-side regions share the same voltage and electric field.';
+ graphSpecs.forEach((g,i)=>{let vals=Array.from({length:101},(_,j)=>physics(j/100)[g.key]);let mn=Math.min(...vals),mx=Math.max(...vals),pad=(mx-mn)*.13||Math.abs(mx)*.14||1;mn=Math.max(0,mn-pad);mx+=pad;let x=f=>33+252*f,y=v=>116-106*(v-mn)/(mx-mn);let path=vals.map((v,j)=>(j?'L':'M')+x(j/100).toFixed(2)+','+y(v).toFixed(2)).join(' ');$('gpath'+i).setAttribute('d',path);$('gmarker'+i).setAttribute('x1',x(s.f));$('gmarker'+i).setAttribute('x2',x(s.f));$('gdot'+i).setAttribute('cx',x(s.f));$('gdot'+i).setAttribute('cy',y(p[g.key]));$('glabel'+i).textContent=' · '+fmt(p[g.key],g.unit);const scale=g.unit==='F'?1e12:(g.unit==='J'||g.unit==='C')?1e9:g.unit==='E'?1e-3:1;$('gtop'+i).textContent=+(mx*scale).toFixed(1);$('gbot'+i).textContent=+(mn*scale).toFixed(1)})}
+function line(x1,y1,x2,y2,color,width=1,alpha=1){ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore()}
+function text(t,x,y,color='#d6e6f9',size=13,align='left',weight='500'){ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui,sans-serif`;ctx.textAlign=align;ctx.fillText(t,x,y)}
+function disk(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function arrow(x1,y1,x2,y2,color,alpha=1,weight=2){ctx.save();ctx.globalAlpha=alpha;line(x1,y1,x2,y2,color,weight);let ang=Math.atan2(y2-y1,x2-x1),l=7;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-l*Math.cos(ang-.48),y2-l*Math.sin(ang-.48));ctx.lineTo(x2-l*Math.cos(ang+.48),y2-l*Math.sin(ang+.48));ctx.fill();ctx.restore()}
+function chargeIcon(x,y,sign,c,r=8,alpha=1){ctx.save();ctx.globalAlpha=alpha;disk(x,y,r,c);ctx.strokeStyle='#0e192d';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(x-r*.42,y);ctx.lineTo(x+r*.42,y);if(sign==='+'){ctx.moveTo(x,y-r*.42);ctx.lineTo(x,y+r*.42)}ctx.stroke();ctx.restore()}
+// Plate charges are redistributed according to free surface charge density, sigma_free = epsilon*E.
+function plateCharges(top,px,py,w,f,k,mode){const base=27;let total=mode==='Q'?base:base*(1+(k-1)*f);let weightD=k*f,weightV=1-f,weight=weightD+weightV;let dn=Math.round(total*weightD/weight),vn=Math.round(total*weightV/weight);let usable=w-10;
+ function region(n,a,b,positive){for(let j=0;j<n;j++){let xx=a+(j+.5)*(b-a)/n; if(b-a<4)continue;chargeIcon(xx,py,positive?'+':'−',positive?colors.pos:colors.neg,Math.min(7,Math.max(3.1,(b-a)/Math.max(n,1)*.29)),.97)}}
+ region(dn,px+5,px+5+usable*f,top);region(vn,px+5+usable*f,px+5+usable,top)}
+function draw(){const w=800,h=440;ctx.clearRect(0,0,w,h);const x=100,wide=600,top=116,bottom=343,gap=bottom-top,fill=s.f*wide,p=physics(s.f),intensity=Math.max(.17,Math.min(1,p.E/(V0/d)));
+ // Guides and softly glowing plates
+ ctx.fillStyle='#0c192c';ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='#0e2941';ctx.fillRect(x,top+14,wide,bottom-top-28);
+ if(fill>1){ctx.fillStyle='rgba(186,155,255,.13)';ctx.fillRect(x,top+15,fill,bottom-top-30);ctx.strokeStyle='rgba(186,155,255,.6)';ctx.lineWidth=1.8;ctx.strokeRect(x,top+15,fill,bottom-top-30);for(let xi=x+12;xi<x+fill;xi+=28){line(xi,top+15,Math.min(xi+49,x+fill),bottom-15,'#a58bcb',.5,.11)}}
+ // Field lines in both media (same macroscopic E within lateral regions).
+ if(s.showField){for(let xi=x+30;xi<x+wide-10;xi+=46){let drift=3*Math.sin(s.phase*1.3+xi*.05);line(xi,top+24,xi,bottom-23,colors.field,1.2,.22*intensity);arrow(xi,top+68+drift,xi,top+100+drift,colors.field,.35+.55*intensity,2.3);arrow(xi,bottom-93+drift,xi,bottom-61+drift,colors.field,.35+.55*intensity,2.3)}}
+ // Stylized microscopic dielectric dipoles: negative cloud shifts up, positive cloud down.
+ if(s.showDipoles&&fill>18){const cols=Math.floor((fill-14)/45);for(let ci=0;ci<cols;ci++){let cx=x+18+ci*45;for(let yi=top+57;yi<bottom-40;yi+=47){let jitter=Math.sin(s.phase*2+ci*.8+yi*.05)*.6;const off=8*Math.min(1,(s.k-1)/3)*Math.min(1,p.E/(V0/d));disk(cx,yi-off+jitter,5.5,'#71baff');disk(cx,yi+off+jitter,5.5,'#ffbb87');line(cx,yi-off+jitter+6,cx,yi+off+jitter-6,'#d7c8ff',1.6,.8)}}}
+ // Bound top(-) and bottom(+) charge sheets.
+ if(s.showBound&&fill>15&&s.k>1.001){const den=Math.round((s.k-1)*Math.min(1,p.E/(V0/d))*2.4)+2,n=Math.max(1,Math.floor(fill/Math.max(19,38/den)));for(let j=0;j<n;j++){const xx=x+(j+.5)*fill/n;chargeIcon(xx,top+28,'−',colors.bound,6.8,.93);chargeIcon(xx,bottom-28,'+',colors.bound,6.8,.93)}}
+ // Plates
+ ctx.shadowBlur=17;ctx.shadowColor='#6488b9';ctx.fillStyle='#8c9fb5';ctx.fillRect(x-3,top-16,wide+6,22);ctx.fillRect(x-3,bottom-6,wide+6,22);ctx.shadowBlur=0;ctx.fillStyle='#c1cfdf';ctx.fillRect(x-3,top-16,wide+6,4);ctx.fillRect(x-3,bottom-6,wide+6,4);
+ plateCharges(true,x,top-6,wide,s.f,s.k,s.mode);plateCharges(false,x,bottom+6,wide,s.f,s.k,s.mode);
+ // Dimensions and labels
+ text('POSITIVE CONDUCTOR (+)',x,top-36,colors.pos,14,'left','750');text('NEGATIVE CONDUCTOR (−)',x,bottom+45,colors.neg,14,'left','750');
+ text('E ↓',720,236,colors.field,17,'center','800');text('d',76,(top+bottom)/2+4,'#b6c9df',16,'center','700');line(80,top+7,80,bottom-8,'#8a9db7',1.2,.7);line(74,top+7,86,top+7,'#8a9db7',1.2,.7);line(74,bottom-8,86,bottom-8,'#8a9db7',1.2,.7);
+ if(fill>40){text('DIELECTRIC · κ = '+s.k.toFixed(1),x+fill/2,top+96,'#d8ccff',13,'center','750');if(s.showBound&&s.k>1){text('− bound',x+Math.min(fill/2,120),top+47,'#c7b2ff',12,'center');text('+ bound',x+Math.min(fill/2,120),bottom-44,'#c7b2ff',12,'center')}}
+ if(fill<wide-65){const left=x+fill+((wide-fill)/2);text('VACUUM',left,top+96,'#accbe5',14,'center','750')}
+ text('Insertion fraction: '+Math.round(s.f*100)+'%',x,29,'#e0edff',16,'left','800');text(s.mode==='Q'?'ISOLATED · Q constant':'BATTERY · V constant',700,29,'#66dfc2',13,'right','750');
+ text('Purple surface charges are bound; conductor charges are free.',400,413,'#a9bbd1',13,'center');
+}
+function step(t){let dt=s.last?Math.min(.05,(t-s.last)/1000):0;s.last=t;s.phase+=dt;
+ if(s.playing){if(s.target<.999){setFraction(Math.min(1,s.target+dt*.14))}else{stop()}}
+ let gap=s.target-s.f;if(Math.abs(gap)>.0001){s.f+=gap*Math.min(1,dt*8.5);if(Math.abs(s.target-s.f)<.0006)s.f=s.target}else{s.f=s.target}
+ updateGraphsAndText();draw();requestAnimationFrame(step)}
+setMode('Q');setFraction(0);requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>

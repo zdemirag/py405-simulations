@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method of Images and Uniqueness</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 1100px; margin: auto;
+         padding: 16px; background: #fff; color: #1c1c1e; line-height: 1.5; }
+  canvas { width: 100%; display: block; border: 1px solid #ccc; border-radius: 6px; }
+  .drag { cursor: grab; touch-action: none; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 10px 0; align-items: center; }
+  label { display: flex; gap: 8px; align-items: center; }
+  button { padding: 5px 12px; cursor: pointer; }
+  #status { padding: 10px 14px; border-radius: 6px; font-weight: 600; margin: 10px 0; }
+  .ok  { background: #e3f4e6; color: #17612a; }
+  .bad { background: #fdeaea; color: #9b1c1c; }
+  .box { background: #f4f5f7; border-radius: 6px; padding: 4px 16px; margin: 14px 0; }
+  h2 { margin: 28px 0 4px; font-size: 1.15em; }
+  small { color: #555; display: block; margin-top: 4px; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+  .pair h2 { margin-top: 8px; }
+  .switch { display: inline-flex; margin: 4px 0 10px; }
+  .switch button { padding: 8px 18px; font-size: 1em; border: 1px solid #1d4fb8; background: #fff;
+                   color: #1d4fb8; }
+  .switch button:first-child { border-radius: 6px 0 0 6px; }
+  .switch button:last-child { border-radius: 0 6px 6px 0; border-left: none; }
+  .switch button[aria-pressed="true"] { background: #1d4fb8; color: #fff; }
+  body.sphere .plane-only { display: none !important; }
+  body:not(.sphere) .sphere-only { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Method of images and the uniqueness theorem</h1>
+
+<div class="switch" role="group" aria-label="Choose the problem">
+  <button id="mPlane" aria-pressed="true">Infinite plane</button>
+  <button id="mSphere" aria-pressed="false">Grounded sphere</button>
+</div>
+
+<div class="box">
+<p class="plane-only">A point charge q sits a height d above a grounded conducting plane at z = 0.
+For z &gt; 0 we need &nabla;&sup2;V = &minus;&rho;/&epsilon;<sub>0</sub> with
+<b>V = 0 on the plane</b> and V &rarr; 0 far away.</p>
+<p class="sphere-only">A point charge q sits a distance a from the centre of a grounded conducting sphere of
+radius R (a &gt; R). Outside the sphere we need &nabla;&sup2;V = &minus;&rho;/&epsilon;<sub>0</sub> with
+<b>V = 0 on the sphere</b> and V &rarr; 0 far away. The figures show the slice through the centre and the charge.</p>
+</div>
+
+<div class="controls">
+  <label>q = <span id="qv"></span> nC
+    <input id="q" type="range" min="-3" max="3" step="0.25" value="1"></label>
+  <label class="plane-only">Height d = <span id="dv"></span> m
+    <input id="d" type="range" min="0.3" max="2" step="0.05" value="1"></label>
+  <label class="sphere-only">Distance a = <span id="av"></span> m
+    <input id="sa" type="range" min="1.1" max="2.8" step="0.05" value="2"></label>
+  <label class="sphere-only">Radius R = <span id="Rv"></span> m
+    <input id="sR" type="range" min="0.3" max="1.5" step="0.05" value="1"></label>
+  <label><input id="lines" type="checkbox" checked> Show electric field lines</label>
+  <small>(or drag the charge in Figures 1 and 2)</small>
+</div>
+
+<p><b>Comparing the two problems.</b> Left: the real problem, with a conductor. Right: the conductor is removed and an
+image charge is added inside the region the conductor occupied
+(<span class="plane-only">at z = &minus;d</span><span class="sphere-only">at distance R&sup2;/a from the centre, on the line to q</span>).
+That region is outside the one we care about, so &rho; there is unchanged. Detune the image below to see why the choice is forced.
+Outside the conductor the two figures should be identical.</p>
+<div class="controls">
+  <label>Image charge q&prime; = <span id="kv"></span> &times;
+    (<span class="plane-only">&minus;q</span><span class="sphere-only">&minus;qR/a</span>)
+    <input id="k" type="range" min="0" max="2" step="0.05" value="1"></label>
+  <label><span class="plane-only">Image depth d&prime; =</span><span class="sphere-only">Image distance b&prime; =</span>
+    <span id="mv"></span> &times; <span class="plane-only">d</span><span class="sphere-only">R&sup2;/a</span>
+    <input id="m" type="range" min="0.25" max="2" step="0.05" value="1"></label>
+  <button id="solve">Reset to the correct image</button>
+</div>
+<p id="info"></p>
+<div id="status" aria-live="polite"></div>
+
+<div class="pair">
+  <div>
+    <h2>Figure 1. The real problem</h2>
+    <canvas id="f1" class="drag" width="560" height="392"></canvas>
+    <small>Charge near a grounded conductor (grey, V = 0). Colour and thin grey lines: potential outside the
+    conductor. Green arrows: electric field lines, which cross every equipotential at right angles and meet the
+    conductor (itself an equipotential) at 90&deg;. Marks on the surface: induced charge, denser where &sigma; is larger.</small>
+  </div>
+  <div>
+    <h2>Figure 2. The equivalent problem</h2>
+    <canvas id="f2" class="drag" width="560" height="392"></canvas>
+    <small>Original charge plus dashed image charge, no conductor. The shaded region is not physical.
+    Thick black line: V = 0. With the correct image, the field lines cross the original surface at right angles and
+    run on into the image; detuned, they no longer meet the V = 0 line at right angles.</small>
+  </div>
+</div>
+
+<h2>Boundary check for Figure 2:
+  <span class="plane-only">V(x, 0, 0) along the plane</span><span class="sphere-only">V on the surface of the original sphere</span></h2>
+<canvas id="vplot" width="1060" height="200"></canvas>
+<small>The potential of the equivalent problem on the original conductor's surface. It must vanish everywhere.
+<span class="sphere-only">&theta; is measured around the circle from the direction of the charge.</span></small>
+
+<h2>Figure 3. Induced surface charge on the
+  <span class="plane-only">plane</span><span class="sphere-only">sphere</span></h2>
+<canvas id="f3" width="1060" height="260"></canvas>
+<small class="sphere-only">&theta; is measured around the circle from the direction of the charge.</small>
+<p id="total"></p>
+
+<div class="box">
+<p><b>Uniqueness.</b> Suppose V<sub>1</sub> and V<sub>2</sub> both solve the problem and set u = V<sub>1</sub> &minus; V<sub>2</sub>.
+Then &nabla;&sup2;u = 0 outside the conductor, with u = 0 on its surface and at infinity. A harmonic function has no interior
+maximum or minimum, so u = 0. The potential of Figure 2 satisfies every condition, so it is
+the potential of Figure 1 outside the conductor.</p>
+<p class="plane-only">q&prime; = &minus;q at z = &minus;d.<br>
+V = (1/4&pi;&epsilon;<sub>0</sub>) [ q/&radic;(x&sup2;+y&sup2;+(z&minus;d)&sup2;) &minus; q/&radic;(x&sup2;+y&sup2;+(z+d)&sup2;) ] for z &ge; 0, and V = 0 for z &lt; 0.<br>
+&sigma;(x, y) = &minus;&epsilon;<sub>0</sub> &part;V/&part;z |<sub>z=0</sub> = &minus;qd / [2&pi;(x&sup2;+y&sup2;+d&sup2;)<sup>3/2</sup>].</p>
+<p class="sphere-only">q&prime; = &minus;qR/a at distance b = R&sup2;/a from the centre, on the line to q.
+Then V = 0 on the sphere, because every point of the sphere is a distance ratio R/a from the image and the charge.<br>
+V = (1/4&pi;&epsilon;<sub>0</sub>) [ q/s + q&prime;/s&prime; ] for r &ge; R, and V = 0 for r &lt; R, where s and s&prime; are the distances
+from the field point to q and to the image.<br>
+&sigma;(&theta;) = &minus;&epsilon;<sub>0</sub> &part;V/&part;r |<sub>r=R</sub> = &minus;q(a&sup2;&minus;R&sup2;) / [4&pi;R (R&sup2;+a&sup2;&minus;2aR cos&theta;)<sup>3/2</sup>],
+with total induced charge &minus;qR/a.</p>
+</div>
+
+<script>
+const START = {"q": 1.0, "x": 0.0, "z": 1.0};
+const KE = 8.9875517923;               // V m / nC  (1 / 4 pi eps0)
+const XMIN = -3, XMAX = 3, ZMIN = -2.1, ZMAX = 2.1;
+const $ = id => document.getElementById(id);
+const saved = {plane: {x: START.x, z: START.z}, sphere: {x: 2, z: 0}};
+const ch = {q: START.q, x: START.x, z: START.z};
+let mode = "plane", R = 1, k = 1, m = 1, drag = null;
+let Vr, Vt, Er, Et;
+
+const dist = () => Math.hypot(ch.x, ch.z);
+
+// Image charge for trial multipliers kk (strength) and mm (position).
+function image(kk, mm) {
+  if (mode === "plane") return {q: -kk * ch.q, x: ch.x, z: -mm * ch.z};
+  const a = dist(), b = mm * R * R / a;
+  return {q: -kk * ch.q * R / a, x: ch.x / a * b, z: ch.z / a * b};
+}
+const inside = (x, z) => mode === "plane" ? z < 0 : Math.hypot(x, z) < R;
+
+// Potential (real: zero inside the conductor) and field of charge + image, in the y = 0 slice.
+function makeV(kk, mm, real) {
+  const im = image(kk, mm), q = ch.q, cx = ch.x, cz = ch.z;
+  return (x, z) => {
+    if (real && inside(x, z)) return 0;
+    const r1 = Math.max(Math.hypot(x - cx, z - cz), 0.03);
+    const r2 = Math.max(Math.hypot(x - im.x, z - im.z), 0.03);
+    return KE * (q / r1 + im.q / r2);
+  };
+}
+// E = -grad V. By symmetry E_y = 0 in this slice, so the 2D curves are true field lines.
+function makeE(kk, mm) {
+  const im = image(kk, mm), q = ch.q, cx = ch.x, cz = ch.z;
+  return (x, z) => {
+    const ax = x - cx, az = z - cz, bx = x - im.x, bz = z - im.z;
+    const r1 = Math.max(Math.hypot(ax, az), 0.03), r2 = Math.max(Math.hypot(bx, bz), 0.03);
+    const s1 = KE * q / r1 ** 3, s2 = KE * im.q / r2 ** 3;
+    return [s1 * ax + s2 * bx, s1 * az + s2 * bz];
+  };
+}
+
+// Exact induced surface charge density, nC/m^2.
+const sigmaPlane = x => -ch.q * ch.z / (2 * Math.PI * Math.pow((x - ch.x) ** 2 + ch.z ** 2, 1.5));
+function sigmaSphere(th) {
+  const a = dist();
+  return -ch.q * (a * a - R * R) / (4 * Math.PI * R * Math.pow(R * R + a * a - 2 * a * R * Math.cos(th), 1.5));
+}
+const sigmaDeg = d => sigmaSphere(d * Math.PI / 180);
+const planeDom = {lo: XMIN, hi: XMAX, ticks: [-2, -1, 0, 1, 2].map(v => [v, "x = " + v + " m"])};
+const sphereDom = {lo: -180, hi: 180, ticks: [-120, -60, 0, 60, 120].map(v => [v, "θ = " + v + "°"])};
+
+// Total induced charge by numerical integration over the whole conductor surface.
+function totalInduced() {
+  const N = 4000;
+  let s = 0;
+  if (mode === "plane") {                    // rho = d tan t maps (0, inf) onto t in (0, pi/2)
+    for (let i = 0; i < N; i++) {
+      const t = (i + 0.5) / N * Math.PI / 2, rho = ch.z * Math.tan(t);
+      const dr = ch.z / Math.cos(t) ** 2 * (Math.PI / 2 / N);
+      s += sigmaPlane(ch.x + rho) * 2 * Math.PI * rho * dr;
+    }
+  } else {
+    for (let i = 0; i < N; i++) {
+      const th = (i + 0.5) / N * Math.PI;
+      s += sigmaSphere(th) * 2 * Math.PI * R * R * Math.sin(th) * (Math.PI / N);
+    }
+  }
+  return s;
+}
+
+const off = document.createElement("canvas");
+off.width = 215; off.height = 150;
+const octx = off.getContext("2d");
+
+function drawPotential(cv, Vf) {
+  const c = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const px = x => (x - XMIN) / (XMAX - XMIN) * W;
+  const pz = z => (ZMAX - z) / (ZMAX - ZMIN) * H;
+  const nx = off.width, nz = off.height, img = octx.createImageData(nx, nz);
+  for (let j = 0; j < nz; j++) {
+    const z = ZMAX - (j + 0.5) / nz * (ZMAX - ZMIN);
+    for (let i = 0; i < nx; i++) {
+      const x = XMIN + (i + 0.5) / nx * (XMAX - XMIN);
+      const t = Math.tanh(Vf(x, z) / 12), a = Math.abs(t);
+      const rgb = t > 0 ? [255 - 45*a, 255 - 200*a, 255 - 210*a]
+                        : [255 - 215*a, 255 - 160*a, 255 - 50*a];
+      img.data.set([...rgb, 255], 4 * (j * nx + i));
+    }
+  }
+  octx.putImageData(img, 0, 0);
+  c.drawImage(off, 0, 0, W, H);
+
+  // Equipotentials by marching squares.
+  const GX = 180, GZ = 126, dx = (XMAX - XMIN) / GX, dz = (ZMAX - ZMIN) / GZ, g = [];
+  for (let j = 0; j <= GZ; j++) {
+    g.push([]);
+    for (let i = 0; i <= GX; i++) g[j].push(Vf(XMIN + i*dx, ZMIN + j*dz));
+  }
+  for (const level of [-32,-16,-8,-4,-2,-1,1,2,4,8,16,32,0]) {
+    c.beginPath();
+    c.lineWidth = level === 0 ? 2.5 : 0.7;
+    c.strokeStyle = level === 0 ? "#000" : "rgba(0,0,0,.45)";
+    for (let j = 0; j < GZ; j++) for (let i = 0; i < GX; i++) {
+      const p = [[i,j],[i+1,j],[i+1,j+1],[i,j+1]], hit = [];
+      for (let e = 0; e < 4; e++) {
+        const [a, b] = p[e], [cc, d] = p[(e+1) % 4];
+        const u = g[b][a] - level, w = g[d][cc] - level;
+        if ((u > 1e-9) !== (w > 1e-9)) {
+          const f = u / (u - w);
+          hit.push([px(XMIN + (a + f*(cc-a))*dx), pz(ZMIN + (b + f*(d-b))*dz)]);
+        }
+      }
+      for (let n = 0; n + 1 < hit.length; n += 2) { c.moveTo(...hit[n]); c.lineTo(...hit[n+1]); }
+    }
+    c.stroke();
+  }
+  return {px, pz};
+}
+
+// Field lines from the charge. real = true: they end on the conductor's surface.
+function drawLines(c, px, pz, real) {
+  if (ch.q === 0) return;
+  const E = real ? Er : Et, im = image(real ? 1 : k, real ? 1 : m), sgn = ch.q > 0 ? 1 : -1;
+  const N = 28, h = 0.02;
+  c.strokeStyle = "#0b6b3a"; c.fillStyle = "#0b6b3a"; c.lineWidth = 1.6;
+  const dirAt = (x, z) => {
+    const [ex, ez] = E(x, z), n = Math.hypot(ex, ez) || 1;
+    return [sgn * ex / n, sgn * ez / n];
+  };
+  for (let i = 0; i < N; i++) {
+    const a = 2 * Math.PI * (i + 0.5) / N;
+    let x = ch.x + 0.07 * Math.cos(a), z = ch.z + 0.07 * Math.sin(a);
+    const pts = [[x, z]];
+    for (let s = 0; s < 2500; s++) {
+      const [d1x, d1z] = dirAt(x, z);
+      const [d2x, d2z] = dirAt(x + 0.5 * h * d1x, z + 0.5 * h * d1z);
+      const nx = x + h * d2x, nz = z + h * d2z;
+      if (real) {                                  // land on the conductor
+        if (mode === "plane" && nz <= 0) {
+          const f = z / (z - nz); pts.push([x + f * (nx - x), 0]); break;
+        }
+        if (mode === "sphere") {
+          const r0 = Math.hypot(x, z), r1 = Math.hypot(nx, nz);
+          if (r1 <= R) { const f = (r0 - R) / (r0 - r1); pts.push([x + f * (nx - x), z + f * (nz - z)]); break; }
+        }
+      }
+      x = nx; z = nz; pts.push([x, z]);
+      if (x < XMIN || x > XMAX || z > ZMAX || z < ZMIN) break;
+      if (!real && Math.hypot(x - im.x, z - im.z) < 0.08) break;   // reached the image
+    }
+    c.beginPath();
+    pts.forEach(([X, Z], j) => j ? c.lineTo(px(X), pz(Z)) : c.moveTo(px(X), pz(Z)));
+    c.stroke();
+    const j = Math.min(30, Math.floor((pts.length - 1) / 2));     // arrow showing the direction of E
+    if (j > 0) {
+      const [x0, z0] = pts[j], [x1, z1] = pts[j + 1];
+      let ang = Math.atan2(-(z1 - z0), x1 - x0);
+      if (sgn < 0) ang += Math.PI;
+      c.save(); c.translate(px(x0), pz(z0)); c.rotate(ang);
+      c.beginPath(); c.moveTo(6, 0); c.lineTo(-5, 4); c.lineTo(-5, -4); c.closePath(); c.fill();
+      c.restore();
+    }
+  }
+}
+
+function dot(c, X, Z, q, image) {
+  c.beginPath(); c.arc(X, Z, 13, 0, 2*Math.PI);
+  c.fillStyle = image ? "#fff" : (q > 0 ? "#c0262c" : "#1d4fb8");
+  c.fill(); c.setLineDash(image ? [4, 3] : []);
+  c.lineWidth = 2; c.strokeStyle = "#111"; c.stroke(); c.setLineDash([]);
+  c.fillStyle = image ? "#111" : "#fff";
+  c.font = "bold 20px system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText(q > 0 ? "+" : "−", X, Z); c.textBaseline = "alphabetic";
+}
+
+function haloText(c, text, X, Z, size) {
+  c.font = size + "px system-ui"; c.textAlign = "center";
+  c.lineWidth = 4; c.strokeStyle = "rgba(255,255,255,.85)"; c.strokeText(text, X, Z);
+  c.fillStyle = "#222"; c.fillText(text, X, Z);
+}
+
+// Positions along the surface at equal steps of |sigma| (so marks are denser where sigma is larger).
+function chargeMarks(f, lo, hi, N) {
+  const S = 1200, cum = [0];
+  for (let i = 0; i < S; i++) cum.push(cum[i] + Math.abs(f(lo + (i + 0.5) / S * (hi - lo))));
+  if (!(cum[S] > 0)) return [];
+  const out = []; let j = 0;
+  for (let n = 0; n < N; n++) {
+    const target = (n + 0.5) / N * cum[S];
+    while (cum[j + 1] < target) j++;
+    out.push(lo + (j + (target - cum[j]) / (cum[j + 1] - cum[j])) / S * (hi - lo));
+  }
+  return out;
+}
+
+function fig1() {
+  const cv = $("f1"), c = cv.getContext("2d");
+  const {px, pz} = drawPotential(cv, Vr);
+  if ($("lines").checked) drawLines(c, px, pz, true);
+  const sc = cv.width / (XMAX - XMIN);
+  c.fillStyle = "#b8bcc2";
+  if (mode === "plane") {
+    c.fillRect(0, pz(0), cv.width, cv.height - pz(0));
+    c.fillStyle = "#222"; c.font = "16px system-ui"; c.textAlign = "center";
+    c.fillText("Grounded conductor, V = 0", cv.width / 2, pz(-1.0));
+    c.fillStyle = "#555"; c.fillRect(0, pz(0) - 1, cv.width, 3);
+    c.font = "15px system-ui"; c.textAlign = "left"; c.fillText("z = 0", 8, pz(0) - 8);
+  } else {
+    c.beginPath(); c.arc(px(0), pz(0), R * sc, 0, 2 * Math.PI); c.fill();
+    c.lineWidth = 2; c.strokeStyle = "#555"; c.stroke();
+    c.fillStyle = "#222"; c.font = "16px system-ui"; c.textAlign = "center";
+    if (R >= 0.5) c.fillText("V = 0", px(0), pz(0) + 5);
+  }
+  // induced charge marks
+  c.font = "bold 15px system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillStyle = ch.q > 0 ? "#1d4fb8" : "#c0262c";
+  const sym = ch.q > 0 ? "−" : "+";
+  if (mode === "plane") {
+    for (const x of chargeMarks(sigmaPlane, XMIN, XMAX, 40)) c.fillText(sym, px(x), pz(0) + 8);
+  } else {
+    const phi0 = Math.atan2(ch.z, ch.x);
+    for (const th of chargeMarks(sigmaSphere, -Math.PI, Math.PI, 40))
+      c.fillText(sym, px((R - 0.09) * Math.cos(phi0 + th)), pz((R - 0.09) * Math.sin(phi0 + th)));
+  }
+  c.textBaseline = "alphabetic";
+  dot(c, px(ch.x), pz(ch.z), ch.q, false);
+}
+
+function lineplot(cv, f, unit, floor, color, dom) {
+  const c = cv.getContext("2d"), w = cv.width, h = cv.height;
+  const ys = Array.from({length: w}, (_, i) => f(dom.lo + i / (w - 1) * (dom.hi - dom.lo)));
+  const top = 1.15 * Math.max(floor, ...ys.map(Math.abs));
+  const Y = v => h / 2 - v / top * (h / 2 - 22);
+  c.clearRect(0, 0, w, h);
+  c.strokeStyle = "#bbb"; c.lineWidth = 1; c.fillStyle = "#444"; c.font = "13px system-ui";
+  c.beginPath(); c.moveTo(0, h / 2); c.lineTo(w, h / 2); c.stroke();
+  c.textAlign = "left";
+  c.fillText("+" + top.toPrecision(2) + " " + unit, 6, 15);
+  c.fillText("−" + top.toPrecision(2) + " " + unit, 6, h - 24);
+  c.textAlign = "center";
+  for (const [v, lab] of dom.ticks) {
+    const X = (v - dom.lo) / (dom.hi - dom.lo) * w;
+    c.fillText(lab, X, h - 6);
+    c.beginPath(); c.moveTo(X, h / 2 - 4); c.lineTo(X, h / 2 + 4); c.stroke();
+  }
+  c.strokeStyle = color; c.lineWidth = 2.5; c.beginPath();
+  ys.forEach((v, i) => i ? c.lineTo(i, Y(v)) : c.moveTo(i, Y(v)));
+  c.stroke();
+}
+
+function surfaceV(t) {                      // potential of the equivalent problem on the original surface
+  if (mode === "plane") return Vt(t, 0);
+  const phi = Math.atan2(ch.z, ch.x) + t * Math.PI / 180;
+  return Vt(R * Math.cos(phi), R * Math.sin(phi));
+}
+
+function fig2() {
+  const cv = $("f2"), c = cv.getContext("2d");
+  const {px, pz} = drawPotential(cv, Vt);
+  if ($("lines").checked) drawLines(c, px, pz, false);
+  const im = image(k, m), sc = cv.width / (XMAX - XMIN);
+  c.fillStyle = "rgba(120,120,120,.28)";
+  if (mode === "plane") {
+    c.fillRect(0, pz(0), cv.width, cv.height - pz(0));
+    c.fillStyle = "#555"; c.fillRect(0, pz(0) - 1, cv.width, 3);
+    c.font = "15px system-ui"; c.textAlign = "left"; c.fillStyle = "#222"; c.fillText("z = 0", 8, pz(0) - 8);
+    haloText(c, "Not physical (no conductor here)", cv.width / 2, pz(-1.9), 16);
+  } else {
+    c.beginPath(); c.arc(px(0), pz(0), R * sc, 0, 2 * Math.PI); c.fill();
+    c.setLineDash([5, 4]); c.lineWidth = 2; c.strokeStyle = "#555"; c.stroke(); c.setLineDash([]);
+    haloText(c, "Inside the sphere: not physical", px(0), pz(-R - 0.2), 15);
+  }
+  dot(c, px(ch.x), pz(ch.z), ch.q, false);
+  dot(c, px(im.x), pz(im.z), im.q, true);
+
+  const dom = mode === "plane" ? planeDom : sphereDom;
+  let worst = 0;
+  for (let i = 0; i <= 600; i++) worst = Math.max(worst, Math.abs(surfaceV(dom.lo + i / 600 * (dom.hi - dom.lo))));
+  const solved = Math.abs(k - 1) < 1e-6 && Math.abs(m - 1) < 1e-6;
+  const s = $("status"), surf = mode === "plane" ? "plane" : "sphere";
+  s.className = solved ? "ok" : "bad";
+  s.textContent = solved
+    ? "V = 0 on the " + surf + ". By uniqueness this is the solution outside the conductor, matching Figure 1."
+    : "Boundary condition fails: max |V| on the " + surf + " is " + worst.toFixed(2) + " V. This is not the solution.";
+  lineplot($("vplot"), t => surfaceV(t), "V", 1, solved ? "#17612a" : "#c0262c", dom);
+}
+
+function fig3() {
+  const plane = mode === "plane";
+  lineplot($("f3"), plane ? sigmaPlane : sigmaDeg, "nC/m²", 0.02, "#6b3fa0", plane ? planeDom : sphereDom);
+  const peak = Math.abs(plane ? sigmaPlane(ch.x) : sigmaSphere(0));
+  const im = image(1, 1);
+  $("total").textContent = "σ is " + (ch.q > 0 ? "negative" : "positive") +
+    " under the charge, peak |σ| = " + peak.toFixed(3) + " nC/m². Integrating σ numerically over the whole " +
+    (plane ? "plane" : "sphere") + " gives " + totalInduced().toFixed(3) + " nC, which equals the image charge (" +
+    im.q.toFixed(3) + " nC), as Gauss's law requires.";
+}
+
+function update() {
+  Vr = makeV(1, 1, true); Vt = makeV(k, m, false);
+  Er = makeE(1, 1); Et = makeE(k, m);
+  $("sa").min = (R + 0.1).toFixed(2);
+  $("qv").textContent = ch.q.toFixed(2);
+  $("dv").textContent = ch.z.toFixed(2);
+  $("av").textContent = dist().toFixed(2);
+  $("Rv").textContent = R.toFixed(2);
+  $("kv").textContent = k.toFixed(2);
+  $("mv").textContent = m.toFixed(2);
+  const im = image(1, 1);
+  $("info").textContent = mode === "plane"
+    ? "Correct image: q′ = " + im.q.toFixed(2) + " nC at z = " + im.z.toFixed(2) + " m."
+    : "Correct image: q′ = −qR/a = " + im.q.toFixed(2) + " nC at b = R²/a = " +
+      (R * R / dist()).toFixed(2) + " m from the centre, on the line to q.";
+  fig1(); fig2(); fig3();
+}
+let pending = false;
+function refresh() {
+  if (pending) return; pending = true;
+  requestAnimationFrame(() => { pending = false; update(); });
+}
+
+// Keep the charge in view and legal for the current problem.
+function clampCharge() {
+  ch.x = Math.min(XMAX - 0.15, Math.max(XMIN + 0.15, ch.x));
+  if (mode === "plane") { ch.z = Math.min(ZMAX - 0.15, Math.max(0.3, ch.z)); return; }
+  ch.z = Math.min(ZMAX - 0.15, Math.max(ZMIN + 0.15, ch.z));
+  const a = dist();
+  if (a < R + 0.1) {                      // push radially out of the sphere
+    const u = a > 1e-9 ? [ch.x / a, ch.z / a] : [1, 0];
+    ch.x = u[0] * (R + 0.1); ch.z = u[1] * (R + 0.1);
+  }
+}
+function syncSliders() {
+  $("d").value = ch.z; $("sa").value = dist(); $("sR").value = R;
+}
+
+// Dragging works in Figures 1 and 2.
+function setup(id) {
+  const cv = $(id);
+  const pos = e => {
+    const r = cv.getBoundingClientRect();
+    return [XMIN + (e.clientX - r.left) / r.width * (XMAX - XMIN),
+            ZMAX - (e.clientY - r.top) / r.height * (ZMAX - ZMIN)];
+  };
+  cv.addEventListener("pointerdown", e => {
+    const [x, z] = pos(e);
+    if (Math.hypot(ch.x - x, ch.z - z) < 0.25) { drag = id; cv.setPointerCapture(e.pointerId); }
+  });
+  cv.addEventListener("pointermove", e => {
+    if (drag !== id) return;
+    [ch.x, ch.z] = pos(e);
+    clampCharge(); syncSliders(); refresh();
+  });
+  for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, () => drag = null);
+}
+setup("f1"); setup("f2");
+
+function setMode(md) {
+  if (md === mode) return;
+  saved[mode] = {x: ch.x, z: ch.z};
+  mode = md; ch.x = saved[mode].x; ch.z = saved[mode].z;
+  document.body.classList.toggle("sphere", mode === "sphere");
+  $("mPlane").setAttribute("aria-pressed", mode === "plane");
+  $("mSphere").setAttribute("aria-pressed", mode === "sphere");
+  k = m = 1; $("k").value = 1; $("m").value = 1;
+  clampCharge(); syncSliders(); refresh();
+}
+$("mPlane").onclick = () => setMode("plane");
+$("mSphere").onclick = () => setMode("sphere");
+
+$("q").oninput = e => { ch.q = +e.target.value; refresh(); };
+$("d").oninput = e => { ch.z = +e.target.value; refresh(); };
+$("sa").oninput = e => {
+  const a = dist(), t = +e.target.value;
+  ch.x *= t / a; ch.z *= t / a;
+  clampCharge(); syncSliders(); refresh();
+};
+$("sR").oninput = e => { R = +e.target.value; clampCharge(); syncSliders(); refresh(); };
+$("k").oninput = e => { k = +e.target.value; refresh(); };
+$("m").oninput = e => { m = +e.target.value; refresh(); };
+$("lines").onchange = refresh;
+$("solve").onclick = () => { k = m = 1; $("k").value = 1; $("m").value = 1; refresh(); };
+$("q").value = ch.q; syncSliders();
+update();
+</script>
+</body>
+</html>
