@@ -1021,7 +1021,7 @@ function updateNow(p) {
     if (!changing && !hasI) parts.push(p.Ic !== 0 && RUN.sc.mode !== 'ac' ? 'The magnet is on but nothing is changing, so there is no EMF, no ring current and no magnetic force. A steady field cannot lift a resistive ring.' : 'Nothing is changing: no EMF, no ring current, no force.');
     else {
       if (changing) {
-        const why = Math.abs(p.Mp * p.v * p.Ic) > 0.5 * Math.abs(p.M * p.dIc) ? (p.v < 0 ? 'because the ring is falling into the stronger field' : 'because the ring is moving away from the magnet') : (p.dIc * p.Ic > 0 ? 'because the coil current is growing' : 'because the coil current is shrinking');
+        const why = Math.abs(p.Mp * p.v * p.Ic) > 0.5 * Math.abs(p.M * p.dIc) ? (p.v < 0 ? 'because the ring is falling into the stronger field' : 'because the ring is moving away from the magnet') : (p.dIc * p.Ic >= 0 ? 'because the coil current is growing' : 'because the coil current is shrinking');
         parts.push(`The magnet's flux through the ring is <b>${p.emf < 0 ? 'increasing' : 'decreasing'}</b> ${why}, inducing ℰ = ${fmt(p.emf, 'V')}.`);
       } else if (rp.R === 0) parts.push('The flux is no longer changing, but the superconducting ring keeps its current (R = 0), so the flux through it stays trapped.');
       else parts.push('The flux has stopped changing; the ring current is dying away on the time scale L/R = ' + fmt(rp.tau, 's') + '.');
@@ -1145,7 +1145,7 @@ function fillParams() {
   const rows = [
     ['Ring material', rp.mat.name],
     ['Ring radius a, cross-section', '4.0 cm, 6 mm × 12 mm'],
-    ['Ring mass m', fmt(rp.m, 'kg') + ` (weight ${fmt(rp.m * G, 'N')})`],
+    ['Ring mass m', fmt(rp.m * 1000, 'g') + ` (weight ${fmt(rp.m * G, 'N')})`],
     ['Ring resistance R = ρ·2πa/A', rp.cut ? '∞ (cut)' : fmt(rp.R, 'Ω')],
     ['Ring self-inductance L', fmt(rp.L, 'H')],
     ['Current decay time τ = L/R', rp.cut ? '0' : isFinite(rp.tau) ? fmt(rp.tau, 's') : '∞ (persists)'],

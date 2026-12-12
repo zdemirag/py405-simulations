@@ -10,9 +10,10 @@ Open `index.html` in a browser. Everything works offline from this folder.
 
 - `index.html`: the list page, with a credits list at the bottom (student and tool).
 - `view/`: one page per simulation, with a title bar, the student's name, and a link back to the list.
-- `sims/`: the students' files. Six differ from what was submitted:
+- `sims/`: the students' files. Seven differ from what was submitted:
   - `b-h-m-linear-media.html` and `e-and-v-shells.html` load their libraries from `vendor/` instead of the internet.
   - `dielectric-spheres-lesson.html`, `gauge-freedom.html`, `bound-currents-block.html`, and `capacitor-two-experiments.html` no longer show the student's name. Nothing else in them changed.
+  - Three one-line corrections from the December 12 audit: in `jumping-ring.html` the narration at t = 0 now says the coil current is growing, and the ring mass is shown in grams; in `b-h-m-linear-media.html` the finite-slab note gives N ≈ 0.74 to match the model.
 - `vendor/`: three.js (MIT License), MathJax (Apache License 2.0), and KaTeX (MIT License), each used by one simulation.
 - `assets/`: the Boston University logo.
 
